@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "top": "synthesis:block/liquefier_top",
+    "bottom": "synthesis:block/liquefier_bottom",
+    "front": "synthesis:block/liquefier_front",
+    "side": "synthesis:block/liquefier_side",
+    "particle": "synthesis:block/liquefier_top"
+  }
+}

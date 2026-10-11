@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:petroleum_gas_bucket",
+    "synthesis:kerosene_bucket",
+    "synthesis:crude_coal_gas_bucket"
+  ]
+}

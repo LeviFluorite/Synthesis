@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:crude_oil_bucket",
+    "synthesis:heavy_oil_bucket",
+    "synthesis:light_oil_bucket",
+    "synthesis:petroleum_gas_bucket",
+    "synthesis:lpg_bucket",
+    "synthesis:naphtha_bucket",
+    "synthesis:kerosene_bucket",
+    "synthesis:diesel_bucket",
+    "synthesis:gasoline_bucket",
+    "synthesis:wax_oil_bucket",
+    "synthesis:asphalt_bucket",
+    "synthesis:ethylene_bucket",
+    "synthesis:mixed_c3_bucket",
+    "synthesis:mixed_c4_bucket",
+    "synthesis:crude_benzene_bucket",
+    "synthesis:lubricating_oil_bucket",
+    "synthesis:crude_coal_gas_bucket",
+    "synthesis:coal_tar_bucket",
+    "synthesis:coal_gas_bucket",
+    "synthesis:liquefied_coal_gas_bucket",
+    "synthesis:liquefied_ethylene_bucket"
+  ]
+}

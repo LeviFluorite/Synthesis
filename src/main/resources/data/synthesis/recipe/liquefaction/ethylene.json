@@ -1,0 +1,6 @@
+{
+  "type": "synthesis:liquefaction",
+  "input": { "fluid": "synthesis:ethylene", "amount": 50 },
+  "output": { "fluid": "synthesis:liquefied_ethylene", "amount": 5 },
+  "processing_time": 20
+}

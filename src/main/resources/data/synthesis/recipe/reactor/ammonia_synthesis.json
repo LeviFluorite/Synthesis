@@ -1,0 +1,25 @@
+{
+  "type": "synthesis:reactor",
+  "input_fluids": [
+    {
+      "fluid": "synthesis:hydrogen",
+      "amount": 500
+    },
+    {
+      "fluid": "synthesis:nitrogen",
+      "amount": 250
+    }
+  ],
+  "catalyst": {
+    "item": "synthesis:iron_dust"
+  },
+  "min_heat": "seething",
+  "min_pressure": "high_pressure",
+  "output_fluids": [
+    {
+      "fluid": "synthesis:ammonia",
+      "amount": 250
+    }
+  ],
+  "processing_time": 150
+}

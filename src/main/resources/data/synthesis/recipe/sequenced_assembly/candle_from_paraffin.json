@@ -1,0 +1,33 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "synthesis:paraffin"
+  },
+  "transitional_item": {
+    "id": "synthesis:paraffin"
+  },
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "synthesis:paraffin"
+        },
+        {
+          "item": "minecraft:string"
+        }
+      ],
+      "results": [
+        {
+          "id": "synthesis:paraffin"
+        }
+      ]
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:candle"
+    }
+  ],
+  "loops": 1
+}

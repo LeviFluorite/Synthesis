@@ -1,0 +1,18 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "synthesis:liquefied_ammonia"
+    }
+  ],
+  "results": [
+    {
+      "id": "synthesis:liquefied_ammonia_bucket"
+    }
+  ]
+}

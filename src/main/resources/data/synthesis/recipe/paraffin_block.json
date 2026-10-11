@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "synthesis:paraffin" },
+    { "item": "synthesis:paraffin" },
+    { "item": "synthesis:paraffin" },
+    { "item": "synthesis:paraffin" },
+    { "item": "synthesis:paraffin" },
+    { "item": "synthesis:paraffin" },
+    { "item": "synthesis:paraffin" },
+    { "item": "synthesis:paraffin" },
+    { "item": "synthesis:paraffin" }
+  ],
+  "result": {
+    "id": "synthesis:paraffin_block",
+    "count": 1
+  }
+}

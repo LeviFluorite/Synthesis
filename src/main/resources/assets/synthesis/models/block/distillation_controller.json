@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "top": "synthesis:block/distillation_controller_top",
+    "bottom": "synthesis:block/distillation_controller_bottom",
+    "front": "synthesis:block/distillation_controller_front",
+    "side": "synthesis:block/distillation_controller_side",
+    "particle": "synthesis:block/distillation_controller_top"
+  }
+}

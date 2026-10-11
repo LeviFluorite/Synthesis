@@ -1,0 +1,18 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "synthesis:naoh_solution"
+    }
+  ],
+  "results": [
+    {
+      "id": "synthesis:naoh_solution_bucket"
+    }
+  ]
+}

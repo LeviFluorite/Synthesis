@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:gasoline",
+    "synthesis:gasoline_flowing"
+  ]
+}

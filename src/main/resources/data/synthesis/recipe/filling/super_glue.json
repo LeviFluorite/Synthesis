@@ -1,0 +1,10 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    { "item": "create:iron_sheet" },
+    { "type": "neoforge:single", "amount": 50, "fluid": "synthesis:viscose" }
+  ],
+  "results": [
+    { "id": "create:super_glue" }
+  ]
+}

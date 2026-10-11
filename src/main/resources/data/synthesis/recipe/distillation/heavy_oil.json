@@ -1,0 +1,8 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "fluid": "synthesis:heavy_oil", "amount": 100 },
+  "heat": "kindled",
+  "top": { "fluid": "synthesis:wax_oil", "amount": 60 },
+  "bottom": { "fluid": "synthesis:asphalt", "amount": 40 },
+  "processing_time": 20
+}

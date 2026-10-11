@@ -1,0 +1,13 @@
+{
+  "type": "synthesis:reactor",
+  "input_fluids": [
+    { "fluid": "synthesis:chlorine", "amount": 500 },
+    { "fluid": "synthesis:hydrogen", "amount": 500 }
+  ],
+  "min_heat": "kindled",
+  "min_pressure": "pressurized",
+  "output_fluids": [
+    { "fluid": "synthesis:hydrochloric_acid", "amount": 1000 }
+  ],
+  "processing_time": 150
+}

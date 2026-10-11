@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:liquefied_ethylene",
+    "synthesis:liquefied_ethylene_flowing"
+  ]
+}

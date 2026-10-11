@@ -1,0 +1,32 @@
+{
+  "type": "create:mechanical_crafting",
+  "pattern": [
+    "IIIIIIIII",
+    "IPPPPPPPI",
+    "IAAAAAAAI",
+    "IAAAAAAAI",
+    "IACCCCAAI",
+    "IAAAAAAAI",
+    "IAAAAAAAI",
+    "IPPPPPPPI",
+    "IIIIIIIII"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "P": {
+      "item": "create:iron_sheet"
+    },
+    "C": {
+      "item": "minecraft:compass"
+    }
+  },
+  "result": {
+    "id": "synthesis:liquefier_controller",
+    "count": 1
+  }
+}

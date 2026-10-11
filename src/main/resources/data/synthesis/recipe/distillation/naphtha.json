@@ -1,0 +1,8 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "fluid": "synthesis:naphtha", "amount": 100 },
+  "heat": "kindled",
+  "top": { "fluid": "synthesis:gasoline", "amount": 80 },
+  "middle": { "fluid": "synthesis:crude_benzene", "amount": 40 },
+  "processing_time": 20
+}

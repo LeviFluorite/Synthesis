@@ -1,0 +1,7 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "fluid": "synthesis:liquefied_air", "amount": 100 },
+  "top": { "fluid": "synthesis:nitrogen", "amount": 78 },
+  "middle": { "fluid": "synthesis:oxygen", "amount": 21 },
+  "processing_time": 20
+}

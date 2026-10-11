@@ -1,0 +1,19 @@
+{
+  "values": {
+    "synthesis:petroleum_gas_bucket": {
+      "burn_time": 6400
+    },
+    "synthesis:kerosene_bucket": {
+      "burn_time": 9600
+    },
+    "synthesis:crude_coal_gas_bucket": {
+      "burn_time": 3200
+    },
+    "synthesis:coke": {
+      "burn_time": 3200
+    },
+    "synthesis:paraffin": {
+      "burn_time": 3200
+    }
+  }
+}

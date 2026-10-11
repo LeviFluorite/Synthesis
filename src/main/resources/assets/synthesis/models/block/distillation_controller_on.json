@@ -1,0 +1,6 @@
+{
+  "parent": "synthesis:block/distillation_controller",
+  "textures": {
+    "front": "synthesis:block/distillation_controller_front_on"
+  }
+}

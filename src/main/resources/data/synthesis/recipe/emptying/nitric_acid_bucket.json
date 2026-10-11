@@ -1,0 +1,10 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    { "item": "synthesis:nitric_acid_bucket" }
+  ],
+  "results": [
+    { "id": "minecraft:bucket" },
+    { "amount": 1000, "id": "synthesis:nitric_acid" }
+  ]
+}

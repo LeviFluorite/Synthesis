@@ -1,0 +1,50 @@
+{
+  "variants": {
+    "facing=north,shafted=false": {
+      "model": "synthesis:block/sticky_conveyor",
+      "y": 0
+    },
+    "facing=north,shafted=true": {
+      "model": "synthesis:block/sticky_conveyor",
+      "y": 0
+    },
+    "facing=east,shafted=false": {
+      "model": "synthesis:block/sticky_conveyor",
+      "y": 90
+    },
+    "facing=east,shafted=true": {
+      "model": "synthesis:block/sticky_conveyor",
+      "y": 90
+    },
+    "facing=south,shafted=false": {
+      "model": "synthesis:block/sticky_conveyor",
+      "y": 180
+    },
+    "facing=south,shafted=true": {
+      "model": "synthesis:block/sticky_conveyor",
+      "y": 180
+    },
+    "facing=west,shafted=false": {
+      "model": "synthesis:block/sticky_conveyor",
+      "y": 270
+    },
+    "facing=west,shafted=true": {
+      "model": "synthesis:block/sticky_conveyor",
+      "y": 270
+    },
+    "facing=up,shafted=false": {
+      "model": "synthesis:block/sticky_conveyor_vertical"
+    },
+    "facing=down,shafted=false": {
+      "model": "synthesis:block/sticky_conveyor_vertical",
+      "x": 180
+    },
+    "facing=up,shafted=true": {
+      "model": "synthesis:block/sticky_conveyor_vertical"
+    },
+    "facing=down,shafted=true": {
+      "model": "synthesis:block/sticky_conveyor_vertical",
+      "x": 180
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "bottom=false,top=false,shape=plain":    { "model": "synthesis:block/liquefier_tank" },
+    "bottom=false,top=true,shape=plain":     { "model": "synthesis:block/liquefier_tank" },
+    "bottom=false,top=false,shape=window":   { "model": "synthesis:block/liquefier_tank_window" },
+    "bottom=false,top=true,shape=window":    { "model": "synthesis:block/liquefier_tank_window" },
+    "bottom=false,top=false,shape=window_ne": { "model": "synthesis:block/liquefier_tank_window_ne" },
+    "bottom=false,top=true,shape=window_ne":  { "model": "synthesis:block/liquefier_tank_window_ne" },
+    "bottom=false,top=false,shape=window_nw": { "model": "synthesis:block/liquefier_tank_window_nw" },
+    "bottom=false,top=true,shape=window_nw":  { "model": "synthesis:block/liquefier_tank_window_nw" },
+    "bottom=false,top=false,shape=window_se": { "model": "synthesis:block/liquefier_tank_window_se" },
+    "bottom=false,top=true,shape=window_se":  { "model": "synthesis:block/liquefier_tank_window_se" },
+    "bottom=false,top=false,shape=window_sw": { "model": "synthesis:block/liquefier_tank_window_sw" },
+    "bottom=false,top=true,shape=window_sw":  { "model": "synthesis:block/liquefier_tank_window_sw" },
+    "bottom=true,top=false,shape=plain":     { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=false,shape=window":    { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=false,shape=window_ne": { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=false,shape=window_nw": { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=false,shape=window_se": { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=false,shape=window_sw": { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=true,shape=plain":      { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=true,shape=window":     { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=true,shape=window_ne":  { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=true,shape=window_nw":  { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=true,shape=window_se":  { "model": "synthesis:block/liquefier_tank_bottom" },
+    "bottom=true,top=true,shape=window_sw":  { "model": "synthesis:block/liquefier_tank_bottom" }
+  }
+}

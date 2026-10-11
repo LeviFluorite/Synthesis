@@ -1,0 +1,237 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "shell": "synthesis:block/electrolysis_cell_side",
+    "rim": "synthesis:block/electrolysis_cell_top",
+    "inner": "synthesis:block/electrolysis_cell_inner",
+    "bottom": "synthesis:block/electrolysis_cell_bottom",
+    "electrode": "synthesis:block/electrolysis_cell_electrode",
+    "particle": "synthesis:block/electrolysis_cell_side"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bottom"
+        },
+        "up": {
+          "texture": "#inner"
+        },
+        "north": {
+          "texture": "#shell"
+        },
+        "south": {
+          "texture": "#shell"
+        },
+        "west": {
+          "texture": "#shell"
+        },
+        "east": {
+          "texture": "#shell"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2,
+        0
+      ],
+      "to": [
+        16,
+        15,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#shell"
+        },
+        "south": {
+          "texture": "#inner"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "down": {
+          "texture": "#inner"
+        },
+        "west": {
+          "texture": "#shell"
+        },
+        "east": {
+          "texture": "#shell"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2,
+        13
+      ],
+      "to": [
+        16,
+        15,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#inner"
+        },
+        "south": {
+          "texture": "#shell"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "down": {
+          "texture": "#inner"
+        },
+        "west": {
+          "texture": "#shell"
+        },
+        "east": {
+          "texture": "#shell"
+        }
+      }
+    },
+    {
+      "from": [
+        0,
+        2,
+        3
+      ],
+      "to": [
+        3,
+        15,
+        13
+      ],
+      "faces": {
+        "west": {
+          "texture": "#shell"
+        },
+        "east": {
+          "texture": "#inner"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "down": {
+          "texture": "#inner"
+        },
+        "north": {
+          "texture": "#shell"
+        },
+        "south": {
+          "texture": "#shell"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        2,
+        3
+      ],
+      "to": [
+        16,
+        15,
+        13
+      ],
+      "faces": {
+        "east": {
+          "texture": "#shell"
+        },
+        "west": {
+          "texture": "#inner"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "down": {
+          "texture": "#inner"
+        },
+        "north": {
+          "texture": "#shell"
+        },
+        "south": {
+          "texture": "#shell"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        2,
+        4
+      ],
+      "to": [
+        6,
+        13,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#electrode"
+        },
+        "south": {
+          "texture": "#electrode"
+        },
+        "east": {
+          "texture": "#electrode"
+        },
+        "west": {
+          "texture": "#electrode"
+        },
+        "up": {
+          "texture": "#electrode"
+        },
+        "down": {
+          "texture": "#electrode"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        2,
+        4
+      ],
+      "to": [
+        11,
+        13,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#electrode"
+        },
+        "south": {
+          "texture": "#electrode"
+        },
+        "east": {
+          "texture": "#electrode"
+        },
+        "west": {
+          "texture": "#electrode"
+        },
+        "up": {
+          "texture": "#electrode"
+        },
+        "down": {
+          "texture": "#electrode"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "synthesis:oil_sand_ore"
+  },
+  "result": {
+    "id": "synthesis:crushed_oil_sand"
+  },
+  "experience": 0.3,
+  "cookingtime": 200
+}

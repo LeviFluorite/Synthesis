@@ -1,0 +1,115 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.78'
+}
+
+version = mod_version
+group = mod_group
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+neoForge {
+    version = neo_version
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+        }
+        data {
+            data()
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+repositories {
+    mavenLocal()
+    // NeoForge (mavenLocal 优先)
+    maven {
+        url = "https://maven.neoforged.net/releases"
+    }
+    maven {
+        url = "http://maven.neoforged.net/releases"
+        allowInsecureProtocol = true
+    }
+    // Create, Ponder, Flywheel
+    maven { url = "https://maven.createmod.net" }
+    // Registrate
+    maven { url = "https://maven.ithundxr.dev/snapshots" }
+    // JEI
+    maven { url = "https://maven.blamejared.com" }
+    maven { url = "https://modmaven.k-4u.nl" }
+    // Maven Central 国内镜像加速
+    maven { url = "https://maven.aliyun.com/repository/public" }
+    mavenCentral()
+}
+
+dependencies {
+    // Create (slim jar — API only, no bundled game code)
+    implementation("com.simibubi.create:create-${minecraft_version}:${create_version}:slim") { transitive = false }
+    
+    // Ponder (Create's in-game documentation system)
+    implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}+mc${minecraft_version}")
+    
+    // Flywheel (Create's rendering engine — compile only dev, runtime from Create itself)
+    compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-${minecraft_version}:${flywheel_version}")
+    runtimeOnly("dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}")
+    
+    // Registrate (content registration library, used by Create internally)
+    implementation("com.tterrag.registrate:Registrate:${registrate_version}")
+
+    // JEI
+    compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+    compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
+    runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
+}
+
+processResources {
+    inputs.property "mod_id", mod_id
+    inputs.property "mod_name", mod_name
+    inputs.property "mod_version", mod_version
+    inputs.property "minecraft_version", minecraft_version
+    inputs.property "neo_version", neo_version
+
+    filesMatching("META-INF/neoforge.mods.toml") {
+        expand(
+            "mod_id": mod_id,
+            "mod_name": mod_name,
+            "mod_version": mod_version,
+            "minecraft_version": minecraft_version,
+            "neo_version": neo_version
+        )
+    }
+}
+
+tasks.named('jar', Jar) {
+    manifest {
+        attributes([
+            "Specification-Title"     : mod_name,
+            "Specification-Vendor"    : "zhushi",
+            "Specification-Version"   : "1",
+            "Implementation-Title"    : mod_name,
+            "Implementation-Version"  : mod_version,
+            "Implementation-Vendor"   : "zhushi",
+            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+}

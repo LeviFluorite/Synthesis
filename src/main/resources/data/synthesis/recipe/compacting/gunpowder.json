@@ -1,0 +1,10 @@
+{
+  "type": "create:compacting",
+  "ingredients": [
+    { "item": "synthesis:nitrocellulose" }
+  ],
+  "results": [
+    { "id": "minecraft:gunpowder", "count": 4 }
+  ],
+  "processing_time": 150
+}

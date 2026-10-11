@@ -1,0 +1,23 @@
+{
+  "type": "synthesis:reactor",
+  "input_item": {
+    "item": "synthesis:cellulose"
+  },
+  "input_count": 1,
+  "input_fluids": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 250
+    },
+    {
+      "fluid": "synthesis:hydrochloric_acid",
+      "amount": 250
+    }
+  ],
+  "min_pressure": "pressurized",
+  "output_item": {
+    "item": "minecraft:sugar",
+    "count": 4
+  },
+  "processing_time": 200
+}

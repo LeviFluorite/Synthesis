@@ -1,0 +1,18 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "synthesis:lubricating_oil"
+    }
+  ],
+  "results": [
+    {
+      "id": "synthesis:lubricating_oil_bucket"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:oil_sand_ore",
+    "synthesis:coke_block"
+  ]
+}

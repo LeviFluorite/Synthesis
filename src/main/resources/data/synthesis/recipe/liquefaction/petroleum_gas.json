@@ -1,0 +1,6 @@
+{
+  "type": "synthesis:liquefaction",
+  "input": { "fluid": "synthesis:petroleum_gas", "amount": 50 },
+  "output": { "fluid": "synthesis:liquefied_petroleum_gas", "amount": 5 },
+  "processing_time": 20
+}

@@ -1,0 +1,16 @@
+{
+  "type": "create:compacting",
+  "ingredients": [
+    {
+      "type": "fluid_stack",
+      "fluid": "synthesis:liquefied_carbon_dioxide",
+      "amount": 1000
+    }
+  ],
+  "results": [
+    {
+      "id": "synthesis:dry_ice"
+    }
+  ],
+  "processing_time": 100
+}

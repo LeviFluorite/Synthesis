@@ -1,0 +1,41 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": { "item": "minecraft:glass_bottle" },
+  "loops": 1,
+  "sequence": [
+    {
+      "type": "create:filling",
+      "ingredients": [
+        { "item": "minecraft:glass_bottle" },
+        { "type": "neoforge:single", "amount": 50, "fluid": "synthesis:viscose" }
+      ],
+      "results": [
+        { "id": "synthesis:coated_glass_bottle" }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        { "item": "synthesis:coated_glass_bottle" }
+      ],
+      "results": [
+        { "id": "synthesis:coated_glass_bottle" }
+      ],
+      "processing_time": 100
+    },
+    {
+      "type": "create:cutting",
+      "ingredients": [
+        { "item": "synthesis:coated_glass_bottle" }
+      ],
+      "results": [
+        { "id": "synthesis:coated_glass_bottle" }
+      ],
+      "processing_time": 50
+    }
+  ],
+  "transitional_item": { "id": "synthesis:coated_glass_bottle" },
+  "results": [
+    { "id": "synthesis:artificial_slime_ball", "count": 1 }
+  ]
+}

@@ -1,0 +1,167 @@
+package com.zhushi.synthesis;
+
+import com.zhushi.synthesis.content.conveyor.StickyConveyorBlock;
+import com.zhushi.synthesis.content.distillation.DistillationTankBlock;
+import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlock;
+import com.zhushi.synthesis.content.electrolysis.ElectrolyzerBlock;
+import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlock;
+import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlockItem;
+import com.zhushi.synthesis.content.liquefier.LiquefierTankBlock;
+import com.zhushi.synthesis.content.reactor.ReactorBlock;
+import com.zhushi.synthesis.content.reactor.ReactorTankBlock;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
+
+public class SynthesisBlocks {
+
+    public static final DeferredRegister.Blocks BLOCKS =
+            DeferredRegister.createBlocks(SynthesisMod.MOD_ID);
+
+    // ========== 油砂矿 ==========
+    public static final DeferredBlock<Block> OIL_SAND_ORE = register("oil_sand_ore",
+            com.zhushi.synthesis.content.oil_sand.OilSandBlock::new);
+
+    // ========== 流体方块 ==========
+    public static final DeferredBlock<LiquidBlock> CRUDE_OIL_BLOCK = fluidBlock("crude_oil", () -> SynthesisFluids.CRUDE_OIL.get());
+    public static final DeferredBlock<LiquidBlock> HEAVY_OIL_BLOCK = fluidBlock("heavy_oil", () -> SynthesisFluids.HEAVY_OIL.get());
+    public static final DeferredBlock<LiquidBlock> LIGHT_OIL_BLOCK = fluidBlock("light_oil", () -> SynthesisFluids.LIGHT_OIL.get());
+    public static final DeferredBlock<LiquidBlock> PETROLEUM_GAS_BLOCK = fluidBlock("petroleum_gas", () -> SynthesisFluids.PETROLEUM_GAS.get());
+    public static final DeferredBlock<LiquidBlock> LPG_BLOCK = fluidBlock("liquefied_petroleum_gas", () -> SynthesisFluids.LIQUEFIED_PETROLEUM_GAS.get());
+    public static final DeferredBlock<LiquidBlock> NAPHTHA_BLOCK = fluidBlock("naphtha", () -> SynthesisFluids.NAPHTHA.get());
+    public static final DeferredBlock<LiquidBlock> KEROSENE_BLOCK = fluidBlock("kerosene", () -> SynthesisFluids.KEROSENE.get());
+    public static final DeferredBlock<LiquidBlock> DIESEL_BLOCK = fluidBlock("diesel", () -> SynthesisFluids.DIESEL.get());
+    public static final DeferredBlock<LiquidBlock> GASOLINE_BLOCK = fluidBlock("gasoline", () -> SynthesisFluids.GASOLINE.get());
+    public static final DeferredBlock<LiquidBlock> WAX_OIL_BLOCK = fluidBlock("wax_oil", () -> SynthesisFluids.WAX_OIL.get());
+    public static final DeferredBlock<LiquidBlock> ASPHALT_BLOCK = fluidBlock("asphalt", () -> SynthesisFluids.ASPHALT.get());
+    public static final DeferredBlock<LiquidBlock> ETHYLENE_BLOCK = fluidBlock("ethylene", () -> SynthesisFluids.ETHYLENE.get());
+    public static final DeferredBlock<LiquidBlock> MIXED_C3_BLOCK = fluidBlock("mixed_c3", () -> SynthesisFluids.MIXED_C3.get());
+    public static final DeferredBlock<LiquidBlock> MIXED_C4_BLOCK = fluidBlock("mixed_c4", () -> SynthesisFluids.MIXED_C4.get());
+    public static final DeferredBlock<LiquidBlock> CRUDE_BENZENE_BLOCK = fluidBlock("crude_benzene", () -> SynthesisFluids.CRUDE_BENZENE.get());
+    public static final DeferredBlock<LiquidBlock> LUBRICATING_OIL_BLOCK = fluidBlock("lubricating_oil", () -> SynthesisFluids.LUBRICATING_OIL.get());
+    public static final DeferredBlock<LiquidBlock> CRUDE_COAL_GAS_BLOCK = fluidBlock("crude_coal_gas", () -> SynthesisFluids.CRUDE_COAL_GAS.get());
+    public static final DeferredBlock<LiquidBlock> COAL_TAR_BLOCK = fluidBlock("coal_tar", () -> SynthesisFluids.COAL_TAR.get());
+    public static final DeferredBlock<LiquidBlock> COAL_GAS_BLOCK = fluidBlock("coal_gas", () -> SynthesisFluids.COAL_GAS.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_COAL_GAS_BLOCK = fluidBlock("liquefied_coal_gas", () -> SynthesisFluids.LIQUEFIED_COAL_GAS.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_ETHYLENE_BLOCK = fluidBlock("liquefied_ethylene", () -> SynthesisFluids.LIQUEFIED_ETHYLENE.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_AIR_BLOCK = fluidBlock("liquefied_air", () -> SynthesisFluids.LIQUEFIED_AIR.get());
+    public static final DeferredBlock<LiquidBlock> WATER_GAS_BLOCK = fluidBlock("water_gas", () -> SynthesisFluids.WATER_GAS.get());
+
+    // ========== 氯碱工业流体方块 ==========
+    public static final DeferredBlock<LiquidBlock> BRINE_BLOCK = fluidBlock("brine", () -> SynthesisFluids.BRINE.get());
+    public static final DeferredBlock<LiquidBlock> CHLORINE_BLOCK = fluidBlock("chlorine", () -> SynthesisFluids.CHLORINE.get());
+    public static final DeferredBlock<LiquidBlock> NAOH_SOLUTION_BLOCK = fluidBlock("naoh_solution", () -> SynthesisFluids.NAOH_SOLUTION.get());
+    public static final DeferredBlock<LiquidBlock> HYDROCHLORIC_ACID_BLOCK = fluidBlock("hydrochloric_acid", () -> SynthesisFluids.HYDROCHLORIC_ACID.get());
+    public static final DeferredBlock<LiquidBlock> BLEACH_BLOCK = fluidBlock("bleach", () -> SynthesisFluids.BLEACH.get());
+
+    // ========== 粘胶链流体方块 ==========
+    public static final DeferredBlock<LiquidBlock> VISCOSE_BLOCK = fluidBlock("viscose", () -> SynthesisFluids.VISCOSE.get());
+    public static final DeferredBlock<LiquidBlock> NITRIC_ACID_BLOCK = fluidBlock("nitric_acid", () -> SynthesisFluids.NITRIC_ACID.get());
+
+    // ========== 合成氨工业流体方块 ==========
+    public static final DeferredBlock<LiquidBlock> OXYGEN_BLOCK = fluidBlock("oxygen", () -> SynthesisFluids.OXYGEN.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_OXYGEN_BLOCK = fluidBlock("liquefied_oxygen", () -> SynthesisFluids.LIQUEFIED_OXYGEN.get());
+    public static final DeferredBlock<LiquidBlock> NITROGEN_BLOCK = fluidBlock("nitrogen", () -> SynthesisFluids.NITROGEN.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_NITROGEN_BLOCK = fluidBlock("liquefied_nitrogen", () -> SynthesisFluids.LIQUEFIED_NITROGEN.get());
+    public static final DeferredBlock<LiquidBlock> HYDROGEN_BLOCK = fluidBlock("hydrogen", () -> SynthesisFluids.HYDROGEN.get());
+    public static final DeferredBlock<LiquidBlock> CARBON_DIOXIDE_BLOCK = fluidBlock("carbon_dioxide", () -> SynthesisFluids.CARBON_DIOXIDE.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_CARBON_DIOXIDE_BLOCK = fluidBlock("liquefied_carbon_dioxide", () -> SynthesisFluids.LIQUEFIED_CARBON_DIOXIDE.get());
+    public static final DeferredBlock<LiquidBlock> AMMONIA_BLOCK = fluidBlock("ammonia", () -> SynthesisFluids.AMMONIA.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_AMMONIA_BLOCK = fluidBlock("liquefied_ammonia", () -> SynthesisFluids.LIQUEFIED_AMMONIA.get());
+
+    // ========== 分馏塔方块 ==========
+    public static final DeferredBlock<DistillationTankBlock> DISTILLATION_TANK =
+            BLOCKS.register("distillation_tank",
+                    () -> new DistillationTankBlock(BlockBehaviour.Properties.of()
+                            .strength(3.5f).requiresCorrectToolForDrops()
+                            .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+
+    // ========== 液化器方块 ==========
+    public static final DeferredBlock<LiquefierTankBlock> LIQUEFIER_TANK =
+            BLOCKS.register("liquefier_tank",
+                    () -> new LiquefierTankBlock(BlockBehaviour.Properties.of()
+                            .strength(3.5f).requiresCorrectToolForDrops()
+                            .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+
+    // ========== 反应器 ==========
+    public static final DeferredBlock<ReactorBlock> REACTOR = register("reactor",
+            () -> new ReactorBlock(BlockBehaviour.Properties.of()
+                    .strength(3.5f).requiresCorrectToolForDrops()
+                    .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+
+    // ========== 反应器储罐（仅自动组装，不生成 BlockItem）==========
+    public static final DeferredBlock<ReactorTankBlock> REACTOR_TANK =
+            BLOCKS.register("reactor_tank",
+                    () -> new ReactorTankBlock(BlockBehaviour.Properties.of()
+                            .strength(3.5f).requiresCorrectToolForDrops()
+                            .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+
+    // ========== 煤油灯 ==========
+    public static final DeferredBlock<KeroseneLampBlock> KEROSENE_LAMP = register("kerosene_lamp",
+            () -> new KeroseneLampBlock(BlockBehaviour.Properties.of()
+                    .strength(2.0f, 3.0f)
+                    .sound(net.minecraft.world.level.block.SoundType.LANTERN)
+                    .noOcclusion()
+                    .lightLevel(state -> state.getValue(KeroseneLampBlock.LIT) ? 15 : 0)));
+
+    // ========== 电解槽 / 电解器（氯碱工艺） ==========
+    public static final DeferredBlock<ElectrolysisCellBlock> ELECTROLYSIS_CELL = register("electrolysis_cell",
+            () -> new ElectrolysisCellBlock(BlockBehaviour.Properties.of()
+                    .strength(3.5f).requiresCorrectToolForDrops()
+                    .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<ElectrolyzerBlock> ELECTROLYZER = register("electrolyzer",
+            () -> new ElectrolyzerBlock(BlockBehaviour.Properties.of()
+                    .strength(3.5f).requiresCorrectToolForDrops()
+                    .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+
+    // ========== 粘性传送带（粘胶链产物；物品为自定义两点铺设类） ==========
+    public static final DeferredBlock<StickyConveyorBlock> STICKY_CONVEYOR = BLOCKS.register("sticky_conveyor",
+            () -> new StickyConveyorBlock(BlockBehaviour.Properties.of()
+                    .strength(1.5f)
+                    .sound(net.minecraft.world.level.block.SoundType.WOOL)
+                    .noOcclusion()));
+
+    // ========== 压缩方块 ==========
+    public static final DeferredBlock<Block> COKE_BLOCK = register("coke_block",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .strength(3.0f).requiresCorrectToolForDrops()
+                    .sound(net.minecraft.world.level.block.SoundType.STONE)));
+    public static final DeferredBlock<Block> PARAFFIN_BLOCK = register("paraffin_block",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .strength(1.0f)
+                    .sound(net.minecraft.world.level.block.SoundType.SNOW)));
+
+    // ========== 辅助方法 ==========
+
+    private static DeferredBlock<LiquidBlock> fluidBlock(String name, Supplier<? extends net.minecraft.world.level.material.FlowingFluid> fluid) {
+        return BLOCKS.register(name, () -> new LiquidBlock(fluid.get(), fluidProps()));
+    }
+
+    private static BlockBehaviour.Properties fluidProps() {
+        return BlockBehaviour.Properties.of()
+                .noLootTable().liquid().noCollission().strength(100f).replaceable();
+    }
+
+    private static <T extends Block> DeferredBlock<T> register(String name, Supplier<T> block) {
+        DeferredBlock<T> toReturn = BLOCKS.register(name, block);
+        registerBlockItem(name, toReturn);
+        return toReturn;
+    }
+
+    private static <T extends Block> void registerBlockItem(String name, DeferredBlock<T> block) {
+        SynthesisItems.ITEMS.register(name, () -> {
+            T b = block.get();
+            // 煤油灯使用自定义 BlockItem（NBT 流体保留 + 手持光源）
+            if (b instanceof KeroseneLampBlock) {
+                return new KeroseneLampBlockItem(b, new Item.Properties());
+            }
+            return new BlockItem(b, new Item.Properties());
+        });
+    }
+}

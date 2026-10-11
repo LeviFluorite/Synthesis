@@ -1,0 +1,18 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "synthesis:crude_coal_gas"
+    }
+  ],
+  "results": [
+    {
+      "id": "synthesis:crude_coal_gas_bucket"
+    }
+  ]
+}

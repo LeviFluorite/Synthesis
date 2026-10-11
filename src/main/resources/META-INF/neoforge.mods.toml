@@ -1,0 +1,32 @@
+modLoader = "javafml"
+loaderVersion = "4"
+
+license = "MIT (Code) / CC BY-NC 4.0 (Assets)"
+issueTrackerURL = "https://github.com/LeviFluorite/Synthesis/issues"
+displayURL = "https://github.com/LeviFluorite/Synthesis"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "机械动力：化合与分解"
+logoFile = "logo.png"
+credits = ""
+authors = "荧萤石LeviFluorite"
+description = '''
+A chemistry-focused addon for Create. Petrochemical processing, chlor-alkali industry, ammonia synthesis, and more.
+基于机械动力的化学工业附属——石油化工、氯碱工业、合成氨等。
+'''
+
+[[dependencies.${mod_id}]]
+    modId = "neoforge"
+    type = "required"
+    versionRange = "[21.1,22)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.${mod_id}]]
+    modId = "create"
+    type = "required"
+    versionRange = "[6.0,7)"
+    ordering = "NONE"
+    side = "BOTH"

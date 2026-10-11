@@ -1,0 +1,9 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "item": "minecraft:charcoal", "count": 1 },
+  "heat": "kindled",
+  "top": { "fluid": "synthesis:crude_coal_gas", "amount": 100 },
+  "middle": { "fluid": "synthesis:coal_tar", "amount": 100 },
+  "bottom": { "item": "synthesis:coke", "count": 1 },
+  "processing_time": 20
+}

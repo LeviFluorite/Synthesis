@@ -1,0 +1,4 @@
+{
+  "credit": "Reactor tank bottom variant — inherits structure from distillation tank bottom",
+  "parent": "synthesis:block/distillation_tank_bottom"
+}

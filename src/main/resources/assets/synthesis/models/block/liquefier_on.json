@@ -1,0 +1,6 @@
+{
+  "parent": "synthesis:block/liquefier",
+  "textures": {
+    "front": "synthesis:block/liquefier_front_on"
+  }
+}

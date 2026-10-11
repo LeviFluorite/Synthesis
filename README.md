@@ -1,0 +1,97 @@
+# 机械动力：化合与分解 (Create: Synthesis)
+
+> 一个基于 [Create](https://github.com/Creators-of-Create/Create) 的化学工业附属模组 —— 石油化工、氯碱工业、合成氨、粘胶纤维。
+
+![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-4c9f38)
+![NeoForge](https://img.shields.io/badge/NeoForge-21.1.234-e8a33d)
+![Create](https://img.shields.io/badge/Create-6.0.10--280-9b59b6)
+![License](https://img.shields.io/badge/License-MIT-blue)
+
+---
+
+## 内容
+
+### 石油化工
+- **油砂矿**：世界生成，粉碎后得到原油与砂石粉
+- **液化塔**：气体 ↔ 液体（液化空气、液化石油气、液化乙烯、液化煤气……）
+- **分馏塔**：多层分馏，一层一种产物
+  - 原油 → 重质油 / 轻质油 / 石脑油 / 煤油 / 柴油 / 汽油 / 蜡油 / 沥青 / 石油气
+  - 煤化工 → 粗煤气 / 煤焦油 / 煤气 / 水煤气
+  - 空气分离 → 氧气 / 氮气
+- **衍生品**：干冰、石蜡、焦炭、铁粉、煤油灯、集气瓶
+
+### 氯碱工业
+- **电解槽 + 电解器**（隔一格空气放置，通电时会放电打雷）
+- 盐水 → 氯气 + 烧碱溶液 + 氢气
+- 盐酸、漂白液、盐 → 延伸出聚乙烯片、超级胶水等
+
+### 反应釜
+- **单方块反应釜**：内置 2 个输入罐 + 2 个产物罐 + 3 个物品槽（输入 / 输入 / 催化剂）
+- 反应条件：**转速**（接入传动轴）、**热源**（普通加热 / 超级加热）、**压力**（加压 / 高压）
+- 配方由转速决定处理速度，支持催化剂（如搅拌子，有耐久）
+- 已有配方：盐、糖、碘粒、氨、水煤气、盐酸、漂白、中和、尿素等
+
+### 粘胶纤维
+- 纤维素 → 粘胶 → 人造粘液球
+- 硝化纤维素、涂胶玻璃瓶、涂胶聚乙烯片
+
+### 粘性传送带
+- **Create 式两点铺设**：先放两根传动杆，手持传送带物品分别右键起点与终点（水平最多 16 格，一条只消耗 1 个物品）
+- **中途加轴**：手持传动杆右键带面，在该段加入一根随皮带转动的传动杆
+- **扳手**：右键两端任意一端缩短一格；Shift + 右键拆除整条并返还 1 个物品
+- **双面循环**：正面去程、背面回程；竖直贴面同样可运输
+- **粘性**：物品贴在带面上，末端滞留，需用物流（漏斗 / 溜槽 / 机械臂）或空手右键取出
+
+---
+
+## 依赖
+
+| 组件 | 版本 |
+| --- | --- |
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.234+ |
+| Create | 6.0.10-280 |
+| JEI | 19.21.0.243（可选，用于查看配方） |
+
+## 安装
+
+1. 安装 Minecraft 1.21.1 + NeoForge 21.1.234
+2. 将 [Create 6.0.10](https://modrinth.com/mod/create) 放入 `mods/`
+3. 将本模组的 `synthesis-<版本>.jar` 放入 `mods/`
+4. JEI 可选
+
+## 从源码构建
+
+需要 JDK 21。
+
+```bash
+./gradlew build        # 产物：build/libs/synthesis-<版本>.jar
+./gradlew runClient    # 启动开发环境客户端
+./gradlew runServer    # 启动开发环境服务端
+```
+
+> 首次构建需联网下载 NeoForge / Create / JEI 依赖。
+> 本机专属设置（JDK 路径、代理等）请写入 `~/.gradle/gradle.properties`，不要提交到仓库。
+
+## 许可证
+
+- **代码**（`*.java`）：[MIT](LICENSE)
+- **素材**（`src/main/resources/assets/`，贴图 / 模型 / 语言文件）：[CC BY-NC 4.0](LICENSE.md)
+- 本模组为 Create 的附属模组，感谢 Create 团队（MIT）与其公开的 API。
+
+## 开发状态
+
+- [x] 石油化工（液化 / 分馏 / 煤化工 / 空分）
+- [x] 氯碱工业（电解槽 + 电解器）
+- [x] 反应釜（单方块，热源 + 压力 + 催化剂）
+- [x] 粘胶纤维与粘性传送带
+- [ ] 有机合成与仪器系统（样品瓶、质谱仪、核磁共振氢谱仪、研究日志）
+
+---
+
+## English
+
+**Create: Synthesis** is a chemistry-industry addon for [Create](https://github.com/Creators-of-Create/Create) on Minecraft 1.21.1 (NeoForge).
+It adds petrochemistry (liquefier, multi-layer distillation column, coal chemistry, air separation), the chlor-alkali industry (electrolysis cell + electrolyzer), a single-block reactor driven by rotation speed, heat and pressure, and a viscose chain with a sticky conveyor belt.
+
+Code is MIT-licensed; assets are CC BY-NC 4.0. Build with JDK 21 via `./gradlew build`.

@@ -1,0 +1,11 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    { "item": "synthesis:cellulose" },
+    { "type": "fluid_stack", "fluid": "synthesis:nitric_acid", "amount": 250 }
+  ],
+  "results": [
+    { "id": "synthesis:nitrocellulose", "count": 1 }
+  ],
+  "processing_time": 150
+}

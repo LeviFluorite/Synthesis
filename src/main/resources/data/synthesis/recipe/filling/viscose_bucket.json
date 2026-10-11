@@ -1,0 +1,10 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    { "item": "minecraft:bucket" },
+    { "type": "neoforge:single", "amount": 1000, "fluid": "synthesis:viscose" }
+  ],
+  "results": [
+    { "id": "synthesis:viscose_bucket" }
+  ]
+}

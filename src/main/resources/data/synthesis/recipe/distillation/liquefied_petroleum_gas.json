@@ -1,0 +1,6 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "fluid": "synthesis:liquefied_petroleum_gas", "amount": 100 },
+  "top": { "fluid": "synthesis:petroleum_gas", "amount": 1000 },
+  "processing_time": 20
+}

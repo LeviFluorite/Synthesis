@@ -1,0 +1,24 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "item": "synthesis:crushed_oil_sand"
+    },
+    {
+      "type": "fluid_stack",
+      "fluid": "minecraft:water",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "synthesis:crude_oil",
+      "amount": 250
+    },
+    {
+      "id": "synthesis:tailings"
+    }
+  ],
+  "heat_requirement": "heated",
+  "processing_time": 250
+}

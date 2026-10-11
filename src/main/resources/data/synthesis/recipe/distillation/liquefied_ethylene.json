@@ -1,0 +1,6 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "fluid": "synthesis:liquefied_ethylene", "amount": 100 },
+  "top": { "fluid": "synthesis:ethylene", "amount": 1000 },
+  "processing_time": 20
+}

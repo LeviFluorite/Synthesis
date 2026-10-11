@@ -1,0 +1,12 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    { "item": "minecraft:paper" },
+    { "type": "fluid_stack", "fluid": "synthesis:hydrochloric_acid", "amount": 250 }
+  ],
+  "results": [
+    { "id": "synthesis:cellulose", "count": 1 }
+  ],
+  "heat_requirement": "heated",
+  "processing_time": 200
+}

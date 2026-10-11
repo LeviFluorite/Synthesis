@@ -1,0 +1,25 @@
+{
+  "type": "synthesis:reactor",
+  "input_item": {
+    "item": "synthesis:coke"
+  },
+  "input_count": 1,
+  "input_fluids": [
+    {
+      "fluid": "synthesis:water_gas",
+      "amount": 500
+    }
+  ],
+  "min_heat": "seething",
+  "output_fluids": [
+    {
+      "fluid": "synthesis:hydrogen",
+      "amount": 400
+    },
+    {
+      "fluid": "synthesis:carbon_dioxide",
+      "amount": 400
+    }
+  ],
+  "processing_time": 100
+}

@@ -1,0 +1,6 @@
+{
+  "type": "synthesis:liquefaction",
+  "input": { "fluid": "synthesis:ammonia", "amount": 50 },
+  "output": { "fluid": "synthesis:liquefied_ammonia", "amount": 5 },
+  "processing_time": 20
+}

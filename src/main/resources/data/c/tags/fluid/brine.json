@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:brine",
+    "synthesis:brine_flowing"
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "synthesis:urea" }
+  ],
+  "result": { "id": "minecraft:bone_meal", "count": 3 }
+}

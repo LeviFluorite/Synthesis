@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "synthesis:block/nitric_acid_still"
+  }
+}

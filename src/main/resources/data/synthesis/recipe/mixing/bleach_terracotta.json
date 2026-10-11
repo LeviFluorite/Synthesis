@@ -1,0 +1,15 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    { "tag": "minecraft:terracotta" },
+    {
+      "type": "fluid_stack",
+      "fluid": "synthesis:bleach",
+      "amount": 250
+    }
+  ],
+  "results": [
+    { "id": "minecraft:white_terracotta", "count": 1 }
+  ],
+  "processing_time": 100
+}

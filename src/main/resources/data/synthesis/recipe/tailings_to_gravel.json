@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "synthesis:tailings"
+    },
+    {
+      "item": "synthesis:tailings"
+    },
+    {
+      "item": "synthesis:tailings"
+    },
+    {
+      "item": "synthesis:tailings"
+    }
+  ],
+  "result": {
+    "id": "minecraft:gravel",
+    "count": 1
+  }
+}

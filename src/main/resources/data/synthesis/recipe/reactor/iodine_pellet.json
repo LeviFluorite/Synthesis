@@ -1,0 +1,13 @@
+{
+  "type": "synthesis:reactor",
+  "input_item": {
+    "item": "minecraft:dried_kelp"
+  },
+  "input_count": 16,
+  "min_heat": "kindled",
+  "output_item": {
+    "item": "synthesis:iodine_pellet",
+    "count": 1
+  },
+  "processing_time": 300
+}

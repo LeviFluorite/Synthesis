@@ -1,0 +1,9 @@
+{
+  "type": "synthesis:electrolysis",
+  "input": { "fluid": "minecraft:water", "amount": 500 },
+  "output_fluids": [
+    { "fluid": "synthesis:hydrogen", "amount": 250 },
+    { "fluid": "synthesis:oxygen", "amount": 250 }
+  ],
+  "processing_time": 200
+}

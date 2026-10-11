@@ -1,0 +1,9 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "fluid": "#c:crude_oil", "amount": 100 },
+  "heat": "kindled",
+  "top": { "fluid": "synthesis:petroleum_gas", "amount": 100 },
+  "middle": { "fluid": "synthesis:light_oil", "amount": 50 },
+  "bottom": { "fluid": "synthesis:heavy_oil", "amount": 50 },
+  "processing_time": 20
+}

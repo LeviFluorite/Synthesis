@@ -1,0 +1,10 @@
+{
+  "type": "create:pressing",
+  "ingredients": [
+    { "item": "synthesis:coated_glass_bottle" }
+  ],
+  "results": [
+    { "id": "synthesis:coated_glass_bottle" }
+  ],
+  "processing_time": 100
+}

@@ -1,0 +1,8 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "fluid": "synthesis:wax_oil", "amount": 100 },
+  "heat": "kindled",
+  "top": { "item": "synthesis:paraffin", "count": 1 },
+  "bottom": { "fluid": "synthesis:lubricating_oil", "amount": 60 },
+  "processing_time": 20
+}

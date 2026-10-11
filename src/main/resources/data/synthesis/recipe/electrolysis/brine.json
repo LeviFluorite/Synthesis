@@ -1,0 +1,9 @@
+{
+  "type": "synthesis:electrolysis",
+  "input": { "fluid": "synthesis:brine", "amount": 500 },
+  "output_fluids": [
+    { "fluid": "synthesis:chlorine", "amount": 250 },
+    { "fluid": "synthesis:naoh_solution", "amount": 250 }
+  ],
+  "processing_time": 200
+}

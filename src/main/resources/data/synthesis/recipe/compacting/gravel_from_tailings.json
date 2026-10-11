@@ -1,0 +1,22 @@
+{
+  "type": "create:compacting",
+  "ingredients": [
+    {
+      "item": "synthesis:tailings"
+    },
+    {
+      "item": "synthesis:tailings"
+    },
+    {
+      "item": "synthesis:tailings"
+    },
+    {
+      "item": "synthesis:tailings"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:gravel"
+    }
+  ]
+}

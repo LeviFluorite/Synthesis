@@ -1,0 +1,6 @@
+{
+  "parent": "item/generated",
+  "textures": {
+    "layer0": "synthesis:item/mixed_c4_bucket"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "fluid": "#c:diesel",
+  "sound_pitch": 0.85,
+  "normal": {
+    "speed": 128.0,
+    "strength": 7168.0,
+    "burn_rate": 0.05
+  },
+  "modular": {
+    "speed": 128.0,
+    "strength": 9216.0,
+    "burn_rate": 0.05
+  },
+  "huge": {
+    "speed": 256.0,
+    "strength": 18432.0,
+    "burn_rate": 0.05
+  },
+  "burner_multiplier": 0.75
+}

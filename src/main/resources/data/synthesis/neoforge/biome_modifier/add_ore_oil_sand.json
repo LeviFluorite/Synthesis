@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#minecraft:is_desert",
+  "features": "synthesis:ore_oil_sand",
+  "step": "underground_ores"
+}

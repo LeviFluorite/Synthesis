@@ -1,0 +1,29 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        maven { url = 'https://maven.neoforged.net/releases' }
+        mavenCentral()
+    }
+}
+
+// 已指定 JAVA_HOME，不依赖 foojay 自动下载 JDK
+// plugins {
+//     id 'org.gradle.toolchains.foojay-resolver-convention' version '0.9.0'
+// }
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.PREFER_SETTINGS
+    repositories {
+        maven { url = "${rootDir}/local-maven-repo" }
+        mavenLocal()
+        maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.createmod.net' }
+        maven { url = 'https://maven.ithundxr.dev/snapshots' }
+        maven { url = 'https://maven.blamejared.com' }
+        maven { url = 'https://maven.aliyun.com/repository/public' }
+        maven { url = 'https://libraries.minecraft.net' }
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'synthesis'

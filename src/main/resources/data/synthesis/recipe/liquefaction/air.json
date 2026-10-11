@@ -1,0 +1,6 @@
+{
+  "type": "synthesis:liquefaction",
+  "input": { "fluid": "synthesis:air", "amount": 10 },
+  "output": { "fluid": "synthesis:liquefied_air", "amount": 1 },
+  "processing_time": 20
+}

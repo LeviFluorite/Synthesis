@@ -1,0 +1,13 @@
+{
+  "type": "create:compacting",
+  "ingredients": [
+    { "type": "fluid_stack", "fluid": "synthesis:liquefied_ethylene", "amount": 250 },
+    { "item": "synthesis:iodine_pellet" }
+  ],
+  "results": [
+    { "id": "synthesis:polyethylene_sheet", "count": 4 },
+    { "id": "synthesis:iodine_pellet", "count": 1 }
+  ],
+  "heat_requirement": "heated",
+  "processing_time": 250
+}

@@ -1,0 +1,14 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    { "item": "synthesis:cellulose" },
+    { "item": "synthesis:cellulose" },
+    { "item": "synthesis:cellulose" },
+    { "item": "synthesis:cellulose" },
+    { "type": "fluid_stack", "fluid": "synthesis:naoh_solution", "amount": 250 }
+  ],
+  "results": [
+    { "id": "synthesis:viscose", "amount": 500 }
+  ],
+  "processing_time": 200
+}

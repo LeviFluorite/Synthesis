@@ -1,0 +1,161 @@
+package com.zhushi.synthesis;
+
+import com.zhushi.synthesis.content.conveyor.StickyConveyorBlockItem;
+import com.zhushi.synthesis.content.distillation.DistillationControllerItem;
+import com.zhushi.synthesis.content.gas_collector.GasCollectorItem;
+import com.zhushi.synthesis.content.kerosene_lamp.KeroseneBucketItem;
+import com.zhushi.synthesis.content.liquefier.LiquefierControllerItem;
+import com.zhushi.synthesis.content.viscose.ArtificialSlimeBallItem;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.material.FlowingFluid;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.function.Supplier;
+
+public class SynthesisItems {
+
+    public static final DeferredRegister.Items ITEMS =
+            DeferredRegister.createItems(SynthesisMod.MOD_ID);
+
+    // ========== 控制器 ==========
+    public static final DeferredItem<DistillationControllerItem> DISTILLATION_CONTROLLER =
+            ITEMS.register("distillation_controller",
+                    () -> new DistillationControllerItem(new Item.Properties().stacksTo(64)));
+    public static final DeferredItem<LiquefierControllerItem> LIQUEFIER_CONTROLLER =
+            ITEMS.register("liquefier_controller",
+                    () -> new LiquefierControllerItem(new Item.Properties().stacksTo(64)));
+
+    // ========== 集气瓶（手持气体储罐，容量 100mB）==========
+    public static final DeferredItem<GasCollectorItem> GAS_COLLECTOR =
+            ITEMS.register("gas_collector", () -> new GasCollectorItem(new Item.Properties().stacksTo(1)));
+
+    // ========== 石油产品桶 ==========
+    public static final DeferredItem<CrudeOilBucketItem> CRUDE_OIL_BUCKET = bucket("crude_oil_bucket", () -> SynthesisFluids.CRUDE_OIL.get());
+    public static final DeferredItem<CrudeOilBucketItem> HEAVY_OIL_BUCKET = bucket("heavy_oil_bucket", () -> SynthesisFluids.HEAVY_OIL.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIGHT_OIL_BUCKET = bucket("light_oil_bucket", () -> SynthesisFluids.LIGHT_OIL.get());
+    public static final DeferredItem<CrudeOilBucketItem> PETROLEUM_GAS_BUCKET = bucket("petroleum_gas_bucket", () -> SynthesisFluids.PETROLEUM_GAS.get());
+    public static final DeferredItem<CrudeOilBucketItem> LPG_BUCKET = bucket("lpg_bucket", () -> SynthesisFluids.LIQUEFIED_PETROLEUM_GAS.get());
+
+    // ========== 分馏产物桶 ==========
+    public static final DeferredItem<CrudeOilBucketItem> NAPHTHA_BUCKET = bucket("naphtha_bucket", () -> SynthesisFluids.NAPHTHA.get());
+    public static final DeferredItem<KeroseneBucketItem> KEROSENE_BUCKET = ITEMS.register("kerosene_bucket", () -> {
+            KeroseneBucketItem bucket = new KeroseneBucketItem(() -> SynthesisFluids.KEROSENE.get(),
+                    new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1));
+            SynthesisFluidDispense.registerBehavior(bucket);
+            return bucket;
+        });
+    public static final DeferredItem<CrudeOilBucketItem> DIESEL_BUCKET = bucket("diesel_bucket", () -> SynthesisFluids.DIESEL.get());
+    public static final DeferredItem<CrudeOilBucketItem> GASOLINE_BUCKET = bucket("gasoline_bucket", () -> SynthesisFluids.GASOLINE.get());
+    public static final DeferredItem<CrudeOilBucketItem> WAX_OIL_BUCKET = bucket("wax_oil_bucket", () -> SynthesisFluids.WAX_OIL.get());
+    public static final DeferredItem<CrudeOilBucketItem> ASPHALT_BUCKET = bucket("asphalt_bucket", () -> SynthesisFluids.ASPHALT.get());
+    public static final DeferredItem<CrudeOilBucketItem> ETHYLENE_BUCKET = bucket("ethylene_bucket", () -> SynthesisFluids.ETHYLENE.get());
+    public static final DeferredItem<CrudeOilBucketItem> MIXED_C3_BUCKET = bucket("mixed_c3_bucket", () -> SynthesisFluids.MIXED_C3.get());
+    public static final DeferredItem<CrudeOilBucketItem> MIXED_C4_BUCKET = bucket("mixed_c4_bucket", () -> SynthesisFluids.MIXED_C4.get());
+    public static final DeferredItem<CrudeOilBucketItem> CRUDE_BENZENE_BUCKET = bucket("crude_benzene_bucket", () -> SynthesisFluids.CRUDE_BENZENE.get());
+    public static final DeferredItem<CrudeOilBucketItem> LUBRICATING_OIL_BUCKET = bucket("lubricating_oil_bucket", () -> SynthesisFluids.LUBRICATING_OIL.get());
+    public static final DeferredItem<CrudeOilBucketItem> CRUDE_COAL_GAS_BUCKET = bucket("crude_coal_gas_bucket", () -> SynthesisFluids.CRUDE_COAL_GAS.get());
+    public static final DeferredItem<CrudeOilBucketItem> COAL_TAR_BUCKET = bucket("coal_tar_bucket", () -> SynthesisFluids.COAL_TAR.get());
+    public static final DeferredItem<CrudeOilBucketItem> COAL_GAS_BUCKET = bucket("coal_gas_bucket", () -> SynthesisFluids.COAL_GAS.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_COAL_GAS_BUCKET = bucket("liquefied_coal_gas_bucket", () -> SynthesisFluids.LIQUEFIED_COAL_GAS.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_ETHYLENE_BUCKET = bucket("liquefied_ethylene_bucket", () -> SynthesisFluids.LIQUEFIED_ETHYLENE.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_AIR_BUCKET = bucket("liquefied_air_bucket", () -> SynthesisFluids.LIQUEFIED_AIR.get());
+    public static final DeferredItem<CrudeOilBucketItem> WATER_GAS_BUCKET = bucket("water_gas_bucket", () -> SynthesisFluids.WATER_GAS.get());
+
+    // ========== 合成氨工业流体桶 ==========
+    public static final DeferredItem<CrudeOilBucketItem> OXYGEN_BUCKET = bucket("oxygen_bucket", () -> SynthesisFluids.OXYGEN.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_OXYGEN_BUCKET = bucket("liquefied_oxygen_bucket", () -> SynthesisFluids.LIQUEFIED_OXYGEN.get());
+    public static final DeferredItem<CrudeOilBucketItem> NITROGEN_BUCKET = bucket("nitrogen_bucket", () -> SynthesisFluids.NITROGEN.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_NITROGEN_BUCKET = bucket("liquefied_nitrogen_bucket", () -> SynthesisFluids.LIQUEFIED_NITROGEN.get());
+    public static final DeferredItem<CrudeOilBucketItem> HYDROGEN_BUCKET = bucket("hydrogen_bucket", () -> SynthesisFluids.HYDROGEN.get());
+    public static final DeferredItem<CrudeOilBucketItem> CARBON_DIOXIDE_BUCKET = bucket("carbon_dioxide_bucket", () -> SynthesisFluids.CARBON_DIOXIDE.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_CARBON_DIOXIDE_BUCKET = bucket("liquefied_carbon_dioxide_bucket", () -> SynthesisFluids.LIQUEFIED_CARBON_DIOXIDE.get());
+    public static final DeferredItem<CrudeOilBucketItem> AMMONIA_BUCKET = bucket("ammonia_bucket", () -> SynthesisFluids.AMMONIA.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_AMMONIA_BUCKET = bucket("liquefied_ammonia_bucket", () -> SynthesisFluids.LIQUEFIED_AMMONIA.get());
+
+    // ========== 氯碱工业流体桶 ==========
+    public static final DeferredItem<CrudeOilBucketItem> BRINE_BUCKET = bucket("brine_bucket", () -> SynthesisFluids.BRINE.get());
+    public static final DeferredItem<CrudeOilBucketItem> CHLORINE_BUCKET = bucket("chlorine_bucket", () -> SynthesisFluids.CHLORINE.get());
+    public static final DeferredItem<CrudeOilBucketItem> NAOH_SOLUTION_BUCKET = bucket("naoh_solution_bucket", () -> SynthesisFluids.NAOH_SOLUTION.get());
+    public static final DeferredItem<CrudeOilBucketItem> HYDROCHLORIC_ACID_BUCKET = bucket("hydrochloric_acid_bucket", () -> SynthesisFluids.HYDROCHLORIC_ACID.get());
+    public static final DeferredItem<CrudeOilBucketItem> BLEACH_BUCKET = bucket("bleach_bucket", () -> SynthesisFluids.BLEACH.get());
+
+    // ========== 粘胶链流体桶 ==========
+    public static final DeferredItem<CrudeOilBucketItem> VISCOSE_BUCKET = bucket("viscose_bucket", () -> SynthesisFluids.VISCOSE.get());
+    public static final DeferredItem<CrudeOilBucketItem> NITRIC_ACID_BUCKET = bucket("nitric_acid_bucket", () -> SynthesisFluids.NITRIC_ACID.get());
+
+    // ========== 固体物品 ==========
+    public static final DeferredItem<Item> CRUSHED_OIL_SAND = ITEMS.register("crushed_oil_sand",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> TAILINGS = ITEMS.register("tailings",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> COKE = ITEMS.register("coke",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> PARAFFIN = ITEMS.register("paraffin",
+            () -> new Item(new Item.Properties()
+                    .food(new FoodProperties.Builder()
+                            .nutrition(1)
+                            .saturationModifier(0.1f)
+                            .alwaysEdible()
+                            .build())));
+
+    // ========== 合成氨工业物品 ==========
+    public static final DeferredItem<Item> DRY_ICE = ITEMS.register("dry_ice",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> IRON_DUST = ITEMS.register("iron_dust",
+            () -> new Item(new Item.Properties()));
+
+    // ========== 氯碱工业物品 ==========
+    /** 盐 — 水 + 搅拌子（耗耐久）搅拌获得，盐水/氯碱工艺的前置原料 */
+    public static final DeferredItem<Item> SALT = ITEMS.register("salt",
+            () -> new Item(new Item.Properties()));
+
+    /** 搅拌子 — 玻璃搅拌棒：制盐的催化剂/工具，只消耗耐久不消耗物品 */
+    public static final DeferredItem<Item> STIRRING_ROD = ITEMS.register("stirring_rod",
+            () -> new Item(new Item.Properties().durability(64).stacksTo(1)));
+
+    /** 尿素 — 氨 + 二氧化碳合成，氮肥（可制成骨粉） */
+    public static final DeferredItem<Item> UREA = ITEMS.register("urea",
+            () -> new Item(new Item.Properties()));
+
+    // ========== 粘胶链物品 ==========
+    /** 纤维素 — 纸酸解制得，生物质化工的起点 */
+    public static final DeferredItem<Item> CELLULOSE = ITEMS.register("cellulose",
+            () -> new Item(new Item.Properties()));
+    /** 硝化纤维素 — 纤维素硝化制得，火药原料 */
+    public static final DeferredItem<Item> NITROCELLULOSE = ITEMS.register("nitrocellulose",
+            () -> new Item(new Item.Properties()));
+    /** 人造粘液球 — 粘胶制品，可投掷（减速）、可替代原版粘液球（c:slimeballs） */
+    public static final DeferredItem<ArtificialSlimeBallItem> ARTIFICIAL_SLIME_BALL = ITEMS.register("artificial_slime_ball",
+            () -> new ArtificialSlimeBallItem(new Item.Properties().stacksTo(16)));
+    /** 碘粒 — 干海带干馏制得，聚合催化剂（不消耗） */
+    public static final DeferredItem<Item> IODINE_PELLET = ITEMS.register("iodine_pellet",
+            () -> new Item(new Item.Properties()));
+    /** 聚乙烯片 — 乙烯聚合产物，粘性传送带原料 */
+    public static final DeferredItem<Item> POLYETHYLENE_SHEET = ITEMS.register("polyethylene_sheet",
+            () -> new Item(new Item.Properties()));
+    /** 涂胶玻璃瓶 — 序列组装过渡物品 */
+    public static final DeferredItem<Item> COATED_GLASS_BOTTLE = ITEMS.register("coated_glass_bottle",
+            () -> new Item(new Item.Properties()));
+    /** 涂胶聚乙烯片 — 粘性传送带序列组装的过渡物品 */
+    public static final DeferredItem<Item> COATED_POLYETHYLENE_SHEET = ITEMS.register("coated_polyethylene_sheet",
+            () -> new Item(new Item.Properties()));
+
+    // ========== 粘性传送带 ==========
+    /** 粘性传送带物品 — 两点铺设（先放两根传动杆，再分别右键起点/终点） */
+    public static final DeferredItem<StickyConveyorBlockItem> STICKY_CONVEYOR = ITEMS.register("sticky_conveyor",
+            () -> new StickyConveyorBlockItem(SynthesisBlocks.STICKY_CONVEYOR.get(),
+                    new Item.Properties().stacksTo(1)));
+
+    // ========== 辅助方法 ==========
+
+    private static DeferredItem<CrudeOilBucketItem> bucket(String name, Supplier<? extends FlowingFluid> fluidSupplier) {
+        return ITEMS.register(name, () -> {
+            CrudeOilBucketItem bucket = new CrudeOilBucketItem(fluidSupplier, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1));
+            SynthesisFluidDispense.registerBehavior(bucket);
+            return bucket;
+        });
+    }
+}

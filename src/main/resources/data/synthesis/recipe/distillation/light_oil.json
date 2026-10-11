@@ -1,0 +1,9 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "fluid": "synthesis:light_oil", "amount": 100 },
+  "heat": "kindled",
+  "top": { "fluid": "synthesis:naphtha", "amount": 80 },
+  "middle": { "fluid": "synthesis:kerosene", "amount": 60 },
+  "bottom": { "fluid": "synthesis:diesel", "amount": 80 },
+  "processing_time": 20
+}

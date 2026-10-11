@@ -1,0 +1,22 @@
+{
+  "type": "synthesis:reactor",
+  "input_item": {
+    "item": "synthesis:coke"
+  },
+  "input_count": 1,
+  "input_fluids": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 250
+    }
+  ],
+  "min_heat": "seething",
+  "min_pressure": "pressurized",
+  "output_fluids": [
+    {
+      "fluid": "synthesis:water_gas",
+      "amount": 500
+    }
+  ],
+  "processing_time": 100
+}

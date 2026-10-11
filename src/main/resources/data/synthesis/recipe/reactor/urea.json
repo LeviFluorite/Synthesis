@@ -1,0 +1,11 @@
+{
+  "type": "synthesis:reactor",
+  "input_fluids": [
+    { "fluid": "synthesis:ammonia", "amount": 500 },
+    { "fluid": "synthesis:carbon_dioxide", "amount": 500 }
+  ],
+  "min_heat": "kindled",
+  "min_pressure": "pressurized",
+  "output_item": { "item": "synthesis:urea", "count": 1 },
+  "processing_time": 150
+}

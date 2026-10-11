@@ -1,0 +1,115 @@
+package com.zhushi.synthesis.compat.jei;
+
+import com.zhushi.synthesis.SynthesisBlocks;
+import com.zhushi.synthesis.SynthesisItems;
+import com.zhushi.synthesis.SynthesisMod;
+import com.zhushi.synthesis.recipe.SynthesisRecipeTypes;
+import com.zhushi.synthesis.recipe.SynthesisRecipes;
+import com.mojang.logging.LogUtils;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
+
+
+@JeiPlugin
+public class SynthesisJEIPlugin implements IModPlugin {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    public static final ResourceLocation UID =
+            ResourceLocation.fromNamespaceAndPath(SynthesisMod.MOD_ID, "jei_plugin");
+
+    @Override
+    public ResourceLocation getPluginUid() { return UID; }
+
+    @Override
+    public void registerCategories(IRecipeCategoryRegistration registration) {
+        var jeiHelpers = registration.getJeiHelpers();
+        var guiHelper = jeiHelpers.getGuiHelper();
+
+        registration.addRecipeCategories(
+                new DistillationRecipeCategory(guiHelper),
+                new LiquefactionRecipeCategory(guiHelper),
+                new ReactorRecipeCategory(guiHelper),
+                new ElectrolysisRecipeCategory(guiHelper)
+        );
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration registration) {
+        // 配方由数据包 JSON 驱动（/reload 后 JEI 随 RecipeManager 重建自动刷新）。
+        // 注意：JEI 可能在 level 尚未赋值时调用本方法，因此这里同时尝试连接上的 RecipeManager，
+        // 避免整类配方（例如氨气合成）在 JEI 中静默缺失。
+        RecipeManager recipeManager = resolveRecipeManager();
+        if (recipeManager == null) {
+            LOGGER.warn("JEI 配方注册时拿不到 RecipeManager，本次跳过（进入世界后 /reload 可恢复）");
+            return;
+        }
+
+        registration.addRecipes(
+                SynthesisRecipeTypes.DISTILLATION,
+                recipeManager.getAllRecipesFor(SynthesisRecipes.DISTILLATION_TYPE.get())
+                        .stream().map(RecipeHolder::value).toList()
+        );
+
+        registration.addRecipes(
+                SynthesisRecipeTypes.LIQUEFACTION,
+                recipeManager.getAllRecipesFor(SynthesisRecipes.LIQUEFACTION_TYPE.get())
+                        .stream().map(RecipeHolder::value).toList()
+        );
+
+        registration.addRecipes(
+                SynthesisRecipeTypes.REACTOR,
+                recipeManager.getAllRecipesFor(SynthesisRecipes.REACTOR_TYPE.get())
+                        .stream().map(RecipeHolder::value).toList()
+        );
+
+        registration.addRecipes(
+                SynthesisRecipeTypes.ELECTROLYSIS,
+                recipeManager.getAllRecipesFor(SynthesisRecipes.ELECTROLYSIS_TYPE.get())
+                        .stream().map(RecipeHolder::value).toList()
+        );
+    }
+
+    /** 依次尝试客户端世界与连接上的配方管理器 */
+    @Nullable
+    private static RecipeManager resolveRecipeManager() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level != null) return minecraft.level.getRecipeManager();
+        if (minecraft.getConnection() != null) return minecraft.getConnection().getRecipeManager();
+        return null;
+    }
+
+    @Override
+    public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        registration.addRecipeCatalyst(
+                new ItemStack(SynthesisItems.DISTILLATION_CONTROLLER.get()),
+                SynthesisRecipeTypes.DISTILLATION
+        );
+        registration.addRecipeCatalyst(
+                new ItemStack(SynthesisItems.LIQUEFIER_CONTROLLER.get()),
+                SynthesisRecipeTypes.LIQUEFACTION
+        );
+        registration.addRecipeCatalyst(
+                new ItemStack(SynthesisBlocks.REACTOR.get()),
+                SynthesisRecipeTypes.REACTOR
+        );
+        registration.addRecipeCatalyst(
+                new ItemStack(SynthesisBlocks.ELECTROLYZER.get()),
+                SynthesisRecipeTypes.ELECTROLYSIS
+        );
+        registration.addRecipeCatalyst(
+                new ItemStack(SynthesisBlocks.ELECTROLYSIS_CELL.get()),
+                SynthesisRecipeTypes.ELECTROLYSIS
+        );
+    }
+}

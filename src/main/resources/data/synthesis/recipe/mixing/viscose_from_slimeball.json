@@ -1,0 +1,12 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    { "item": "minecraft:slime_ball" },
+    { "type": "fluid_stack", "fluid": "minecraft:water", "amount": 100 }
+  ],
+  "results": [
+    { "id": "synthesis:viscose", "amount": 50 }
+  ],
+  "heat_requirement": "heated",
+  "processing_time": 100
+}

@@ -1,0 +1,39 @@
+# ===== 构建产物 =====
+build/
+out/
+run/
+
+# ===== Gradle =====
+.gradle/
+.gradle-cache/
+# 注意：gradle/wrapper/ 需要提交（gradlew 靠它引导），不要忽略
+
+# ===== 本地离线 Maven 缓存（第三方 jar，约 27MB，不发布）=====
+local-maven-repo/
+
+# ===== IDE =====
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# ===== 操作系统 =====
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# ===== 本地杂物 =====
+垃圾/
+*.bak
+*.tmp
+*.log
+$null
+
+# ===== 崩溃 / 日志 =====
+crash-reports/
+logs/
+hs_err_pid*.log

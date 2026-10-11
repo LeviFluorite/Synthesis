@@ -1,0 +1,62 @@
+package com.zhushi.synthesis;
+
+import com.mojang.logging.LogUtils;
+import com.zhushi.synthesis.content.conveyor.StickyConveyorBlockEntity;
+import com.zhushi.synthesis.content.distillation.DistillationTankBlockEntity;
+import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlockEntity;
+import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlockEntity;
+import com.zhushi.synthesis.content.liquefier.LiquefierTankBlockEntity;
+import com.zhushi.synthesis.content.reactor.ReactorBlockEntity;
+import com.zhushi.synthesis.content.reactor.ReactorTankBlockEntity;
+import com.zhushi.synthesis.recipe.SynthesisRecipes;
+import com.zhushi.synthesis.worldgen.SynthesisWorldGen;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import org.slf4j.Logger;
+
+@Mod(SynthesisMod.MOD_ID)
+public class SynthesisMod {
+
+    public static final String MOD_ID = "synthesis";
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    public SynthesisMod(IEventBus modEventBus, ModContainer modContainer) {
+        LOGGER.info("Initializing Create: Synthesis — 机械动力：合成");
+
+        SynthesisFluids.FLUID_TYPES.register(modEventBus);
+        SynthesisFluids.FLUIDS.register(modEventBus);
+        SynthesisBlocks.BLOCKS.register(modEventBus);
+        SynthesisItems.ITEMS.register(modEventBus);
+        SynthesisBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        SynthesisCreativeTab.CREATIVE_MODE_TABS.register(modEventBus);
+        SynthesisWorldGen.FEATURES.register(modEventBus);
+        SynthesisEntities.ENTITY_TYPES.register(modEventBus);
+        SynthesisRecipes.RECIPE_TYPES.register(modEventBus);
+        SynthesisRecipes.RECIPE_SERIALIZERS.register(modEventBus);
+
+        modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(this::registerCapabilities);
+
+        modContainer.registerConfig(ModConfig.Type.COMMON, SynthesisConfig.SPEC);
+    }
+
+    private void commonSetup(final FMLCommonSetupEvent event) {
+        // 配方已由数据包 JSON 驱动（synthesis:distillation / liquefaction / reactor / electrolysis），支持 /reload 热重载
+        LOGGER.info("Common setup complete — 合成就绪，配方由数据包驱动");
+    }
+
+    private void registerCapabilities(final RegisterCapabilitiesEvent event) {
+        DistillationTankBlockEntity.registerCapabilities(event);
+        LiquefierTankBlockEntity.registerCapabilities(event);
+        KeroseneLampBlockEntity.registerCapabilities(event);
+        ReactorBlockEntity.registerCapabilities(event);
+        ReactorTankBlockEntity.registerCapabilities(event);
+        ElectrolysisCellBlockEntity.registerCapabilities(event);
+        StickyConveyorBlockEntity.registerCapabilities(event);
+        LOGGER.info("Capabilities registered — 能力注册完成");
+    }
+}

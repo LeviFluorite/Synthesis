@@ -1,0 +1,9 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "fluid": "synthesis:petroleum_gas", "amount": 100 },
+  "heat": "kindled",
+  "top": { "fluid": "synthesis:ethylene", "amount": 50 },
+  "middle": { "fluid": "synthesis:mixed_c3", "amount": 30 },
+  "bottom": { "fluid": "synthesis:mixed_c4", "amount": 20 },
+  "processing_time": 20
+}

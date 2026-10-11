@@ -1,0 +1,18 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "synthesis:liquefied_carbon_dioxide"
+    }
+  ],
+  "results": [
+    {
+      "id": "synthesis:liquefied_carbon_dioxide_bucket"
+    }
+  ]
+}

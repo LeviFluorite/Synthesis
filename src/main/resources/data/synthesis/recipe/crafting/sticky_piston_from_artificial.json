@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "minecraft:piston" },
+    { "item": "synthesis:artificial_slime_ball" }
+  ],
+  "result": { "id": "minecraft:sticky_piston", "count": 1 }
+}

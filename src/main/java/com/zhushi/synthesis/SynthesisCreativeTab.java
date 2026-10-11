@@ -1,0 +1,109 @@
+package com.zhushi.synthesis;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public class SynthesisCreativeTab {
+
+    public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, SynthesisMod.MOD_ID);
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> SYNTHESIS_TAB = CREATIVE_MODE_TABS.register("synthesis_tab",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.synthesis"))
+                    .icon(() -> new ItemStack(SynthesisBlocks.KEROSENE_LAMP.get()))
+                    .displayItems((parameters, output) -> {
+                        // 油砂开采
+                        output.accept(SynthesisBlocks.OIL_SAND_ORE.get());
+                        output.accept(SynthesisItems.CRUSHED_OIL_SAND.get());
+                        output.accept(SynthesisItems.TAILINGS.get());
+
+                        // 手持工具
+                        output.accept(SynthesisItems.GAS_COLLECTOR.get());
+
+                        // 原油
+                        output.accept(SynthesisItems.CRUDE_OIL_BUCKET.get());
+
+                        // 分馏产物 — 流体桶
+                        output.accept(SynthesisItems.HEAVY_OIL_BUCKET.get());
+                        output.accept(SynthesisItems.LIGHT_OIL_BUCKET.get());
+                        output.accept(SynthesisItems.NAPHTHA_BUCKET.get());
+                        output.accept(SynthesisItems.KEROSENE_BUCKET.get());
+                        output.accept(SynthesisItems.DIESEL_BUCKET.get());
+                        output.accept(SynthesisItems.GASOLINE_BUCKET.get());
+                        output.accept(SynthesisItems.PETROLEUM_GAS_BUCKET.get());
+                        output.accept(SynthesisItems.LPG_BUCKET.get());
+                        output.accept(SynthesisItems.WAX_OIL_BUCKET.get());
+                        output.accept(SynthesisItems.ASPHALT_BUCKET.get());
+                        output.accept(SynthesisItems.LUBRICATING_OIL_BUCKET.get());
+                        output.accept(SynthesisItems.CRUDE_BENZENE_BUCKET.get());
+                        output.accept(SynthesisItems.ETHYLENE_BUCKET.get());
+                        output.accept(SynthesisItems.MIXED_C3_BUCKET.get());
+                        output.accept(SynthesisItems.MIXED_C4_BUCKET.get());
+
+                        // 煤干馏产物
+                        output.accept(SynthesisItems.COAL_TAR_BUCKET.get());
+                        output.accept(SynthesisItems.CRUDE_COAL_GAS_BUCKET.get());
+                        output.accept(SynthesisItems.COAL_GAS_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_COAL_GAS_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_ETHYLENE_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_AIR_BUCKET.get());
+                        output.accept(SynthesisItems.COKE.get());
+                        output.accept(SynthesisBlocks.COKE_BLOCK.get());
+                        output.accept(SynthesisItems.PARAFFIN.get());
+                        output.accept(SynthesisBlocks.PARAFFIN_BLOCK.get());
+                        output.accept(SynthesisItems.WATER_GAS_BUCKET.get());
+
+                        // 反应器
+                        output.accept(SynthesisBlocks.REACTOR.get());
+
+                        // 合成氨工业 — 空气分离与气体
+                        output.accept(SynthesisItems.LIQUEFIED_AIR_BUCKET.get());
+                        output.accept(SynthesisItems.NITROGEN_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_NITROGEN_BUCKET.get());
+                        output.accept(SynthesisItems.OXYGEN_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_OXYGEN_BUCKET.get());
+                        output.accept(SynthesisItems.HYDROGEN_BUCKET.get());
+                        output.accept(SynthesisItems.CARBON_DIOXIDE_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_CARBON_DIOXIDE_BUCKET.get());
+                        output.accept(SynthesisItems.AMMONIA_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_AMMONIA_BUCKET.get());
+                        output.accept(SynthesisItems.DRY_ICE.get());
+                        output.accept(SynthesisItems.IRON_DUST.get());
+
+                        // 煤油灯
+                        output.accept(SynthesisBlocks.KEROSENE_LAMP.get());
+
+                        // 氯碱工业
+                        output.accept(SynthesisItems.SALT.get());
+                        output.accept(SynthesisItems.STIRRING_ROD.get());
+                        output.accept(SynthesisItems.UREA.get());
+                        output.accept(SynthesisItems.BRINE_BUCKET.get());
+                        output.accept(SynthesisItems.CHLORINE_BUCKET.get());
+                        output.accept(SynthesisItems.NAOH_SOLUTION_BUCKET.get());
+                        output.accept(SynthesisItems.HYDROCHLORIC_ACID_BUCKET.get());
+                        output.accept(SynthesisItems.BLEACH_BUCKET.get());
+                        output.accept(SynthesisBlocks.ELECTROLYSIS_CELL.get());
+                        output.accept(SynthesisBlocks.ELECTROLYZER.get());
+
+                        // 粘胶链
+                        output.accept(SynthesisItems.CELLULOSE.get());
+                        output.accept(SynthesisItems.NITROCELLULOSE.get());
+                        output.accept(SynthesisItems.ARTIFICIAL_SLIME_BALL.get());
+                        output.accept(SynthesisItems.IODINE_PELLET.get());
+                        output.accept(SynthesisItems.POLYETHYLENE_SHEET.get());
+                        output.accept(SynthesisItems.VISCOSE_BUCKET.get());
+                        output.accept(SynthesisItems.NITRIC_ACID_BUCKET.get());
+                        output.accept(SynthesisItems.STICKY_CONVEYOR.get());
+
+                        // 控制器物品
+                        output.accept(SynthesisItems.DISTILLATION_CONTROLLER.get());
+                        output.accept(SynthesisItems.LIQUEFIER_CONTROLLER.get());
+
+                    })
+                    .build());
+}

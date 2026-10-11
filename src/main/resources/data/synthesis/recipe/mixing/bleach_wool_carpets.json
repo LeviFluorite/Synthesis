@@ -1,0 +1,15 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    { "tag": "minecraft:wool_carpets" },
+    {
+      "type": "fluid_stack",
+      "fluid": "synthesis:bleach",
+      "amount": 250
+    }
+  ],
+  "results": [
+    { "id": "minecraft:white_carpet", "count": 1 }
+  ],
+  "processing_time": 100
+}

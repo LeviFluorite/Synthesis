@@ -1,0 +1,4 @@
+{
+  "credit": "Reactor tank window variant — inherits structure from distillation tank window",
+  "parent": "synthesis:block/distillation_tank_window"
+}
