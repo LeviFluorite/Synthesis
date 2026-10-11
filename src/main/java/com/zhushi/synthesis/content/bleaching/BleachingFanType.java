@@ -1,12 +1,16 @@
 package com.zhushi.synthesis.content.bleaching;
 
+import com.simibubi.create.api.registry.CreateBuiltInRegistries;
 import com.simibubi.create.content.kinetics.fan.processing.FanProcessingType;
 import com.simibubi.create.foundation.recipe.RecipeApplier;
 import com.zhushi.synthesis.SynthesisFluids;
+import com.zhushi.synthesis.SynthesisMod;
+import com.zhushi.synthesis.mixin.FanProcessingTypeRegistryAccessor;
 import com.zhushi.synthesis.recipe.BleachingRecipe;
 import com.zhushi.synthesis.recipe.SynthesisRecipes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
@@ -31,6 +35,65 @@ public class BleachingFanType implements FanProcessingType {
 
     /** 气流粒子着色：漂白液的平均色（淡黄绿白） */
     private static final int AIR_COLOR = 0xE9F2E2;
+
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+
+    public static final BleachingFanType INSTANCE = new BleachingFanType();
+
+    /**
+     * 把本类型注入 Create 的风扇处理体系。
+     *
+     * <p><b>为什么不在构造函数里 Registry.register？</b>
+     * 实测（2026-10-11）：Create 的 {@code FAN_PROCESSING_TYPE} 内建注册表在 mod
+     * 构造阶段就已冻结（ Forgified Fabric API 的注册表同步会提前冻结），构造函数和
+     * common setup 的直接注册都会抛 "Registry is already frozen"。Create 自带类型是
+     * 在 bootstrap 期类加载时注册的，addon 没有那个时机。</p>
+     *
+     * <p>因此这里在 common setup（一切冻结完成后）做两件事，均失败安全：</p>
+     * <ol>
+     *   <li>反射临时解冻注册表补注册（供 API 按 id 查询；失败不影响功能）；</li>
+     *   <li>通过 Accessor Mixin 把类型插入 {@code FanProcessingTypeRegistry.SORTED_TYPES}
+     *       —— 这是 {@code getAt()} 实际遍历的列表，风扇生效的真正开关。</li>
+     * </ol>
+     */
+    public static void registerIntoCreate() {
+        // ① 注册表补注册（反射临时解冻，注册完恢复冻结状态）
+        try {
+            net.minecraft.core.Registry<FanProcessingType> registry = CreateBuiltInRegistries.FAN_PROCESSING_TYPE;
+            if (registry.get(ID) == null) {
+                if (!(registry instanceof net.minecraft.core.MappedRegistry<?> mapped)) {
+                    throw new IllegalStateException("FAN_PROCESSING_TYPE 不是 MappedRegistry: " + registry.getClass());
+                }
+                java.lang.reflect.Field frozenField = net.minecraft.core.MappedRegistry.class.getDeclaredField("frozen");
+                frozenField.setAccessible(true);
+                boolean wasFrozen = frozenField.getBoolean(mapped);
+                frozenField.setBoolean(mapped, false);
+                try {
+                    net.minecraft.core.Registry.register(registry, ID, INSTANCE);
+                } finally {
+                    frozenField.setBoolean(mapped, wasFrozen);
+                }
+            }
+            LOGGER.info("漂白风扇类型已补注册进 Create 注册表");
+        } catch (Throwable t) {
+            LOGGER.warn("漂白风扇类型注册表补注册失败（不影响风扇漂白功能）", t);
+        }
+
+        // ② 注入排序列表（getAt() 实际遍历的列表 —— 功能生效的真正开关）
+        try {
+            List<FanProcessingType> sorted = FanProcessingTypeRegistryAccessor.getSortedTypes();
+            if (!sorted.contains(INSTANCE)) {
+                sorted.add(INSTANCE);
+                sorted.sort(java.util.Comparator.comparingInt(FanProcessingType::getPriority));
+            }
+            LOGGER.info("漂白风扇类型已加入风扇处理排序表（当前 {} 种类型）", sorted.size());
+        } catch (Throwable t) {
+            LOGGER.error("漂白风扇类型注入排序表失败 —— 风扇漂白功能不可用！", t);
+        }
+    }
+
+    private static final net.minecraft.resources.ResourceLocation ID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(SynthesisMod.MOD_ID, "bleaching");
 
     @Override
     public boolean isValidAt(Level level, BlockPos pos) {

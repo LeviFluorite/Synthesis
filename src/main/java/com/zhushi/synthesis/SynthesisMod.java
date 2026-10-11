@@ -11,8 +11,6 @@ import com.zhushi.synthesis.content.reactor.ReactorBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorTankBlockEntity;
 import com.zhushi.synthesis.recipe.SynthesisRecipes;
 import com.zhushi.synthesis.worldgen.SynthesisWorldGen;
-import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -21,8 +19,6 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
-import com.simibubi.create.api.registry.CreateBuiltInRegistries;
-import com.simibubi.create.content.kinetics.fan.processing.FanProcessingTypeRegistry;
 import org.slf4j.Logger;
 
 @Mod(SynthesisMod.MOD_ID)
@@ -48,19 +44,16 @@ public class SynthesisMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::registerCapabilities);
 
-        // 「漂白」风扇处理类型 —— 必须在构造函数里注册：
-        // Create 的内建注册表在所有 mod 构造完成后即冻结（common setup 时已冻结，会抛
-        // "Registry is already frozen"）。冻结回调会自动重建风扇类型排序列表，无需手动 init。
-        Registry.register(CreateBuiltInRegistries.FAN_PROCESSING_TYPE,
-                ResourceLocation.fromNamespaceAndPath(MOD_ID, "bleaching"),
-                new BleachingFanType());
-
         modContainer.registerConfig(ModConfig.Type.COMMON, SynthesisConfig.SPEC);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
         // 配方已由数据包 JSON 驱动（synthesis:distillation / liquefaction / reactor / electrolysis / bleaching），支持 /reload 热重载
         LOGGER.info("Common setup complete — 合成就绪，配方由数据包驱动");
+
+        // 「漂白」风扇处理类型：注册表在 mod 构造阶段就已冻结（实测，FFA 环境更早），
+        // 只能在冻结后通过反射补注册 + 往排序列表注入。失败安全，不会崩游戏。
+        event.enqueueWork(BleachingFanType::registerIntoCreate);
     }
 
     private void registerCapabilities(final RegisterCapabilitiesEvent event) {

@@ -4,7 +4,8 @@
   "package": "com.zhushi.synthesis.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "MechanicalMixerMixin"
+    "MechanicalMixerMixin",
+    "FanProcessingTypeRegistryAccessor"
   ],
   "client": [],
   "injectors": {
