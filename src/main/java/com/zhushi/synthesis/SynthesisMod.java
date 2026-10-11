@@ -15,7 +15,9 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
 import org.slf4j.Logger;
 
 @Mod(SynthesisMod.MOD_ID)
@@ -57,6 +59,15 @@ public class SynthesisMod {
         ReactorTankBlockEntity.registerCapabilities(event);
         ElectrolysisCellBlockEntity.registerCapabilities(event);
         StickyConveyorBlockEntity.registerCapabilities(event);
+
+        // 我们的桶继承原版 BucketItem，但流体能力按物品粒度注册 —— 原版默认只覆盖原版桶。
+        // 挂上 FluidBucketWrapper 后：
+        // ① Create 判定桶在传送带/置物台上“直立”摆放（BeltHelper.isItemUpright 会检查该能力）
+        // ② 可与储罐/流体接口正常装桶、倒桶（与原版桶行为一致）
+        event.registerItem(Capabilities.FluidHandler.ITEM,
+                (stack, item) -> new FluidBucketWrapper(stack),
+                SynthesisItems.FLUID_BUCKETS.toArray(new net.minecraft.world.level.ItemLike[0]));
+
         LOGGER.info("Capabilities registered — 能力注册完成");
     }
 }

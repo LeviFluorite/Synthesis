@@ -85,6 +85,15 @@ public class ReactorBlock extends DirectionalKineticBlock implements IBE<Reactor
         return Direction.Axis.Y;
     }
 
+    // ========== 扳手 ==========
+
+    @Override
+    public BlockState getRotatedBlockState(BlockState state, Direction targetedFace) {
+        // 传动接口恒朝上，只有一种有效朝向 —— 扳手不改变方块状态
+        // （IRotate 默认实现会旋转 FACING，导致模型侧倒、接口与实际可连接面不符）
+        return state;
+    }
+
     // ========== 碰撞箱 ==========
 
     @Override

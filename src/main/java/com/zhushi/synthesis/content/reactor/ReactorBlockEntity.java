@@ -559,7 +559,7 @@ public class ReactorBlockEntity extends KineticBlockEntity implements IHaveGoggl
             outputTanks[i].fill(outputs.get(i).copy(), IFluidHandler.FluidAction.EXECUTE);
         }
 
-        level.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW,
+        level.playSound(null, worldPosition, SoundEvents.WIND_CHARGE_BURST.value(),
                 SoundSource.BLOCKS, 0.3f, 1.0f + level.random.nextFloat() * 0.3f);
 
         resetProcessing();

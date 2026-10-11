@@ -13,12 +13,17 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 public class SynthesisItems {
 
     public static final DeferredRegister.Items ITEMS =
             DeferredRegister.createItems(SynthesisMod.MOD_ID);
+
+    /** 本模组全部流体桶（供能力注册等需要枚举桶物品的场合使用）。必须在桶字段之前声明。 */
+    public static final List<DeferredItem<? extends Item>> FLUID_BUCKETS = new ArrayList<>();
 
     // ========== 控制器 ==========
     public static final DeferredItem<DistillationControllerItem> DISTILLATION_CONTROLLER =
@@ -47,6 +52,10 @@ public class SynthesisItems {
             SynthesisFluidDispense.registerBehavior(bucket);
             return bucket;
         });
+    // KEROSENE_BUCKET 未走 bucket() 辅助方法（煤油桶有自定义点燃逻辑），这里补入桶清单
+    static {
+        FLUID_BUCKETS.add(KEROSENE_BUCKET);
+    }
     public static final DeferredItem<CrudeOilBucketItem> DIESEL_BUCKET = bucket("diesel_bucket", () -> SynthesisFluids.DIESEL.get());
     public static final DeferredItem<CrudeOilBucketItem> GASOLINE_BUCKET = bucket("gasoline_bucket", () -> SynthesisFluids.GASOLINE.get());
     public static final DeferredItem<CrudeOilBucketItem> WAX_OIL_BUCKET = bucket("wax_oil_bucket", () -> SynthesisFluids.WAX_OIL.get());
@@ -152,10 +161,12 @@ public class SynthesisItems {
     // ========== 辅助方法 ==========
 
     private static DeferredItem<CrudeOilBucketItem> bucket(String name, Supplier<? extends FlowingFluid> fluidSupplier) {
-        return ITEMS.register(name, () -> {
+        DeferredItem<CrudeOilBucketItem> item = ITEMS.register(name, () -> {
             CrudeOilBucketItem bucket = new CrudeOilBucketItem(fluidSupplier, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1));
             SynthesisFluidDispense.registerBehavior(bucket);
             return bucket;
         });
+        FLUID_BUCKETS.add(item);
+        return item;
     }
 }

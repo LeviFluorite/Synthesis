@@ -21,6 +21,24 @@
     "synthesis:coal_tar_bucket",
     "synthesis:coal_gas_bucket",
     "synthesis:liquefied_coal_gas_bucket",
-    "synthesis:liquefied_ethylene_bucket"
+    "synthesis:liquefied_ethylene_bucket",
+    "synthesis:liquefied_air_bucket",
+    "synthesis:water_gas_bucket",
+    "synthesis:oxygen_bucket",
+    "synthesis:liquefied_oxygen_bucket",
+    "synthesis:nitrogen_bucket",
+    "synthesis:liquefied_nitrogen_bucket",
+    "synthesis:hydrogen_bucket",
+    "synthesis:carbon_dioxide_bucket",
+    "synthesis:liquefied_carbon_dioxide_bucket",
+    "synthesis:ammonia_bucket",
+    "synthesis:liquefied_ammonia_bucket",
+    "synthesis:brine_bucket",
+    "synthesis:chlorine_bucket",
+    "synthesis:naoh_solution_bucket",
+    "synthesis:hydrochloric_acid_bucket",
+    "synthesis:bleach_bucket",
+    "synthesis:viscose_bucket",
+    "synthesis:nitric_acid_bucket"
   ]
 }
