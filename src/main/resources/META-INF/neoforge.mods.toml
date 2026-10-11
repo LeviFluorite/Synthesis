@@ -5,6 +5,9 @@ license = "MIT (Code) / CC BY-NC 4.0 (Assets)"
 issueTrackerURL = "https://github.com/LeviFluorite/Synthesis/issues"
 displayURL = "https://github.com/LeviFluorite/Synthesis"
 
+[[mixins]]
+config = "synthesis.mixins.json"
+
 [[mods]]
 modId = "${mod_id}"
 version = "${mod_version}"

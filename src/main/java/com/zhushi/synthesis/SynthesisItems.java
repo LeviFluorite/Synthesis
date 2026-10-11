@@ -121,9 +121,9 @@ public class SynthesisItems {
     public static final DeferredItem<Item> SALT = ITEMS.register("salt",
             () -> new Item(new Item.Properties()));
 
-    /** 搅拌子 — 玻璃搅拌棒：制盐的催化剂/工具，只消耗耐久不消耗物品 */
+    /** 搅拌子 — 玻璃搅拌棒：制盐的催化剂/工具，只消耗耐久不消耗物品（耐久 100） */
     public static final DeferredItem<Item> STIRRING_ROD = ITEMS.register("stirring_rod",
-            () -> new Item(new Item.Properties().durability(64).stacksTo(1)));
+            () -> new Item(new Item.Properties().durability(100).stacksTo(1)));
 
     /** 尿素 — 氨 + 二氧化碳合成，氮肥（可制成骨粉） */
     public static final DeferredItem<Item> UREA = ITEMS.register("urea",

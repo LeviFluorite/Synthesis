@@ -8,6 +8,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.foundation.fluid.SmartFluidTank;
 import com.zhushi.synthesis.SynthesisBlockEntities;
 import com.zhushi.synthesis.SynthesisConfig;
+import com.zhushi.synthesis.SynthesisItems;
 import com.zhushi.synthesis.recipe.ReactorRecipe;
 import com.zhushi.synthesis.recipe.SynthesisRecipes;
 import net.minecraft.ChatFormatting;
@@ -499,6 +500,10 @@ public class ReactorBlockEntity extends KineticBlockEntity implements IHaveGoggl
         };
 
         int duration = Math.max(2, recipe.processingTime() / speedLevel);
+        // 搅拌子加速：催化剂槽里放着搅拌子时，反应时间减半
+        if (itemInventory.getStackInSlot(CATALYST_SLOT).is(SynthesisItems.STIRRING_ROD.get())) {
+            duration = Math.max(1, duration / 2);
+        }
         processingTime = duration;
         processingDuration = duration;
         progress = 0f;

@@ -52,25 +52,38 @@ def fluid_avg_color(fluid_png):
 
 
 JOBS = [
-    # (物品名, 流体贴图名) —— 流体贴图取平均色，保证桶色与方块内流体一致
-    # 2026-10 修复：6 个气体桶贴图上下颠倒（旧生成器模板反了），用正确模板重生成
-    ("nitric_acid", "nitric_acid_still"),
-    ("viscose", "viscose_still"),
-    ("water_gas", "water_gas_still"),
-    ("oxygen", "oxygen_still"),
-    ("nitrogen", "nitrogen_still"),
-    ("hydrogen", "hydrogen_still"),
-    ("carbon_dioxide", "carbon_dioxide_still"),
-    ("ammonia", "ammonia_still"),
+    # (物品名, 流体贴图名, 是否倒置[, 染色]) 
+    # 倒置规则（用户指定）：气体密度 < 空气密度(约29 g/mol) → 桶倒置；否则正立
+    #   水煤气~20 / 氮气28.0 / 氢气2 / 氨气17 → 倒置；氧气32 / 二氧化碳44 → 正立
+    # 液化气体与常温液体均为正立
+    # 染色：流体在游戏里的 tint（ARGB），桶色 = 贴图均色 × tint（与实际渲染外观一致）
+    ("nitric_acid", "nitric_acid_still", False),
+    ("viscose", "viscose_still", False),
+    ("water_gas", "water_gas_still", True),
+    ("oxygen", "oxygen_still", False),
+    ("nitrogen", "nitrogen_still", True),
+    ("hydrogen", "hydrogen_still", True),
+    ("carbon_dioxide", "carbon_dioxide_still", False),
+    ("ammonia", "ammonia_still", True),
+    # 液化空气没有独立贴图，借用 lpg_still 并叠加流体类型的淡蓝染色 0xB8D8FF
+    ("liquefied_air", "lpg_still", False, 0xB8D8FF),
 ]
 
 ref = Image.open(REF)
-for name, fluid in JOBS:
+for job in JOBS:
+    name, fluid, flip = job[0], job[1], job[2]
+    tint = job[3] if len(job) > 3 else None
     fluid_png = os.path.join(BLOCK, f"{fluid}.png")
     if not os.path.exists(fluid_png):
         print(f"[跳过] 流体贴图不存在: {fluid_png}")
         continue
     color = fluid_avg_color(fluid_png)
+    if tint is not None:
+        tr, tg, tb = ((tint >> 16) & 0xFF, (tint >> 8) & 0xFF, tint & 0xFF)
+        color = (color[0] * tr // 255, color[1] * tg // 255, color[2] * tb // 255)
     out = os.path.join(ITEM, f"{name}_bucket.png")
-    bucket_texture(color, ref).save(out)
-    print(f"[完成] {name}_bucket.png  流体平均色 RGB{color}")
+    img = bucket_texture(color, ref)
+    if flip:
+        img = img.transpose(Image.FLIP_TOP_BOTTOM)
+    img.save(out)
+    print(f"[完成] {name}_bucket.png  目标色 RGB{color}  {'倒置' if flip else '正立'}")

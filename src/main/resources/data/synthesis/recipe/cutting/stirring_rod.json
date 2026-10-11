@@ -1,0 +1,10 @@
+{
+  "type": "create:cutting",
+  "ingredients": [
+    { "item": "synthesis:polyethylene_sheet" }
+  ],
+  "results": [
+    { "id": "synthesis:stirring_rod", "count": 4 }
+  ],
+  "processing_time": 50
+}

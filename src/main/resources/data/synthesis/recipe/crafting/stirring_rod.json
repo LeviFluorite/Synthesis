@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:crafting_shapeless",
-  "ingredients": [
-    { "item": "minecraft:glass" },
-    { "item": "minecraft:stick" }
-  ],
-  "result": { "id": "synthesis:stirring_rod", "count": 1 }
-}
