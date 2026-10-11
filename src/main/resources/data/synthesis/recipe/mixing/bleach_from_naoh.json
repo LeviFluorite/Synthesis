@@ -1,0 +1,19 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "type": "fluid_stack",
+      "fluid": "synthesis:chlorine",
+      "amount": 250
+    },
+    {
+      "type": "fluid_stack",
+      "fluid": "synthesis:naoh_solution",
+      "amount": 750
+    }
+  ],
+  "results": [
+    { "id": "synthesis:bleach", "amount": 1000 }
+  ],
+  "processing_time": 100
+}

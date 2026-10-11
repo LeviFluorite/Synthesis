@@ -52,8 +52,16 @@ def fluid_avg_color(fluid_png):
 
 
 JOBS = [
+    # (物品名, 流体贴图名) —— 流体贴图取平均色，保证桶色与方块内流体一致
+    # 2026-10 修复：6 个气体桶贴图上下颠倒（旧生成器模板反了），用正确模板重生成
     ("nitric_acid", "nitric_acid_still"),
     ("viscose", "viscose_still"),
+    ("water_gas", "water_gas_still"),
+    ("oxygen", "oxygen_still"),
+    ("nitrogen", "nitrogen_still"),
+    ("hydrogen", "hydrogen_still"),
+    ("carbon_dioxide", "carbon_dioxide_still"),
+    ("ammonia", "ammonia_still"),
 ]
 
 ref = Image.open(REF)
