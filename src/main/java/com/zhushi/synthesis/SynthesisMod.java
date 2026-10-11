@@ -48,21 +48,19 @@ public class SynthesisMod {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::registerCapabilities);
 
+        // 「漂白」风扇处理类型 —— 必须在构造函数里注册：
+        // Create 的内建注册表在所有 mod 构造完成后即冻结（common setup 时已冻结，会抛
+        // "Registry is already frozen"）。冻结回调会自动重建风扇类型排序列表，无需手动 init。
+        Registry.register(CreateBuiltInRegistries.FAN_PROCESSING_TYPE,
+                ResourceLocation.fromNamespaceAndPath(MOD_ID, "bleaching"),
+                new BleachingFanType());
+
         modContainer.registerConfig(ModConfig.Type.COMMON, SynthesisConfig.SPEC);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {
-        // 配方已由数据包 JSON 驱动（synthesis:distillation / liquefaction / reactor / electrolysis），支持 /reload 热重载
+        // 配方已由数据包 JSON 驱动（synthesis:distillation / liquefaction / reactor / electrolysis / bleaching），支持 /reload 热重载
         LOGGER.info("Common setup complete — 合成就绪，配方由数据包驱动");
-
-        // 注册「漂白」风扇处理类型（鼓风机气流穿过漂白液时激活），随后让 Create 重建已排序类型表
-        event.enqueueWork(() -> {
-            Registry.register(CreateBuiltInRegistries.FAN_PROCESSING_TYPE,
-                    ResourceLocation.fromNamespaceAndPath(MOD_ID, "bleaching"),
-                    new BleachingFanType());
-            FanProcessingTypeRegistry.init();
-            LOGGER.info("Fan processing type registered — 漂白气流已注册");
-        });
     }
 
     private void registerCapabilities(final RegisterCapabilitiesEvent event) {
