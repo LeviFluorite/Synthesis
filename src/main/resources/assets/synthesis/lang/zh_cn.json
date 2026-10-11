@@ -140,8 +140,6 @@
   "info.synthesis.liquefier.too_tall": "液化器太高了！最大高度：%s 层",
   "info.synthesis.liquefier.not_enough": "液化器控制器不足！需要 %s 个",
 
-  "advancement.synthesis.paraffin_eat.title": "味同嚼蜡",
-  "advancement.synthesis.paraffin_eat.desc": "吃下一块石蜡",
   "recipecategory.synthesis.distillation": "分馏",
   "recipecategory.synthesis.liquefaction": "液化",
   "recipecategory.synthesis.reactor": "反应釜配方",
