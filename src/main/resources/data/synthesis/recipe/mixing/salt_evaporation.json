@@ -1,0 +1,15 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "type": "fluid_stack",
+      "fluid": "minecraft:water",
+      "amount": 100
+    }
+  ],
+  "results": [
+    { "id": "synthesis:salt", "count": 1 }
+  ],
+  "heat_requirement": "heated",
+  "processing_time": 200
+}

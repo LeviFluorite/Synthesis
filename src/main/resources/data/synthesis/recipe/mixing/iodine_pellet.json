@@ -1,0 +1,11 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    { "item": "minecraft:dried_kelp", "count": 16 }
+  ],
+  "results": [
+    { "id": "synthesis:iodine_pellet", "count": 1 }
+  ],
+  "heat_requirement": "heated",
+  "processing_time": 300
+}

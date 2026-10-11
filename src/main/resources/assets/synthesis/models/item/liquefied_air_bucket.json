@@ -1,6 +1,6 @@
 {
   "parent": "item/generated",
   "textures": {
-    "layer0": "synthesis:item/lpg_bucket"
+    "layer0": "synthesis:item/liquefied_air_bucket"
   }
 }
