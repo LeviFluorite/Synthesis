@@ -1,0 +1,10 @@
+{
+    "ingredient":  {
+                       "tag":  "minecraft:beds"
+                   },
+    "result":  {
+                   "id":  "minecraft:white_bed"
+               },
+    "type":  "synthesis:bleaching",
+    "processing_time":  100
+}

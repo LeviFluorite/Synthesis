@@ -1,0 +1,10 @@
+{
+    "ingredient":  {
+                       "tag":  "minecraft:candles"
+                   },
+    "result":  {
+                   "id":  "minecraft:white_candle"
+               },
+    "type":  "synthesis:bleaching",
+    "processing_time":  100
+}

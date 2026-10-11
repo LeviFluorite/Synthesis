@@ -21,5 +21,8 @@ public class SynthesisRecipeTypes {
     public static final RecipeType<ElectrolysisRecipe> ELECTROLYSIS =
             RecipeType.create(SynthesisMod.MOD_ID, "electrolysis", ElectrolysisRecipe.class);
 
+    public static final RecipeType<BleachingRecipe> BLEACHING =
+            RecipeType.create(SynthesisMod.MOD_ID, "bleaching", BleachingRecipe.class);
+
     private SynthesisRecipeTypes() {}
 }

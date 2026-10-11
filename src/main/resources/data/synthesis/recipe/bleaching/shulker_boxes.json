@@ -1,0 +1,10 @@
+{
+    "ingredient":  {
+                       "tag":  "minecraft:shulker_boxes"
+                   },
+    "result":  {
+                   "id":  "minecraft:white_shulker_box"
+               },
+    "type":  "synthesis:bleaching",
+    "processing_time":  100
+}

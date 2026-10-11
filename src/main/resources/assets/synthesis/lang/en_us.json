@@ -251,5 +251,8 @@
   "msg.synthesis.conveyor.not_collinear": "The two shafts are not aligned",
   "msg.synthesis.conveyor.too_close": "No space between the two shafts",
   "msg.synthesis.conveyor.too_far": "Too far away (max %s segments)",
-  "msg.synthesis.conveyor.blocked": "Path blocked at: %s"
+  "msg.synthesis.conveyor.blocked": "Path blocked at: %s",
+
+  "recipecategory.synthesis.bleaching": "Bleaching",
+  "jei.synthesis.bleach_fan_hint": "Place bleach below a fan; items passing through the airflow are bleached"
 }

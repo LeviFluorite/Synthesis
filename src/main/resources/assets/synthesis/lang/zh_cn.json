@@ -252,5 +252,8 @@
   "msg.synthesis.conveyor.not_collinear": "两根传动杆不在同一直线上",
   "msg.synthesis.conveyor.too_close": "两根传动杆之间没有空间",
   "msg.synthesis.conveyor.too_far": "距离太远（最多 %s 段）",
-  "msg.synthesis.conveyor.blocked": "路径被阻挡：%s"
+  "msg.synthesis.conveyor.blocked": "路径被阻挡：%s",
+
+  "recipecategory.synthesis.bleaching": "漂白",
+  "jei.synthesis.bleach_fan_hint": "风扇下方放置漂白液，物品穿过气流被漂白"
 }

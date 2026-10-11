@@ -1,0 +1,10 @@
+{
+    "ingredient":  {
+                       "tag":  "minecraft:terracotta"
+                   },
+    "result":  {
+                   "id":  "minecraft:white_terracotta"
+               },
+    "type":  "synthesis:bleaching",
+    "processing_time":  100
+}

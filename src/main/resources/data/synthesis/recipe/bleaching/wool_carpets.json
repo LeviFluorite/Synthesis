@@ -1,0 +1,10 @@
+{
+    "ingredient":  {
+                       "tag":  "minecraft:wool_carpets"
+                   },
+    "result":  {
+                   "id":  "minecraft:white_carpet"
+               },
+    "type":  "synthesis:bleaching",
+    "processing_time":  100
+}

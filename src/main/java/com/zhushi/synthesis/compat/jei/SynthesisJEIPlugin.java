@@ -1,5 +1,6 @@
 package com.zhushi.synthesis.compat.jei;
 
+import com.simibubi.create.AllBlocks;
 import com.zhushi.synthesis.SynthesisBlocks;
 import com.zhushi.synthesis.SynthesisItems;
 import com.zhushi.synthesis.SynthesisMod;
@@ -40,7 +41,8 @@ public class SynthesisJEIPlugin implements IModPlugin {
                 new DistillationRecipeCategory(guiHelper),
                 new LiquefactionRecipeCategory(guiHelper),
                 new ReactorRecipeCategory(guiHelper),
-                new ElectrolysisRecipeCategory(guiHelper)
+                new ElectrolysisRecipeCategory(guiHelper),
+                new BleachingRecipeCategory(guiHelper)
         );
     }
 
@@ -78,6 +80,12 @@ public class SynthesisJEIPlugin implements IModPlugin {
                 recipeManager.getAllRecipesFor(SynthesisRecipes.ELECTROLYSIS_TYPE.get())
                         .stream().map(RecipeHolder::value).toList()
         );
+
+        registration.addRecipes(
+                SynthesisRecipeTypes.BLEACHING,
+                recipeManager.getAllRecipesFor(SynthesisRecipes.BLEACHING_TYPE.get())
+                        .stream().map(RecipeHolder::value).toList()
+        );
     }
 
     /** 依次尝试客户端世界与连接上的配方管理器 */
@@ -110,6 +118,11 @@ public class SynthesisJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(
                 new ItemStack(SynthesisBlocks.ELECTROLYSIS_CELL.get()),
                 SynthesisRecipeTypes.ELECTROLYSIS
+        );
+        // 风扇漂白：催化剂是 Create 的鼓风机（气流穿过漂白液时激活）
+        registration.addRecipeCatalyst(
+                new ItemStack(AllBlocks.ENCASED_FAN.get()),
+                SynthesisRecipeTypes.BLEACHING
         );
     }
 }

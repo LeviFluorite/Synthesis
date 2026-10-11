@@ -65,6 +65,12 @@ public class SynthesisRecipes {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ElectrolysisRecipe>> ELECTROLYSIS_SERIALIZER =
             RECIPE_SERIALIZERS.register("electrolysis", ElectrolysisRecipe.Serializer::new);
 
+    // ========== 风扇漂白 ==========
+    public static final DeferredHolder<RecipeType<?>, RecipeType<BleachingRecipe>> BLEACHING_TYPE =
+            RECIPE_TYPES.register("bleaching", () -> RecipeType.simple(id("bleaching")));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<BleachingRecipe>> BLEACHING_SERIALIZER =
+            RECIPE_SERIALIZERS.register("bleaching", BleachingRecipe.Serializer::new);
+
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(SynthesisMod.MOD_ID, path);
     }
@@ -81,6 +87,12 @@ public class SynthesisRecipes {
     /** 物品堆 JSON：{"item": "synthesis:xxx", "count": 1}（count 可省，默认 1） */
     public static final Codec<ItemStack> ITEM_STACK_CODEC = RecordCodecBuilder.create(inst -> inst.group(
             BuiltInRegistries.ITEM.holderByNameCodec().fieldOf("item").forGetter(ItemStack::getItemHolder),
+            Codec.INT.optionalFieldOf("count", 1).forGetter(ItemStack::getCount)
+    ).apply(inst, ItemStack::new));
+
+    /** Create 风格产物 JSON：{"id": "synthesis:xxx", "count": 1}（count 可省，默认 1） */
+    public static final Codec<ItemStack> RESULT_ITEM_CODEC = RecordCodecBuilder.create(inst -> inst.group(
+            BuiltInRegistries.ITEM.holderByNameCodec().fieldOf("id").forGetter(ItemStack::getItemHolder),
             Codec.INT.optionalFieldOf("count", 1).forGetter(ItemStack::getCount)
     ).apply(inst, ItemStack::new));
 

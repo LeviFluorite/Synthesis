@@ -1,0 +1,10 @@
+{
+    "ingredient":  {
+                       "tag":  "minecraft:wool"
+                   },
+    "result":  {
+                   "id":  "minecraft:white_wool"
+               },
+    "type":  "synthesis:bleaching",
+    "processing_time":  100
+}
