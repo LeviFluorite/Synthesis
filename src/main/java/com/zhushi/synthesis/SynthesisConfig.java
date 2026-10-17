@@ -62,8 +62,8 @@ public class SynthesisConfig {
         BUILDER.push("sticky_conveyor");
 
         STICKY_CONVEYOR_RPM_DIVISOR = BUILDER
-                .comment("粘性传送带速度除数：速度(格/秒) = RPM / 该值（默认 16 RPM ≈ 1 格/秒）")
-                .defineInRange("stickyConveyorRpmDivisor", 16, 1, 1024);
+                .comment("粘性传送带速度除数：速度(格/秒) = RPM / 该值（默认 32 → 256 RPM 约 8 格/秒，贴近机械动力皮带手感）")
+                .defineInRange("stickyConveyorRpmDivisor", 32, 1, 1024);
 
         BUILDER.pop();
         SPEC = BUILDER.build();

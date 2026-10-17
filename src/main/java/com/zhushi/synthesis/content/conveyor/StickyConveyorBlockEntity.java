@@ -32,7 +32,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -55,22 +54,28 @@ import java.util.List;
  */
 public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHaveGoggleInformation {
 
-    /** 正面通道（上表面 / 竖直带面） */
+    /** 正面通道（上表面 / 竖直带正面） */
     public static final int LANE_FRONT = 0;
-    /** 背面通道（下表面，水平带专用，反向回程） */
+    /** 背面通道（水平带下表面 / 竖直带另一侧面，反向回程） */
     public static final int LANE_BACK = 1;
     public static final int LANE_COUNT = 2;
     /** 物流能力暴露的虚拟槽位数（正/背通道合计的容量上限） */
     public static final int CAPABILITY_SLOTS = 16;
     /** 同通道内物品的最小间距（格） */
     public static final float MIN_GAP = 0.5f;
-    /** 单 tick 最大位移（防止高速穿透间距检查） */
-    private static final float MAX_SPEED_PER_TICK = 0.25f;
+    /** 单 tick 位移安全上限（防高速穿透间距检查；正常转速下由 RPM 决定，不封印速度） */
+    private static final float MAX_SPEED_PER_TICK = 1.0f;
+    /** 服务端同步间隔（tick）：物品位置推进累积到该间隔才发包，避免每 tick 同步风暴 */
+    private static final int SYNC_INTERVAL = 4;
 
     private static final String SPACING = "    ";
 
     private final List<TransportedStack> frontLane = new ArrayList<>();
     private final List<TransportedStack> backLane = new ArrayList<>();
+
+    /** 同步节流状态 */
+    private boolean syncPending = false;
+    private int syncCooldown = 0;
 
     protected IItemHandler itemCapability;
 
@@ -100,8 +105,9 @@ public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHa
     }
 
     public boolean hasLane(int lane) {
-        if (lane == LANE_FRONT) return true;
-        return !isVertical();
+        // 正反两通道始终有效：
+        // 水平带 → 上表面（正面）+ 下表面（背面，倒挂）；竖直带 → 两个侧面
+        return lane == LANE_FRONT || lane == LANE_BACK;
     }
 
     /** 通道的运输方向（考虑旋转方向反转） */
@@ -121,7 +127,13 @@ public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHa
     @Override
     public void tick() {
         super.tick();
-        if (!hasLevel() || level.isClientSide) return;
+        if (!hasLevel()) return;
+
+        // 客户端：本地外推物品位置（配合服务端 4t 一次的快照，消除每 tick 同步的抖动感）
+        if (level.isClientSide) {
+            advanceClientSide();
+            return;
+        }
 
         // 1) 吸附带面上的掉落物（每 4 tick 扫一次，省开销）
         if (level.getGameTime() % 4 == 0) {
@@ -129,28 +141,51 @@ public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHa
         }
 
         // 2) 推进两条通道
-        advanceLane(LANE_FRONT);
-        if (hasLane(LANE_BACK)) {
-            advanceLane(LANE_BACK);
+        boolean moved = advanceLane(LANE_FRONT);
+        moved |= advanceLane(LANE_BACK);
+
+        // 3) 同步节流：位置有推进才排队发包，最多每 SYNC_INTERVAL tick 一次
+        if (moved) {
+            syncPending = true;
+        }
+        if (syncPending && --syncCooldown <= 0) {
+            syncPending = false;
+            syncCooldown = SYNC_INTERVAL;
+            setChanged();
+            sendData();
         }
     }
 
-    /** 推进一条通道：连续位移 → 跨格转移 → 末端滞留 → 间距约束 */
-    private void advanceLane(int lane) {
-        List<TransportedStack> items = getLane(lane);
-        if (items.isEmpty()) return;
+    /** 客户端本地外推（与服务端同一套速度公式，漂移由快照校正） */
+    private void advanceClientSide() {
         float speed = movementSpeed();
+        if (speed <= 0f) return;
+        advanceClientLane(frontLane, speed);
+        advanceClientLane(backLane, speed);
+    }
+
+    private static void advanceClientLane(List<TransportedStack> items, float speed) {
+        for (TransportedStack ts : items) {
+            ts.prevPosition = ts.position;
+            ts.position = Math.min(1f, ts.position + speed);
+        }
+    }
+
+    /** 推进一条通道：连续位移 → 跨格转移 → 末端滞留 → 间距约束。返回是否有推进 */
+    private boolean advanceLane(int lane) {
+        List<TransportedStack> items = getLane(lane);
+        if (items.isEmpty()) return false;
+        float speed = movementSpeed();
+        if (speed <= 0f) return false;
         Direction travel = travelDirection(lane);
 
         // 按位置排序（出口在前处理）
         items.sort(Comparator.comparing((TransportedStack ts) -> ts.position).reversed());
 
         float blocksPerTick = Math.min(speed, MAX_SPEED_PER_TICK);
-        boolean changed = false;
         for (TransportedStack ts : items) {
             ts.prevPosition = ts.position;
             ts.position += blocksPerTick;
-            changed = true;
         }
 
         // 从最靠前的物品开始：跨格转移 / 滞留钳制 / 间距约束
@@ -158,18 +193,15 @@ public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHa
             TransportedStack ts = items.get(i);
 
             // a) 到达出口端 → 尝试交给下游（携带余量）
-            while (ts.position > 1f) {
+            if (ts.position > 1f) {
                 if (tryTransfer(ts, lane, travel)) {
                     items.remove(i);
                     i--;
-                    ts = null;
-                    break;
+                    continue;
                 }
-                // 下游拒收 → 滞留在出口端（Create 的 Ending.BLOCKED 语义）
+                // 下游拒收 → 滞留在出口端排队（Create 的 Ending.BLOCKED 语义）
                 ts.position = 1f;
-                break;
             }
-            if (ts == null) continue;
 
             // b) 间距约束：与前方的物品保持最小间距
             if (i > 0) {
@@ -180,11 +212,7 @@ public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHa
             }
             if (ts.position < 0f) ts.position = 0f;
         }
-
-        if (changed) {
-            setChanged();
-            sendData();
-        }
+        return true;
     }
 
     /** 尝试把出口端的物品交给下一格（同通道，携带余量）。成功返回 true */
@@ -207,10 +235,7 @@ public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHa
     public boolean insertFromUpstream(int lane, TransportedStack incoming) {
         List<TransportedStack> items = getLane(lane);
         for (TransportedStack existing : items) {
-            if (existing.position < MIN_GAP && incoming.position + 1f - existing.position >= 0f) {
-                // 入口端附近已有物品（挤在入口 0.5 格内）
-                if (existing.position < MIN_GAP) return false;
-            }
+            if (existing.position < MIN_GAP) return false;   // 入口 0.5 格内已有物品，真实排队
         }
         items.add(incoming);
         items.sort(Comparator.comparing((TransportedStack ts) -> ts.position).reversed());
@@ -327,7 +352,7 @@ public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHa
         @Override
         public @NotNull ItemStack getStackInSlot(int slot) {
             TransportedStack ts = itemAt(slot);
-            return ts == null ? ItemStack.EMPTY : ts.stack;
+            return ts == null ? ItemStack.EMPTY : ts.stack.copy();
         }
 
         @Override
@@ -337,45 +362,38 @@ public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHa
 
         @Override
         public @NotNull ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-            // 物流元件插入一律走正面通道入口（尊重间距）
+            // IItemHandler 契约：单格容量 1，只收 1 个，余量必须原样返回
+            if (stack.isEmpty() || slot < 0 || slot >= CAPABILITY_SLOTS) return stack;
             List<TransportedStack> items = frontLane;
             for (TransportedStack existing : items) {
-                if (existing.position < MIN_GAP) return stack;   // 入口拥挤
+                if (existing.position < MIN_GAP) return stack;   // 入口拥挤，拒收
             }
-            if (simulate) return ItemStack.EMPTY;
-            items.add(new TransportedStack(stack.copy(), 0f, null));
+            ItemStack remainder = stack.getCount() > 1 ? stack.copyWithCount(stack.getCount() - 1) : ItemStack.EMPTY;
+            if (simulate) return remainder;
+            items.add(new TransportedStack(stack.copyWithCount(1), 0f, null));
             items.sort(Comparator.comparing((TransportedStack ts) -> ts.position).reversed());
             setChanged();
             sendData();
-            return ItemStack.EMPTY;
+            return remainder;
         }
 
         @Override
         public @NotNull ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (amount <= 0) return ItemStack.EMPTY;
             TransportedStack ts = itemAt(slot);
-            if (ts == null || amount <= 0) return ItemStack.EMPTY;
-            if (simulate) return ts.stack.copy();
-            // 从所属列表移除
-            (frontLane.contains(ts) ? frontLane : backLane).remove(ts);
+            if (ts == null) return ItemStack.EMPTY;
+            int taken = Math.min(amount, ts.stack.getCount());
+            ItemStack result = ts.stack.copyWithCount(taken);
+            if (simulate) return result;
+            if (taken >= ts.stack.getCount()) {
+                (frontLane.contains(ts) ? frontLane : backLane).remove(ts);
+            } else {
+                ts.stack.shrink(taken);
+            }
             setChanged();
             sendData();
-            return ts.stack.copy();
+            return result;
         }
-    }
-
-    // ========== 朝向变化 ==========
-
-    public void onFacingChanged() {
-        if (hasLevel() && !level.isClientSide && !hasLane(LANE_BACK)) {
-            // 竖直带没有背面通道：把背面物品并回正面
-            for (Iterator<TransportedStack> it = backLane.iterator(); it.hasNext(); ) {
-                TransportedStack ts = it.next();
-                frontLane.add(new TransportedStack(ts.stack, Math.min(ts.position, 0.9f), ts.insertedFrom));
-                it.remove();
-            }
-        }
-        setChanged();
-        if (hasLevel() && !level.isClientSide) sendData();
     }
 
     // ========== 护目镜 ==========
@@ -416,6 +434,10 @@ public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHa
 
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        // 客户端收到快照前先记下本地（外推中）的位置，用于平滑收敛
+        List<TransportedStack> prevFront = clientPacket ? new ArrayList<>(frontLane) : null;
+        List<TransportedStack> prevBack = clientPacket ? new ArrayList<>(backLane) : null;
+
         super.read(tag, registries, clientPacket);
         frontLane.clear();
         backLane.clear();
@@ -429,7 +451,28 @@ public class StickyConveyorBlockEntity extends KineticBlockEntity implements IHa
                 backLane.add(TransportedStack.read((CompoundTag) t, registries));
             }
         }
+        if (clientPacket) {
+            blendSyncedLane(frontLane, prevFront);
+            blendSyncedLane(backLane, prevBack);
+        }
         refreshCapability();
+    }
+
+    /**
+     * 客户端平滑：同数量的同种物品以"本地位置"作为渲染起点、服务端位置作为终点，
+     * 由渲染器在 1 tick 内插值过去 —— 4t 同步间隔下也不会出现硬跳。
+     * 数量或物品不一致（发生了插入/取出/跨格移交）则直接采用服务端数据。
+     */
+    private static void blendSyncedLane(List<TransportedStack> synced, List<TransportedStack> previous) {
+        if (previous == null || previous.size() != synced.size()) return;
+        for (int i = 0; i < synced.size(); i++) {
+            TransportedStack s = synced.get(i);
+            TransportedStack p = previous.get(i);
+            if (!ItemStack.isSameItemSameComponents(s.stack, p.stack)) continue;
+            if (Math.abs(s.position - p.position) <= 0.35f) {
+                s.prevPosition = p.position;
+            }
+        }
     }
 
     @Override

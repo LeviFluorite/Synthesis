@@ -178,8 +178,13 @@ public class StickyConveyorBlockItem extends BlockItem {
         }
 
         // —— 铺设 ——
+        // 竖直带：用玩家水平朝向的轴作为两个载物侧面的朝向（贴在玩家面对的那侧墙上）
+        Direction.Axis sideAxis = player != null
+                ? player.getDirection().getAxis()
+                : Direction.Axis.X;
         BlockState beltState = SynthesisBlocks.STICKY_CONVEYOR.get().defaultBlockState()
-                .setValue(StickyConveyorBlock.FACING, fillDirection);
+                .setValue(StickyConveyorBlock.FACING, fillDirection)
+                .setValue(StickyConveyorBlock.SIDE, sideAxis);
         for (int i = 1; i <= segments; i++) {
             cursor.set(first).move(fillDirection.getStepX() * i,
                     fillDirection.getStepY() * i, fillDirection.getStepZ() * i);

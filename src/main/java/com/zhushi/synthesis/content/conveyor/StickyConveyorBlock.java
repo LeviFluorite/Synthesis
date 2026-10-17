@@ -59,6 +59,12 @@ public class StickyConveyorBlock extends DirectionalKineticBlock implements IBE<
     public static final DirectionProperty FACING = DirectionalKineticBlock.FACING;
     /** 该段是否插入了传动杆（手持传动杆右键加入） */
     public static final BooleanProperty SHAFTED = BooleanProperty.create("shafted");
+    /**
+     * 竖直带的两个可载物侧面朝哪条水平轴（仅 FACING 为竖直时有意义）。
+     * 水平带的物品载于上下表面，此属性不参与几何。
+     */
+    public static final net.minecraft.world.level.block.state.properties.EnumProperty<Direction.Axis> SIDE =
+            BlockStateProperties.HORIZONTAL_AXIS;
 
     /** 水平带面：贯穿方块中部的薄板（y 10~14，与 Create 皮带同高），上下两面都可载物 */
     private static final VoxelShape SHAPE_HORIZONTAL = box(0, 10, 0, 16, 14, 16);
@@ -69,7 +75,8 @@ public class StickyConveyorBlock extends DirectionalKineticBlock implements IBE<
         super(properties);
         registerDefaultState(defaultBlockState()
                 .setValue(FACING, Direction.NORTH)
-                .setValue(SHAFTED, false));
+                .setValue(SHAFTED, false)
+                .setValue(SIDE, Direction.Axis.X));
     }
 
     @Override
@@ -81,6 +88,7 @@ public class StickyConveyorBlock extends DirectionalKineticBlock implements IBE<
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
         builder.add(SHAFTED);
+        builder.add(SIDE);
     }
 
     // ========== 动能接口 ==========
@@ -99,13 +107,20 @@ public class StickyConveyorBlock extends DirectionalKineticBlock implements IBE<
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        return defaultBlockState().setValue(FACING, Direction.NORTH);
+        return defaultBlockState()
+                .setValue(FACING, Direction.NORTH)
+                .setValue(SIDE, context.getHorizontalDirection().getAxis());
     }
 
     // ========== 形状 ==========
 
     public static boolean isVertical(BlockState state) {
         return state.getValue(FACING).getAxis().isVertical();
+    }
+
+    /** 竖直带的两个载物侧面所在的水平轴（水平带无意义） */
+    public static Direction.Axis getSideAxis(BlockState state) {
+        return state.getValue(SIDE);
     }
 
     @Override
