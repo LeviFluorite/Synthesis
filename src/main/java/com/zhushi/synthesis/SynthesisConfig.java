@@ -19,9 +19,6 @@ public class SynthesisConfig {
     public static final ModConfigSpec.ConfigValue<Integer> REACTOR_TANK_CAPACITY;
     public static final ModConfigSpec.ConfigValue<Integer> REACTOR_STRESS;
 
-    // ========== 粘性传送带配置 ==========
-    public static final ModConfigSpec.ConfigValue<Integer> STICKY_CONVEYOR_RPM_DIVISOR;
-
     static {
         BUILDER.push("general");
 
@@ -56,14 +53,6 @@ public class SynthesisConfig {
         REACTOR_STRESS = BUILDER
                 .comment("反应器占用的应力影响值")
                 .defineInRange("reactorStress", 8, 0, 512);
-
-        BUILDER.pop();
-
-        BUILDER.push("sticky_conveyor");
-
-        STICKY_CONVEYOR_RPM_DIVISOR = BUILDER
-                .comment("粘性传送带速度除数：速度(格/秒) = RPM / 该值（默认 32 → 256 RPM 约 8 格/秒，贴近机械动力皮带手感）")
-                .defineInRange("stickyConveyorRpmDivisor", 32, 1, 1024);
 
         BUILDER.pop();
         SPEC = BUILDER.build();

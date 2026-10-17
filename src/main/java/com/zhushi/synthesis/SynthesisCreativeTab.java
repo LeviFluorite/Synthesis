@@ -98,7 +98,6 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisItems.POLYETHYLENE_SHEET.get());
                         output.accept(SynthesisItems.VISCOSE_BUCKET.get());
                         output.accept(SynthesisItems.NITRIC_ACID_BUCKET.get());
-                        output.accept(SynthesisItems.STICKY_CONVEYOR.get());
 
                         // 控制器物品
                         output.accept(SynthesisItems.DISTILLATION_CONTROLLER.get());

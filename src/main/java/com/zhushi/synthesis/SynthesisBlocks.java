@@ -1,6 +1,5 @@
 package com.zhushi.synthesis;
 
-import com.zhushi.synthesis.content.conveyor.StickyConveyorBlock;
 import com.zhushi.synthesis.content.distillation.DistillationTankBlock;
 import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlock;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerBlock;
@@ -119,13 +118,6 @@ public class SynthesisBlocks {
             () -> new ElectrolyzerBlock(BlockBehaviour.Properties.of()
                     .strength(3.5f).requiresCorrectToolForDrops()
                     .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
-
-    // ========== 粘性传送带（粘胶链产物；物品为自定义两点铺设类） ==========
-    public static final DeferredBlock<StickyConveyorBlock> STICKY_CONVEYOR = BLOCKS.register("sticky_conveyor",
-            () -> new StickyConveyorBlock(BlockBehaviour.Properties.of()
-                    .strength(1.5f)
-                    .sound(net.minecraft.world.level.block.SoundType.WOOL)
-                    .noOcclusion()));
 
     // ========== 压缩方块 ==========
     public static final DeferredBlock<Block> COKE_BLOCK = register("coke_block",

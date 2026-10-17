@@ -2,7 +2,6 @@ package com.zhushi.synthesis;
 
 import com.mojang.logging.LogUtils;
 import com.zhushi.synthesis.content.bleaching.BleachingFanType;
-import com.zhushi.synthesis.content.conveyor.StickyConveyorBlockEntity;
 import com.zhushi.synthesis.content.distillation.DistillationTankBlockEntity;
 import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlockEntity;
 import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlockEntity;
@@ -63,7 +62,6 @@ public class SynthesisMod {
         ReactorBlockEntity.registerCapabilities(event);
         ReactorTankBlockEntity.registerCapabilities(event);
         ElectrolysisCellBlockEntity.registerCapabilities(event);
-        StickyConveyorBlockEntity.registerCapabilities(event);
 
         // 我们的桶继承原版 BucketItem，但流体能力按物品粒度注册 —— 原版默认只覆盖原版桶。
         // 挂上 FluidBucketWrapper 后：

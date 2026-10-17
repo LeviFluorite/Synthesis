@@ -1,6 +1,5 @@
 package com.zhushi.synthesis;
 
-import com.zhushi.synthesis.content.conveyor.StickyConveyorRenderer;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
 import com.zhushi.synthesis.content.reactor.ReactorRenderer;
@@ -29,8 +28,6 @@ public class SynthesisClientEvents {
                 SynthesisBlockEntities.REACTOR.get(), ReactorRenderer::new);
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.ELECTROLYZER.get(), ElectrolyzerRenderer::new);
-        event.registerBlockEntityRenderer(
-                SynthesisBlockEntities.STICKY_CONVEYOR.get(), StickyConveyorRenderer::new);
     }
 
     /** 实体渲染器：投掷物用原版抛射物渲染器（按实体携带物品渲染） */

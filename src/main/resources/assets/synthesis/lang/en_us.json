@@ -1,6 +1,5 @@
 {
   "itemGroup.synthesis": "Create: Synthesis",
-
   "fluid.synthesis.crude_oil": "Crude Oil",
   "fluid.synthesis.heavy_oil": "Heavy Oil",
   "fluid.synthesis.light_oil": "Light Oil",
@@ -34,7 +33,6 @@
   "fluid.synthesis.liquefied_carbon_dioxide": "Liquefied Carbon Dioxide",
   "fluid.synthesis.ammonia": "Ammonia",
   "fluid.synthesis.liquefied_ammonia": "Liquefied Ammonia",
-
   "block.synthesis.oil_sand_ore": "Oil Sand Ore",
   "block.synthesis.distillation_tank": "Distillation Tower",
   "block.synthesis.liquefier_tank": "Liquefaction Tower",
@@ -73,7 +71,6 @@
   "block.synthesis.liquefied_carbon_dioxide": "Liquefied Carbon Dioxide",
   "block.synthesis.ammonia": "Ammonia",
   "block.synthesis.liquefied_ammonia": "Liquefied Ammonia",
-
   "item.synthesis.distillation_controller": "Distillation Controller",
   "item.synthesis.liquefier_controller": "Liquefier Controller",
   "item.synthesis.crude_oil_bucket": "Crude Oil Bucket",
@@ -117,7 +114,6 @@
   "block.synthesis.coke_block": "Coke Block",
   "item.synthesis.paraffin": "Paraffin",
   "block.synthesis.paraffin_block": "Paraffin Block",
-
   "info.synthesis.reactor.running": "§7Status: §aRunning",
   "info.synthesis.reactor.idle": "§7Status: §8Idle",
   "info.synthesis.reactor.pressure": "§7Pressure Level: %s",
@@ -133,22 +129,18 @@
   "info.synthesis.reactor.recipe": "§7Recipe: %s",
   "info.synthesis.reactor.no_fluid": "§8No fluid detected below",
   "info.synthesis.reactor.internal": "§3Internal Tank:",
-
   "info.synthesis.distillation.too_short": "Distillation tower too short! Minimum height: %s",
   "info.synthesis.distillation.too_tall": "Distillation tower too tall! Maximum height: %s layers",
   "info.synthesis.distillation.not_enough": "Not enough Distillation Controllers! Need %s",
   "info.synthesis.liquefier.too_short": "Liquefier too short! Minimum height: %s",
   "info.synthesis.liquefier.too_tall": "Liquefier too tall! Maximum height: %s layers",
   "info.synthesis.liquefier.not_enough": "Not enough Liquefier Controllers! Need %s",
-
   "advancement.synthesis.paraffin_eat.title": "Tastes Like Wax",
   "advancement.synthesis.paraffin_eat.desc": "Eat a piece of paraffin — dry, flavorless",
   "recipecategory.synthesis.distillation": "Distillation",
   "recipecategory.synthesis.liquefaction": "Liquefaction",
   "recipecategory.synthesis.reactor": "Reaction Kettle Recipes",
-
   "advancement.synthesis.paraffin_eat": "Tastes Like Wax",
-
   "fluid.synthesis.brine": "Brine",
   "fluid.synthesis.chlorine": "Chlorine",
   "fluid.synthesis.naoh_solution": "Sodium Hydroxide Solution",
@@ -180,7 +172,6 @@
   "info.synthesis.cell.output_b": "Output 2",
   "info.synthesis.cell.no_electrolyzer": "§8No electrolyzer one block above",
   "recipecategory.synthesis.electrolysis": "Electrolysis",
-
   "item.synthesis.stirring_rod": "Stirring Rod",
   "item.synthesis.urea": "Urea",
   "info.synthesis.reactor.no_speed": "§cIdle: no rotation (connect a shaft)",
@@ -212,11 +203,9 @@
   "jei.synthesis.tank_out": "↓ Internal tanks out",
   "jei.synthesis.auto_tank": "Fluids auto-sort into tanks",
   "jei.synthesis.electrodes": "Cell + electrolyzer (one block gap)",
-
   "jei.synthesis.layer_top": "Top",
   "jei.synthesis.layer_middle": "Middle",
   "jei.synthesis.layer_bottom": "Bottom",
-
   "fluid.synthesis.viscose": "Viscose",
   "fluid.synthesis.nitric_acid": "Nitric Acid",
   "block.synthesis.viscose": "Viscose",
@@ -229,30 +218,7 @@
   "item.synthesis.iodine_pellet": "Iodine Pellet",
   "item.synthesis.polyethylene_sheet": "Polyethylene Sheet",
   "item.synthesis.coated_glass_bottle": "Coated Glass Bottle",
-
-  "block.synthesis.sticky_conveyor": "Sticky Conveyor",
   "item.synthesis.coated_polyethylene_sheet": "Coated Polyethylene Sheet",
-  "info.synthesis.conveyor.direction": "§7Transport: %s",
-  "info.synthesis.conveyor.direction.north": "North",
-  "info.synthesis.conveyor.direction.south": "South",
-  "info.synthesis.conveyor.direction.east": "East",
-  "info.synthesis.conveyor.direction.west": "West",
-  "info.synthesis.conveyor.direction.up": "Upward",
-  "info.synthesis.conveyor.direction.down": "Downward",
-  "info.synthesis.conveyor.lane_front": "Front lane",
-  "info.synthesis.conveyor.lane_back": "Back lane (return)",
-  "msg.synthesis.conveyor.select": "Start shaft selected",
-  "msg.synthesis.conveyor.cancel": "Selection cancelled",
-  "msg.synthesis.conveyor.built": "Sticky conveyor placed (%s segments)",
-  "msg.synthesis.conveyor.need_shaft": "Aim at a shaft first",
-  "msg.synthesis.conveyor.need_shaft_end": "Aim at the shaft on the other end",
-  "msg.synthesis.conveyor.first_gone": "The start shaft is gone",
-  "msg.synthesis.conveyor.not_same_axis": "The two shafts are not on the same axis",
-  "msg.synthesis.conveyor.not_collinear": "The two shafts are not aligned",
-  "msg.synthesis.conveyor.too_close": "No space between the two shafts",
-  "msg.synthesis.conveyor.too_far": "Too far away (max %s segments)",
-  "msg.synthesis.conveyor.blocked": "Path blocked at: %s",
-
   "recipecategory.synthesis.bleaching": "Bleaching",
   "jei.synthesis.bleach_fan_hint": "Place bleach below a fan; items passing through the airflow are bleached"
 }

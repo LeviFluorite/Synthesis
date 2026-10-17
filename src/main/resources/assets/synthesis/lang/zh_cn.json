@@ -1,6 +1,5 @@
 {
   "itemGroup.synthesis": "机械动力：化合与分解",
-
   "fluid.synthesis.crude_oil": "原油",
   "fluid.synthesis.heavy_oil": "重质油",
   "fluid.synthesis.light_oil": "轻质油",
@@ -34,7 +33,6 @@
   "fluid.synthesis.liquefied_carbon_dioxide": "液化二氧化碳",
   "fluid.synthesis.ammonia": "氨气",
   "fluid.synthesis.liquefied_ammonia": "液化氨气",
-
   "block.synthesis.oil_sand_ore": "油砂矿",
   "block.synthesis.distillation_tank": "分馏塔",
   "block.synthesis.liquefier_tank": "液化塔",
@@ -72,7 +70,6 @@
   "block.synthesis.liquefied_carbon_dioxide": "液化二氧化碳",
   "block.synthesis.ammonia": "氨气",
   "block.synthesis.liquefied_ammonia": "液化氨气",
-
   "item.synthesis.distillation_controller": "分馏塔控制器",
   "item.synthesis.liquefier_controller": "液化器控制器",
   "item.synthesis.crude_oil_bucket": "原油桶",
@@ -116,7 +113,6 @@
   "block.synthesis.coke_block": "焦炭块",
   "item.synthesis.paraffin": "石蜡",
   "block.synthesis.paraffin_block": "石蜡块",
-
   "info.synthesis.reactor.running": "§7状态: §a运行中",
   "info.synthesis.reactor.idle": "§7状态: §8待机",
   "info.synthesis.reactor.pressure": "§7压力等级: %s",
@@ -132,24 +128,19 @@
   "info.synthesis.reactor.fluid_detected": "§b↓ 检测到流体:",
   "info.synthesis.reactor.no_fluid": "§8下方未检测到流体",
   "info.synthesis.reactor.internal": "§3内部储罐:",
-
   "info.synthesis.distillation.too_short": "分馏塔太矮了！最小高度：%s",
   "info.synthesis.distillation.too_tall": "分馏塔太高了！最大高度：%s 层",
   "info.synthesis.distillation.not_enough": "分馏塔控制器不足！需要 %s 个",
   "info.synthesis.liquefier.too_short": "液化器太矮了！最小高度：%s",
   "info.synthesis.liquefier.too_tall": "液化器太高了！最大高度：%s 层",
   "info.synthesis.liquefier.not_enough": "液化器控制器不足！需要 %s 个",
-
   "recipecategory.synthesis.distillation": "分馏",
   "recipecategory.synthesis.liquefaction": "液化",
   "recipecategory.synthesis.reactor": "反应釜配方",
-
   "block.synthesis.reactor_tank": "反应器储罐",
-
   "advancement.synthesis.paraffin_eat.title": "味同嚼蜡",
   "advancement.synthesis.paraffin_eat.desc": "吃下一块石蜡",
   "advancement.synthesis.paraffin_eat": "味同嚼蜡",
-
   "fluid.synthesis.brine": "盐水",
   "fluid.synthesis.chlorine": "氯气",
   "fluid.synthesis.naoh_solution": "烧碱溶液",
@@ -181,7 +172,6 @@
   "info.synthesis.cell.output_b": "产物 2",
   "info.synthesis.cell.no_electrolyzer": "§8上方隔一格空气处未放置电解器",
   "recipecategory.synthesis.electrolysis": "电解",
-
   "item.synthesis.stirring_rod": "搅拌子",
   "item.synthesis.urea": "尿素",
   "info.synthesis.reactor.no_speed": "§c未处理: 无转速（接入传动轴）",
@@ -213,11 +203,9 @@
   "jei.synthesis.tank_out": "↓ 内部储罐出料",
   "jei.synthesis.auto_tank": "流体按种类自动分罐",
   "jei.synthesis.electrodes": "电解槽 + 电解器（隔一格放电）",
-
   "jei.synthesis.layer_top": "上层",
   "jei.synthesis.layer_middle": "中层",
   "jei.synthesis.layer_bottom": "底层",
-
   "fluid.synthesis.viscose": "粘胶",
   "fluid.synthesis.nitric_acid": "硝酸",
   "block.synthesis.viscose": "粘胶",
@@ -230,30 +218,7 @@
   "item.synthesis.iodine_pellet": "碘粒",
   "item.synthesis.polyethylene_sheet": "聚乙烯片",
   "item.synthesis.coated_glass_bottle": "涂胶玻璃瓶",
-
-  "block.synthesis.sticky_conveyor": "粘性传送带",
   "item.synthesis.coated_polyethylene_sheet": "涂胶聚乙烯片",
-  "info.synthesis.conveyor.direction": "§7运输方向: %s",
-  "info.synthesis.conveyor.direction.north": "北",
-  "info.synthesis.conveyor.direction.south": "南",
-  "info.synthesis.conveyor.direction.east": "东",
-  "info.synthesis.conveyor.direction.west": "西",
-  "info.synthesis.conveyor.direction.up": "向上",
-  "info.synthesis.conveyor.direction.down": "向下",
-  "info.synthesis.conveyor.lane_front": "正面通道",
-  "info.synthesis.conveyor.lane_back": "背面通道（回程）",
-  "msg.synthesis.conveyor.select": "已选择起点传动杆",
-  "msg.synthesis.conveyor.cancel": "已取消选择",
-  "msg.synthesis.conveyor.built": "粘性传送带已铺设（%s 段）",
-  "msg.synthesis.conveyor.need_shaft": "请先对准一根传动杆",
-  "msg.synthesis.conveyor.need_shaft_end": "请对准另一端的传动杆",
-  "msg.synthesis.conveyor.first_gone": "起点传动杆已消失",
-  "msg.synthesis.conveyor.not_same_axis": "两根传动杆不在同一轴上",
-  "msg.synthesis.conveyor.not_collinear": "两根传动杆不在同一直线上",
-  "msg.synthesis.conveyor.too_close": "两根传动杆之间没有空间",
-  "msg.synthesis.conveyor.too_far": "距离太远（最多 %s 段）",
-  "msg.synthesis.conveyor.blocked": "路径被阻挡：%s",
-
   "recipecategory.synthesis.bleaching": "漂白",
   "jei.synthesis.bleach_fan_hint": "风扇下方放置漂白液，物品穿过气流被漂白"
 }

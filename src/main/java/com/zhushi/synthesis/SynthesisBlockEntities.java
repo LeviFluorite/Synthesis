@@ -1,6 +1,5 @@
 package com.zhushi.synthesis;
 
-import com.zhushi.synthesis.content.conveyor.StickyConveyorBlockEntity;
 import com.zhushi.synthesis.content.distillation.DistillationTankBlockEntity;
 import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlockEntity;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerBlockEntity;
@@ -72,13 +71,5 @@ public class SynthesisBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             ElectrolyzerBlockEntity::new,
                             SynthesisBlocks.ELECTROLYZER.get()
-                    ).build(null));
-
-    // ========== 粘性传送带 ==========
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StickyConveyorBlockEntity>> STICKY_CONVEYOR =
-            BLOCK_ENTITIES.register("sticky_conveyor",
-                    () -> BlockEntityType.Builder.of(
-                            StickyConveyorBlockEntity::new,
-                            SynthesisBlocks.STICKY_CONVEYOR.get()
                     ).build(null));
 }

@@ -1,6 +1,5 @@
 package com.zhushi.synthesis;
 
-import com.zhushi.synthesis.content.conveyor.StickyConveyorBlockItem;
 import com.zhushi.synthesis.content.distillation.DistillationControllerItem;
 import com.zhushi.synthesis.content.gas_collector.GasCollectorItem;
 import com.zhushi.synthesis.content.kerosene_lamp.KeroseneBucketItem;
@@ -151,12 +150,6 @@ public class SynthesisItems {
     /** 涂胶聚乙烯片 — 粘性传送带序列组装的过渡物品 */
     public static final DeferredItem<Item> COATED_POLYETHYLENE_SHEET = ITEMS.register("coated_polyethylene_sheet",
             () -> new Item(new Item.Properties()));
-
-    // ========== 粘性传送带 ==========
-    /** 粘性传送带物品 — 两点铺设（先放两根传动杆，再分别右键起点/终点） */
-    public static final DeferredItem<StickyConveyorBlockItem> STICKY_CONVEYOR = ITEMS.register("sticky_conveyor",
-            () -> new StickyConveyorBlockItem(SynthesisBlocks.STICKY_CONVEYOR.get(),
-                    new Item.Properties().stacksTo(1)));
 
     // ========== 辅助方法 ==========
 
