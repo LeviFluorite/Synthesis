@@ -47,12 +47,23 @@ public abstract class MechanicalMixerMixin {
         if (!(level.getBlockEntity(basinPos) instanceof BasinBlockEntity basin)) {
             return original;
         }
-        BasinInventory inventory = basin.inputInventory;
-        for (int i = 0; i < inventory.getSlots(); i++) {
-            if (inventory.getStackInSlot(i).is(SynthesisItems.STIRRING_ROD.get())) {
-                return Math.max(1, original / 2);
-            }
+        // 搅拌子可停在输入栏，也可能被配方的"产出"送回输出栏（盐用"搅拌子 → 搅拌子"往返保持不消耗），
+        // 因此输入与输出两栏都要检查
+        if (containsRod(basin.inputInventory) || containsRod(basin.getOutputInventory())) {
+            return Math.max(1, original / 2);
         }
         return original;
+    }
+
+    private static boolean containsRod(com.simibubi.create.foundation.item.SmartInventory inventory) {
+        if (inventory == null) {
+            return false;
+        }
+        for (int i = 0; i < inventory.getSlots(); i++) {
+            if (inventory.getStackInSlot(i).is(SynthesisItems.STIRRING_ROD.get())) {
+                return true;
+            }
+        }
+        return false;
     }
 }

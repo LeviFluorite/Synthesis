@@ -1,0 +1,17 @@
+{
+  "type": "create:mixing",
+  "ingredients": [
+    {
+      "type": "fluid_stack",
+      "fluid": "minecraft:water",
+      "amount": 100
+    },
+    { "item": "synthesis:stirring_rod" }
+  ],
+  "results": [
+    { "id": "synthesis:salt" },
+    { "id": "synthesis:stirring_rod" }
+  ],
+  "heat_requirement": "heated",
+  "processing_time": 200
+}
