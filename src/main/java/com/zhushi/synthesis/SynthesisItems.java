@@ -4,6 +4,7 @@ import com.zhushi.synthesis.content.distillation.DistillationControllerItem;
 import com.zhushi.synthesis.content.gas_collector.GasCollectorItem;
 import com.zhushi.synthesis.content.kerosene_lamp.KeroseneBucketItem;
 import com.zhushi.synthesis.content.liquefier.LiquefierControllerItem;
+import com.zhushi.synthesis.content.syringe.SyringeItem;
 import com.zhushi.synthesis.content.viscose.ArtificialSlimeBallItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
@@ -35,6 +36,10 @@ public class SynthesisItems {
     // ========== 集气瓶（手持气体储罐，容量 100mB）==========
     public static final DeferredItem<GasCollectorItem> GAS_COLLECTOR =
             ITEMS.register("gas_collector", () -> new GasCollectorItem(new Item.Properties().stacksTo(1)));
+
+    /** 注射器 — 手持式药水注射工具，容量 250 mB，右键对自己注射（时长×1.5、等级+1）。必须 stacksTo(1)。 */
+    public static final DeferredItem<SyringeItem> SYRINGE =
+            ITEMS.register("syringe", () -> new SyringeItem(new Item.Properties().stacksTo(1)));
 
     // ========== 石油产品桶 ==========
     public static final DeferredItem<CrudeOilBucketItem> CRUDE_OIL_BUCKET = bucket("crude_oil_bucket", () -> SynthesisFluids.CRUDE_OIL.get());

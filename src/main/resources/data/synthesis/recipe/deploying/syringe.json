@@ -1,0 +1,11 @@
+{
+  "type": "create:deploying",
+  "ingredients": [
+    { "item": "minecraft:iron_nugget" },
+    { "item": "synthesis:polyethylene_sheet" }
+  ],
+  "keep_held_item": false,
+  "results": [
+    { "id": "synthesis:syringe" }
+  ]
+}

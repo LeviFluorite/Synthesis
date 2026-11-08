@@ -219,6 +219,10 @@
   "item.synthesis.polyethylene_sheet": "聚乙烯片",
   "item.synthesis.coated_glass_bottle": "涂胶玻璃瓶",
   "item.synthesis.coated_polyethylene_sheet": "涂胶聚乙烯片",
+  "item.synthesis.syringe": "注射器",
+  "item.synthesis.syringe.empty": "空针 %1$s/%2$s mB",
+  "item.synthesis.syringe.amount": "药水 %1$s/%2$s mB",
+  "item.synthesis.syringe.boost": "注射后：时长×1.5、效果等级+1",
   "recipecategory.synthesis.bleaching": "漂白",
   "jei.synthesis.bleach_fan_hint": "风扇下方放置漂白液，物品穿过气流被漂白"
 }

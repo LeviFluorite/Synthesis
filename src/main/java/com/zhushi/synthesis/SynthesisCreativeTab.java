@@ -24,6 +24,7 @@ public class SynthesisCreativeTab {
 
                         // 手持工具
                         output.accept(SynthesisItems.GAS_COLLECTOR.get());
+                        output.accept(SynthesisItems.SYRINGE.get());
 
                         // 原油
                         output.accept(SynthesisItems.CRUDE_OIL_BUCKET.get());

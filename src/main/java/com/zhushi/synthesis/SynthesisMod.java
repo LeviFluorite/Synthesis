@@ -8,6 +8,7 @@ import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlockEntity;
 import com.zhushi.synthesis.content.liquefier.LiquefierTankBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorTankBlockEntity;
+import com.zhushi.synthesis.content.syringe.SyringeFluidHandler;
 import com.zhushi.synthesis.recipe.SynthesisRecipes;
 import com.zhushi.synthesis.worldgen.SynthesisWorldGen;
 import net.neoforged.bus.api.IEventBus;
@@ -70,6 +71,12 @@ public class SynthesisMod {
         event.registerItem(Capabilities.FluidHandler.ITEM,
                 (stack, item) -> new FluidBucketWrapper(stack),
                 SynthesisItems.FLUID_BUCKETS.toArray(new net.minecraft.world.level.ItemLike[0]));
+
+        // 注射器：物品流体能力（注液机灌注 / 物品排水口抽取都用它）。
+        // 只给注射器注册，不要用 ITEMS.getEntries() 通配 —— 那会把所有物品变成流体容器。
+        event.registerItem(Capabilities.FluidHandler.ITEM,
+                (stack, ctx) -> new SyringeFluidHandler(stack),
+                SynthesisItems.SYRINGE);
 
         LOGGER.info("Capabilities registered — 能力注册完成");
     }

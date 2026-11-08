@@ -3,9 +3,12 @@ package com.zhushi.synthesis;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
 import com.zhushi.synthesis.content.reactor.ReactorRenderer;
+import com.zhushi.synthesis.content.syringe.SyringeItem;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -107,6 +110,15 @@ public class SynthesisClientEvents {
 
         // 煤油灯渲染层
         ItemBlockRenderTypes.setRenderLayer(SynthesisBlocks.KEROSENE_LAMP.get(), RenderType.cutout());
+
+        // 注射器：空针 / 满针的物品模型切换谓词。
+        // 谓词名 "synthesis:filled" 必须与 models/item/syringe.json 里 overrides 的
+        // "predicate": { "synthesis:filled": 1.0 } 完全一致；返回 1.0F 命中阈值 1.0（原版判定是 阈值 <= 实际值）。
+        // 客户端模型注册必须在 setup 阶段、主线程执行，所以走 enqueueWork，不能写进 static 块。
+        event.enqueueWork(() -> ItemProperties.register(
+                SynthesisItems.SYRINGE.get(),
+                ResourceLocation.fromNamespaceAndPath(SynthesisMod.MOD_ID, "filled"),
+                (stack, level, entity, seed) -> SyringeItem.isCharged(stack) ? 1.0F : 0.0F));
     }
 
     private static void setTranslucent(net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.material.Fluid, ?> still,

@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "synthesis:item/syringe"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "synthesis:filled": 1.0
+      },
+      "model": "synthesis:item/syringe_filled"
+    }
+  ]
+}
