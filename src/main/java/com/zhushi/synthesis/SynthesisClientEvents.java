@@ -5,6 +5,8 @@ import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensi
 import com.zhushi.synthesis.content.reactor.ReactorRenderer;
 import com.zhushi.synthesis.content.syringe.SyringeItem;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -14,6 +16,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 @EventBusSubscriber(modid = SynthesisMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -119,6 +122,26 @@ public class SynthesisClientEvents {
                 SynthesisItems.SYRINGE.get(),
                 ResourceLocation.fromNamespaceAndPath(SynthesisMod.MOD_ID, "filled"),
                 (stack, level, entity, seed) -> SyringeItem.isCharged(stack) ? 1.0F : 0.0F));
+    }
+
+    /**
+     * 注射器液体颜色 = 实际装填的药水颜色。
+     * tintindex 0 = 液体层（syringe_filled.json 的 layer0，白模贴图 syringe_liquid），
+     * tintindex 1 = 玻璃筒身（layer1，不染色）。
+     * 颜色取自物品上的 POTION_CONTENTS，与 Create 药水流体、原版药水瓶的渲染色一致。
+     */
+    @SubscribeEvent
+    public static void onRegisterItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, tintIndex) -> {
+            if (tintIndex != 0 || !SyringeItem.isCharged(stack)) {
+                return -1;
+            }
+            PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
+            if (contents == null || !contents.hasEffects()) {
+                return -1;
+            }
+            return contents.getColor();
+        }, SynthesisItems.SYRINGE.get());
     }
 
     private static void setTranslucent(net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.material.Fluid, ?> still,

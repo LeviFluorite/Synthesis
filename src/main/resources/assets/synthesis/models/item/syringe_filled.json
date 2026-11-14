@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "synthesis:item/syringe_filled"
+    "layer0": "synthesis:item/syringe_liquid",
+    "layer1": "synthesis:item/syringe_body"
   }
 }
