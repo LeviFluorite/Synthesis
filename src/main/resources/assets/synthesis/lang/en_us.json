@@ -224,5 +224,6 @@
   "item.synthesis.syringe.fluid": "%1$s %2$s/%3$s mB",
   "item.synthesis.syringe.boost": "Injection: duration ×1.5, amplifier +1",
   "recipecategory.synthesis.bleaching": "Bleaching",
-  "jei.synthesis.bleach_fan_hint": "Place bleach below a fan; items passing through the airflow are bleached"
+  "jei.synthesis.bleach_fan_hint": "Place bleach below a fan; items passing through the airflow are bleached",
+  "item.synthesis.syringe.usage": "Right-click: inject yourself; Sneak + right-click: inject entity"
 }

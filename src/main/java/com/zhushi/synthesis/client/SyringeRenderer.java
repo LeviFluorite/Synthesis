@@ -46,18 +46,30 @@ import org.joml.Matrix4f;
  */
 public final class SyringeRenderer extends BlockEntityWithoutLevelRenderer {
 
-    // ===================== 窗口几何 =====================
-    // 模型像素 → 模型坐标（推导见 §8.5）：item/generated 的平面四边形 x/y 是 0..16，
-    // 贴图第 0 行（最上）对应 y = 1 - 0/16，于是 x = 列/16、y = 1 - 行/16。
+    // ===================== 流体像素掩码 =====================
+    // 新贴图（16×16，斜置）的筒身内部是天然透明空腔；用"从边界洪水填充后仍封闭的透明像素"
+    // 算出可装液体的区域，逐像素画流体（不再假设矩形窗口）。
+    // 位顺序：第 x 位 = 贴图第 x 列（0 在最低位），数组下标 = 贴图行（0 在最上）。
+    // 该掩码由 2026-11-14 的新注射器贴图实测生成，换贴图时必须重算。
 
-    /** 窗口左沿：贴图 x = 7 → 7/16 */
-    private static final float WIN_X0 = 7f / 16f;    // 0.4375
-    /** 窗口右沿：贴图 x = 9（半开区间 [7,9)）→ 9/16 */
-    private static final float WIN_X1 = 9f / 16f;    // 0.5625
-    /** 窗口下沿：贴图第 12 行 → 1 - 12/16 */
-    private static final float WIN_Y0 = 4f / 16f;    // 0.25
-    /** 窗口上沿：贴图第 5 行 → 1 - 5/16 */
-    private static final float WIN_Y1 = 11f / 16f;   // 0.6875
+    private static final int[] FLUID_MASK = {
+            0b0000000000000000,   // row 0
+            0b0000000000000000,   // row 1
+            0b0000000000000000,   // row 2
+            0b0000000000000000,   // row 3
+            0b0000100000000000,   // row 4  → 第 10 列
+            0b0001111000000000,   // row 5  → 第 7..10 列
+            0b0000011110000000,   // row 6  → 第 5..8 列
+            0b0000000111000000,   // row 7  → 第 6..8 列
+            0b0000000001000000,   // row 8  → 第 6 列
+            0b0000000000000000,   // row 9
+            0b0000000000000000,   // row 10
+            0b0000000000000000,   // row 11
+            0b0000000000000000,   // row 12
+            0b0000000000000000,   // row 13
+            0b0000000000000000,   // row 14
+            0b0000000000000000,   // row 15
+    };
 
     /**
      * item/generated 的模型平面：{@code ItemModelGenerator} 的 {@code MIN_Z = 7.5F} / {@code MAX_Z = 8.5F}
@@ -137,7 +149,8 @@ public final class SyringeRenderer extends BlockEntityWithoutLevelRenderer {
     // ===================== 流体 =====================
 
     /**
-     * 在窗口矩形里画流体：<b>先背面、再正面</b>（画家顺序），UV 取该流体 still 贴图里与之 1:1 对应的子矩形。
+     * 在筒身内部空腔里画流体：<b>逐像素</b>（掩码见 {@link #FLUID_MASK}），每个像素先背面再正面，
+     * UV 取该流体 still 贴图里与之 1:1 对应的像素。
      *
      * @see IClientFluidTypeExtensions
      */
@@ -164,33 +177,53 @@ public final class SyringeRenderer extends BlockEntityWithoutLevelRenderer {
         int a8 = (tint >>> 24) & 0xFF;
         float a = (a8 == 0) ? 1f : (a8 / 255f);     // 水等流体把 alpha 位留成 0，按不透明处理
 
-        // ---- UV：取 sprite 内与窗口完全对应的子矩形（贴图第 7..9 列、第 5..12 行）----
+        // ---- UV：sprite 内与贴图 16×16 一一对应的坐标 ----
         float u0 = sprite.getU0(), u1 = sprite.getU1();
         float v0 = sprite.getV0(), v1 = sprite.getV1();
-        float uL = u0 + (u1 - u0) * (7f / 16f);
-        float uR = u0 + (u1 - u0) * (9f / 16f);
-        float vT = v0 + (v1 - v0) * (5f / 16f);     // 贴图第 5 行（上沿）
-        float vB = v0 + (v1 - v0) * (12f / 16f);    // 贴图第 12 行（下沿）
+        float du = (u1 - u0) / 16f;
+        float dv = (v1 - v0) / 16f;
 
         int lu = light & 0xFFFF;
         int lv = (light >>> 16) & 0xFFFF;
         Matrix4f mat = pose.last().pose();
 
-        // 背面（−Z 侧）：先画，之后会被正面盖住；x 方向 UV 镜像，从背后看才是正的
-        quad(consumer, mat,
-                WIN_X1, WIN_Y0, Z_BACK, uR, vB,
-                WIN_X0, WIN_Y0, Z_BACK, uL, vB,
-                WIN_X0, WIN_Y1, Z_BACK, uL, vT,
-                WIN_X1, WIN_Y1, Z_BACK, uR, vT,
-                r, g, b, a, lu, lv);
+        // 逐像素画：每个被掩码选中的像素各画 1/16 × 1/16 的小四边形（背面 + 正面）。
+        // 贴图行 row（0 在最上）→ 模型 y 区间 [1 - (row+1)/16, 1 - row/16]。
+        for (int row = 0; row < 16; row++) {
+            int bits = FLUID_MASK[row];
+            if (bits == 0) {
+                continue;
+            }
+            float yTop = 1f - row / 16f;
+            float yBottom = 1f - (row + 1) / 16f;
+            float vTop = v0 + dv * row;
+            float vBottom = v0 + dv * (row + 1);
+            for (int col = 0; col < 16; col++) {
+                if ((bits & (1 << col)) == 0) {
+                    continue;
+                }
+                float xLeft = col / 16f;
+                float xRight = (col + 1) / 16f;
+                float uLeft = u0 + du * col;
+                float uRight = u0 + du * (col + 1);
 
-        // 正面（+Z 侧）：后画 → 正面视角看到的是它
-        quad(consumer, mat,
-                WIN_X0, WIN_Y0, Z_FRONT, uL, vB,
-                WIN_X1, WIN_Y0, Z_FRONT, uR, vB,
-                WIN_X1, WIN_Y1, Z_FRONT, uR, vT,
-                WIN_X0, WIN_Y1, Z_FRONT, uL, vT,
-                r, g, b, a, lu, lv);
+                // 背面（−Z 侧）：先画，x 方向 UV 镜像，从背后看才是正的
+                quad(consumer, mat,
+                        xRight, yBottom, Z_BACK, uRight, vBottom,
+                        xLeft, yBottom, Z_BACK, uLeft, vBottom,
+                        xLeft, yTop, Z_BACK, uLeft, vTop,
+                        xRight, yTop, Z_BACK, uRight, vTop,
+                        r, g, b, a, lu, lv);
+
+                // 正面（+Z 侧）：后画 → 正面视角看到的是它
+                quad(consumer, mat,
+                        xLeft, yBottom, Z_FRONT, uLeft, vBottom,
+                        xRight, yBottom, Z_FRONT, uRight, vBottom,
+                        xRight, yTop, Z_FRONT, uRight, vTop,
+                        xLeft, yTop, Z_FRONT, uLeft, vTop,
+                        r, g, b, a, lu, lv);
+            }
+        }
     }
 
     /**

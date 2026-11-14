@@ -221,17 +221,25 @@ public class SyringeItem extends Item {
         return InteractionResultHolder.pass(stack);
     }
 
-    /** 右键生物：把针内流体注给目标（规则与对自己注射完全一致，注射后清空并给冷却）。 */
+    /**
+     * 右键生物的分流：
+     * <ul>
+     *   <li><b>潜行 + 右键</b>（潜行键默认 Shift，可在「选项 → 控制」里自行改键）→ 把针内流体注给该生物；</li>
+     *   <li><b>单纯右键</b> → 仍然给<b>自己</b>注射（准星恰好停在生物身上也一样）。</li>
+     * </ul>
+     * 两条路规则完全一致（药水 ×1.5/等级+1、牛奶清效果、其它仅消耗），注射后清空并给冷却。
+     */
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         FluidStack fluid = getFluid(stack);
         if (fluid.isEmpty()) {
             return InteractionResult.PASS;
         }
+        LivingEntity receiver = player.isShiftKeyDown() ? target : player;
         if (player.level().isClientSide) {
             return InteractionResult.SUCCESS;   // 实际注射只在服务端做
         }
-        injectLiving(player.level(), player, target, stack, fluid);
+        injectLiving(player.level(), player, receiver, stack, fluid);
         return InteractionResult.SUCCESS;
     }
 
@@ -305,6 +313,10 @@ public class SyringeItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         FluidStack fluid = getFluid(stack);
+
+        // 用法提示（潜行键可改，所以文案只写「潜行」不写死 Shift）
+        tooltip.add(Component.translatable("item.synthesis.syringe.usage")
+                .withStyle(ChatFormatting.DARK_GRAY));
 
         if (fluid.isEmpty()) {
             tooltip.add(Component.translatable("item.synthesis.syringe.empty", 0, CAPACITY)
