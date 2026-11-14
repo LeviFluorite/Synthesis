@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -40,8 +41,9 @@ import java.util.List;
  *       只用于<b>惰性迁移</b>（§10），迁移后两个旧键都会被删掉。</li>
  * </ul>
  *
- * <p>交互：针里有流体时右键对自己注射（药水：时长 ×1.5、等级 +1；牛奶：清除全部效果；其它：只消耗），
- * 随后清空回到空针；空针时若另一只手拿着药水瓶，则把整瓶药水（250 mB）抽进针里。</p>
+ * <p>交互：针里有流体时右键自己/生物注射（药水：时长 ×1.5、等级 +1；牛奶：清除全部效果；其它：只消耗），
+ * 随后清空回到空针；空针时若另一只手拿着药水瓶，则把整瓶药水（250 mB）抽进针里；
+ * 右键储罐等任何流体容器方块，会从容器里抽 250 mB 灌进针里（{@link SyringeTankFilling}）。</p>
  */
 public class SyringeItem extends Item {
 
@@ -197,7 +199,7 @@ public class SyringeItem extends Item {
             if (level.isClientSide) {
                 return InteractionResultHolder.success(stack);   // 客户端只负责动作，真正注射在服务端
             }
-            inject(level, player, stack, fluid);
+            injectLiving(level, player, player, stack, fluid);
             return InteractionResultHolder.success(stack);
         }
 
@@ -219,32 +221,46 @@ public class SyringeItem extends Item {
         return InteractionResultHolder.pass(stack);
     }
 
+    /** 右键生物：把针内流体注给目标（规则与对自己注射完全一致，注射后清空并给冷却）。 */
+    @Override
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        FluidStack fluid = getFluid(stack);
+        if (fluid.isEmpty()) {
+            return InteractionResult.PASS;
+        }
+        if (player.level().isClientSide) {
+            return InteractionResult.SUCCESS;   // 实际注射只在服务端做
+        }
+        injectLiving(player.level(), player, target, stack, fluid);
+        return InteractionResult.SUCCESS;
+    }
+
     /**
-     * 服务端注射（§6.1 分派表 / §6.3）：
+     * 服务端注射（§6.1 分派表 / §6.3），对自己与对生物完全同规则：
      * <ul>
      *   <li>{@code create:potion} → 逐条施加 {@code duration = max(1, ceil(d × 1.5))} / {@code amplifier = a + 1}；</li>
      *   <li>牛奶（按注册表 id 判定）→ {@link LivingEntity#removeAllEffects()}；</li>
      *   <li>其它任意流体 → 只消耗，不施加任何效果。</li>
      * </ul>
-     * 注射后<b>一律</b>清空（创造模式也一样）并给 20 tick 冷却。
+     * 注射后<b>一律</b>清空（创造模式也一样）并给注射者 20 tick 冷却。
      */
-    private static void inject(Level level, Player player, ItemStack syringe, FluidStack fluid) {
+    private static void injectLiving(Level level, Player player, LivingEntity target, ItemStack syringe, FluidStack fluid) {
         if (isPotionFluid(fluid)) {
             PotionContents contents = fluid.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
             for (MobEffectInstance base : contents.getAllEffects()) {
                 int duration = Math.max(1, (int) Math.ceil(base.getDuration() * 1.5D));
                 int amplifier = base.getAmplifier() + 1;
-                player.addEffect(new MobEffectInstance(base.getEffect(), duration, amplifier,
+                target.addEffect(new MobEffectInstance(base.getEffect(), duration, amplifier,
                         base.isAmbient(), base.isVisible(), base.showIcon()));
             }
-            level.playSound(null, player.blockPosition(), SoundEvents.BOTTLE_EMPTY,
+            level.playSound(null, target.blockPosition(), SoundEvents.BOTTLE_EMPTY,
                     SoundSource.PLAYERS, 0.7F, 1.3F);
         } else if (isMilk(fluid)) {
-            player.removeAllEffects();      // 与原版牛奶桶一致
-            playFluidSound(level, player, fluid, 0.8F, 1.0F);
+            target.removeAllEffects();      // 与原版牛奶桶一致
+            playFluidSound(level, target.blockPosition(), fluid, 0.8F, 1.0F);
         } else {
             // 其它流体：只消耗，不施加效果
-            playFluidSound(level, player, fluid, 0.8F, 1.0F);
+            playFluidSound(level, target.blockPosition(), fluid, 0.8F, 1.0F);
         }
 
         clear(syringe);                                  // 一律清空（创造模式同样）
@@ -252,9 +268,9 @@ public class SyringeItem extends Item {
     }
 
     /** 玩该流体自己的 {@code BUCKET_EMPTY} 音效；流体没定义时退回原版 {@link SoundEvents#BUCKET_EMPTY}。 */
-    private static void playFluidSound(Level level, Player player, FluidStack fluid, float volume, float pitch) {
+    private static void playFluidSound(Level level, net.minecraft.core.BlockPos pos, FluidStack fluid, float volume, float pitch) {
         SoundEvent sound = fluid.getFluidType().getSound(fluid, SoundActions.BUCKET_EMPTY);   // 可能为 null
-        level.playSound(null, player.blockPosition(),
+        level.playSound(null, pos,
                 sound != null ? sound : SoundEvents.BUCKET_EMPTY,
                 SoundSource.PLAYERS, volume, pitch);
     }
