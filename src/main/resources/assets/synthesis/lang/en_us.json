@@ -221,7 +221,7 @@
   "item.synthesis.coated_polyethylene_sheet": "Coated Polyethylene Sheet",
   "item.synthesis.syringe": "Syringe",
   "item.synthesis.syringe.empty": "Empty %1$s/%2$s mB",
-  "item.synthesis.syringe.amount": "Potion %1$s/%2$s mB",
+  "item.synthesis.syringe.fluid": "%1$s %2$s/%3$s mB",
   "item.synthesis.syringe.boost": "Injection: duration ×1.5, amplifier +1",
   "recipecategory.synthesis.bleaching": "Bleaching",
   "jei.synthesis.bleach_fan_hint": "Place bleach below a fan; items passing through the airflow are bleached"

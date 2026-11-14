@@ -1,22 +1,22 @@
 package com.zhushi.synthesis;
 
+import com.zhushi.synthesis.client.SyringeItemExtensions;
+import com.zhushi.synthesis.client.SyringeItemModel;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
 import com.zhushi.synthesis.content.reactor.ReactorRenderer;
-import com.zhushi.synthesis.content.syringe.SyringeItem;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 @EventBusSubscriber(modid = SynthesisMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -60,6 +60,32 @@ public class SynthesisClientEvents {
 
         // 集气瓶自定义渲染（瓶内上半部分半透明气体）
         event.registerItem(new GasCollectorItemExtensions(), SynthesisItems.GAS_COLLECTOR.get());
+
+        // 注射器自定义渲染（筒身窗口里画该流体自己的 still 贴图 + tint 色，见 docs/syringe-fluid.md §8）
+        event.registerItem(new SyringeItemExtensions(), SynthesisItems.SYRINGE.get());
+    }
+
+    /**
+     * 注射器：把烘好的 {@code synthesis:syringe} 物品模型包一层 {@link SyringeItemModel}，
+     * 让 {@code isCustomRenderer()} 变成 true —— 否则 {@code ItemRenderer#render} 永远走"普通模型"分支，
+     * {@link com.zhushi.synthesis.client.SyringeRenderer} 就成了一坨死代码（§1.3 坑 ②）。
+     *
+     * <p>为什么用 {@link ModelResourceLocation#inventory(ResourceLocation)}：{@code ModelBakery}
+     * 内部就是拿物品 id 的 inventory 变体作为 key 注册物品模型的，键必须完全一致才命中。</p>
+     *
+     * <p>{@code ModelEvent.ModifyBakingResult} 由 {@code ClientHooks#onModifyBakingResult} 用
+     * {@code ModLoader.postEvent(...)} 发出（MOD 总线），此刻 {@code models} 仍可写，改完立刻被
+     * {@code ModelManager} / {@code ItemModelShaper} 读走。每次资源重载都会重新烘，所以每次都要包一次；
+     * {@code instanceof} 只是防同一个 map 被重复处理。</p>
+     */
+    @SubscribeEvent
+    public static void onModifyBakingResult(ModelEvent.ModifyBakingResult event) {
+        ModelResourceLocation location = ModelResourceLocation.inventory(
+                ResourceLocation.fromNamespaceAndPath(SynthesisMod.MOD_ID, "syringe"));
+        BakedModel original = event.getModels().get(location);
+        if (original != null && !(original instanceof SyringeItemModel)) {
+            event.getModels().put(location, new SyringeItemModel(original));
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -113,35 +139,6 @@ public class SynthesisClientEvents {
 
         // 煤油灯渲染层
         ItemBlockRenderTypes.setRenderLayer(SynthesisBlocks.KEROSENE_LAMP.get(), RenderType.cutout());
-
-        // 注射器：空针 / 满针的物品模型切换谓词。
-        // 谓词名 "synthesis:filled" 必须与 models/item/syringe.json 里 overrides 的
-        // "predicate": { "synthesis:filled": 1.0 } 完全一致；返回 1.0F 命中阈值 1.0（原版判定是 阈值 <= 实际值）。
-        // 客户端模型注册必须在 setup 阶段、主线程执行，所以走 enqueueWork，不能写进 static 块。
-        event.enqueueWork(() -> ItemProperties.register(
-                SynthesisItems.SYRINGE.get(),
-                ResourceLocation.fromNamespaceAndPath(SynthesisMod.MOD_ID, "filled"),
-                (stack, level, entity, seed) -> SyringeItem.isCharged(stack) ? 1.0F : 0.0F));
-    }
-
-    /**
-     * 注射器液体颜色 = 实际装填的药水颜色。
-     * tintindex 0 = 液体层（syringe_filled.json 的 layer0，白模贴图 syringe_liquid），
-     * tintindex 1 = 玻璃筒身（layer1，不染色）。
-     * 颜色取自物品上的 POTION_CONTENTS，与 Create 药水流体、原版药水瓶的渲染色一致。
-     */
-    @SubscribeEvent
-    public static void onRegisterItemColors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, tintIndex) -> {
-            if (tintIndex != 0 || !SyringeItem.isCharged(stack)) {
-                return -1;
-            }
-            PotionContents contents = stack.get(DataComponents.POTION_CONTENTS);
-            if (contents == null || !contents.hasEffects()) {
-                return -1;
-            }
-            return contents.getColor();
-        }, SynthesisItems.SYRINGE.get());
     }
 
     private static void setTranslucent(net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.material.Fluid, ?> still,

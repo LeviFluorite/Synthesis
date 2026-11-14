@@ -1,16 +1,21 @@
 package com.zhushi.synthesis.content.syringe;
 
-import com.google.common.collect.ImmutableList;
+import com.simibubi.create.content.fluids.potion.PotionFluid;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -18,119 +23,194 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.SoundActions;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 
 import java.util.List;
 
 /**
- * 注射器 —— 手持式药水注射工具（{@code synthesis:syringe}）。
+ * 注射器 —— 手持式<b>通用流体</b>注射工具（{@code synthesis:syringe}）。
  *
- * <p>数据模型（见 {@code docs/syringe.md} §3）：</p>
+ * <p>数据模型（见 {@code docs/syringe-fluid.md} §2）：</p>
  * <ul>
- *   <li>{@link DataComponents#POTION_CONTENTS}：针内是什么药水（原版 {@link PotionContents}，自带 Codec）；</li>
- *   <li>{@link DataComponents#CUSTOM_DATA} 的 {@code PotionAmount}（int，0..{@link #CAPACITY}）：还剩多少 mB。</li>
+ *   <li>{@code synthesis:syringe_fluid}：{@link net.minecraft.core.component.DataComponentType}&lt;{@link SimpleFluidContent}&gt;，
+ *       载荷是一个完整的 {@link FluidStack}（流体 + 量 + 组件补丁），量 ∈ [1, 250]；空针<b>没有</b>该组件。</li>
+ *   <li>旧存档（1.0.68 及以前）的 {@link DataComponents#POTION_CONTENTS} + {@code CUSTOM_DATA.PotionAmount}
+ *       只用于<b>惰性迁移</b>（§10），迁移后两个旧键都会被删掉。</li>
  * </ul>
  *
- * <p>交互：已装药时右键对自己注射（时长 ×1.5、等级 +1），随后清空回到空针；
- * 空针时若另一只手拿着药水瓶，则把整瓶药水（250 mB）抽进针里。</p>
+ * <p>交互：针里有流体时右键对自己注射（药水：时长 ×1.5、等级 +1；牛奶：清除全部效果；其它：只消耗），
+ * 随后清空回到空针；空针时若另一只手拿着药水瓶，则把整瓶药水（250 mB）抽进针里。</p>
  */
 public class SyringeItem extends Item {
 
     /** 容量：250 mB，恰好等于 Create 的一瓶药水（1 瓶 = 1 满针）。 */
     public static final int CAPACITY = 250;
-    /** CUSTOM_DATA 里的灌注量键（清空时只删这个键，不整个删组件）。 */
-    public static final String AMOUNT_KEY = "PotionAmount";
+
+    /** 旧存档（1.0.68 及以前）在 CUSTOM_DATA 里用的量键，仅用于迁移（§10）。 */
+    public static final String LEGACY_AMOUNT_KEY = "PotionAmount";
 
     public SyringeItem(Properties properties) {
         super(properties);
     }
 
-    // ========== 组件读写（§3.3）==========
+    // ==================== 组件读写（§4.1）====================
 
-    /** 读药水内容；没有就返回 {@link PotionContents#EMPTY}（不要返回 null）。 */
-    public static PotionContents getContents(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+    /**
+     * 读针内流体。<b>只读</b>：新组件不存在时用旧存档的 {@link DataComponents#POTION_CONTENTS} 现算一份返回，
+     * 但<b>不写回</b> —— 渲染 / tooltip 这类可能跑在客户端只读路径上的代码可以安全调用（§10.1）。
+     *
+     * @return 针内流体的副本（可能带组件补丁）；空针返回 {@link FluidStack#EMPTY}
+     */
+    public static FluidStack getFluid(ItemStack stack) {
+        SimpleFluidContent content = stack.get(SyringeFluidComponents.SYRINGE_FLUID.get());
+        if (content != null && !content.isEmpty()) {
+            return content.copy();
+        }
+        return convertLegacy(stack);        // 旧存档，见 §10
     }
 
-    /** 读灌注量（mB）；没组件返回 0。 */
+    /** 针内流体的量（mB）；空针为 0。 */
     public static int getAmount(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        return data == null ? 0 : data.copyTag().getInt(AMOUNT_KEY);
+        return getFluid(stack).getAmount();
     }
 
-    /** 是否可注射：有量 + 有实际效果。 */
+    /** 是否有流体（可注射）。 */
     public static boolean isCharged(ItemStack stack) {
-        return getAmount(stack) > 0 && getContents(stack).hasEffects();
+        return !getFluid(stack).isEmpty();
     }
 
     /**
-     * 写入药水。amount &lt;= 0 或 contents 无效果时等价于 {@link #clear(ItemStack)}；
-     * amount 会被 clamp 到 0..{@link #CAPACITY}。
+     * 写入流体：量 clamp 到 [1, {@link #CAPACITY}]；空栈 / amount &lt;= 0 等价于 {@link #clear(ItemStack)}。
+     *
+     * <p>必须用 {@link SimpleFluidContent#copyOf(FluidStack)}（它把 {@code FluidStack} 深拷成不可变载体），
+     * 写回时顺手清掉旧存档的量键 —— 迁移完成后物品上不能同时留着旧数据。</p>
      */
-    public static void setPotion(ItemStack stack, PotionContents contents, int amount) {
-        int clamped = Mth.clamp(amount, 0, CAPACITY);
-        if (clamped <= 0 || contents == null || !contents.hasEffects()) {
+    public static void setFluid(ItemStack stack, FluidStack fluid) {
+        if (fluid == null || fluid.isEmpty() || fluid.getAmount() <= 0) {
             clear(stack);
             return;
         }
-        stack.set(DataComponents.POTION_CONTENTS, contents);
-        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        tag.putInt(AMOUNT_KEY, clamped);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        FluidStack clamped = fluid.copy();
+        clamped.setAmount(Mth.clamp(clamped.getAmount(), 0, CAPACITY));
+        if (clamped.isEmpty()) {
+            clear(stack);
+            return;
+        }
+        stack.set(SyringeFluidComponents.SYRINGE_FLUID.get(), SimpleFluidContent.copyOf(clamped));
+        removeLegacyKeys(stack);
     }
 
-    /**
-     * 变回空针（§3.4）：删药水组件 + <b>只</b>删 {@code PotionAmount} 这个键；
-     * CUSTOM_DATA 被删空时整个移除，避免留下空的 {@code {}} 污染 NBT。
-     */
+    /** 变回空针：删新组件 + 删旧组件 / 旧键（旧存档里残留的两个键也一并清掉，§4.1）。 */
     public static void clear(ItemStack stack) {
+        stack.remove(SyringeFluidComponents.SYRINGE_FLUID.get());
         stack.remove(DataComponents.POTION_CONTENTS);
+        removeLegacyKeys(stack);
+    }
+
+    /** 只删 {@code CUSTOM_DATA.PotionAmount} 这个键；CUSTOM_DATA 被删空时整个移除（不留空的 {@code {}}）。 */
+    private static void removeLegacyKeys(ItemStack stack) {
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data != null) {
-            CompoundTag tag = data.copyTag();
-            if (tag.contains(AMOUNT_KEY)) {
-                tag.remove(AMOUNT_KEY);
-                if (tag.isEmpty()) {
-                    stack.remove(DataComponents.CUSTOM_DATA);
-                } else {
-                    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-                }
-            }
+        if (data == null) {
+            return;
+        }
+        CompoundTag tag = data.copyTag();
+        if (!tag.contains(LEGACY_AMOUNT_KEY)) {
+            return;
+        }
+        tag.remove(LEGACY_AMOUNT_KEY);
+        if (tag.isEmpty()) {
+            stack.remove(DataComponents.CUSTOM_DATA);
+        } else {
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         }
     }
 
-    /**
-     * 两种药水是否"同一种"：效果列表相同 + 颜色相同即可。
-     * {@code getAllEffects()} 是 Iterable（不是 Collection），用 Guava 的 ImmutableList 拷贝后比较。
-     */
-    public static boolean samePotion(PotionContents a, PotionContents b) {
-        return ImmutableList.copyOf(a.getAllEffects()).equals(ImmutableList.copyOf(b.getAllEffects()))
-                && a.customColor().equals(b.customColor());
+    // ==================== 旧存档迁移（§10）====================
+
+    /** 旧存档的"量"：CUSTOM_DATA 的 {@code PotionAmount}；没有该键就按满针算（§10.2）。 */
+    private static int legacyAmount(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) {
+            return CAPACITY;
+        }
+        CompoundTag tag = data.copyTag();
+        if (!tag.contains(LEGACY_AMOUNT_KEY)) {
+            return CAPACITY;
+        }
+        return Math.max(1, tag.getInt(LEGACY_AMOUNT_KEY));
     }
 
-    // ========== 交互（§7.3 / §8）==========
+    /** 纯转换，不写回：旧 {@code POTION_CONTENTS} → [1,250] mB 的 {@code create:potion} 流体（§10.2）。 */
+    private static FluidStack convertLegacy(ItemStack stack) {
+        PotionContents legacy = stack.get(DataComponents.POTION_CONTENTS);
+        if (legacy == null || !legacy.hasEffects()) {
+            return FluidStack.EMPTY;        // 旧版"无效药水"的空针
+        }
+        return PotionFluid.of(Mth.clamp(legacyAmount(stack), 1, CAPACITY),
+                legacy, PotionFluid.BottleType.REGULAR);
+    }
+
+    /**
+     * 惰性迁移：把旧组件换成新组件并删掉旧键（§10.2）。
+     * <b>只能服务端调用</b>（写回会改栈，客户端调用会污染影子栈）。
+     *
+     * @return 是否发生了迁移（调用方可用来判断要不要 setChanged / markDirty）
+     */
+    public static boolean migrateLegacy(ItemStack stack) {
+        if (stack.get(SyringeFluidComponents.SYRINGE_FLUID.get()) != null) {
+            return false;                   // 已经是新格式
+        }
+        if (stack.get(DataComponents.POTION_CONTENTS) == null) {
+            return false;                   // 本来就空
+        }
+        FluidStack converted = convertLegacy(stack);   // 用旧数据算
+        if (!converted.isEmpty()) {
+            stack.set(SyringeFluidComponents.SYRINGE_FLUID.get(), SimpleFluidContent.copyOf(converted));
+        }
+        stack.remove(DataComponents.POTION_CONTENTS);
+        removeLegacyKeys(stack);
+        return true;
+    }
+
+    /** 服务端 tick：进游戏第一次拿到针就迁移，不用等到右键（§10.2）。 */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
+        if (!level.isClientSide) {
+            migrateLegacy(stack);
+        }
+    }
+
+    // ==================== 交互（§6）====================
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (!level.isClientSide) {
+            migrateLegacy(stack);           // §10：第一次交互时把旧存档改成新组件
+        }
+        FluidStack fluid = getFluid(stack);
 
-        // 已装药 → 注射（只对自己施加，注射后一律清空）
-        if (isCharged(stack)) {
+        // 有流体 → 注射（注射后一律清空）
+        if (!fluid.isEmpty()) {
             if (level.isClientSide) {
                 return InteractionResultHolder.success(stack);   // 客户端只负责动作，真正注射在服务端
             }
-            doInject(level, player, stack);
+            inject(level, player, stack, fluid);
             return InteractionResultHolder.success(stack);
         }
 
         // 空针 + 另一只手的药水瓶 → 抽药（药水瓶在主手的那条路径由 SyringeBottleFilling 抢先拦截）
-        InteractionHand otherHand = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-        ItemStack other = player.getItemInHand(otherHand);
-        if (SyringeBottleFilling.isPotionBottle(other)) {
-            PotionContents contents = other.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+        InteractionHand other = hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        ItemStack off = player.getItemInHand(other);
+        if (SyringeBottleFilling.isPotionBottle(off)) {
+            PotionContents contents = off.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
             if (contents.hasEffects()) {
                 if (!level.isClientSide) {
-                    setPotion(stack, contents, CAPACITY);           // 一瓶 = 250 mB = 满针
-                    SyringeBottleFilling.consumeBottle(player, other, otherHand);
+                    // 一瓶 = 250 mB = 满针；保留药水的组件补丁（颜色 / 效果都靠它）
+                    setFluid(stack, PotionFluid.of(CAPACITY, contents, PotionFluid.BottleType.REGULAR));
+                    SyringeBottleFilling.consumeBottle(player, off, other);
                     player.playSound(SoundEvents.BOTTLE_FILL, 0.8F, 1.2F);
                 }
                 return InteractionResultHolder.success(stack);
@@ -140,45 +220,93 @@ public class SyringeItem extends Item {
     }
 
     /**
-     * 服务端注射（§8.4）：逐条施加 {@code duration = max(1, ceil(d × 1.5))} / {@code amplifier = a + 1}，
-     * 随后清空药水回到空针，并给 20 tick 冷却。
+     * 服务端注射（§6.1 分派表 / §6.3）：
+     * <ul>
+     *   <li>{@code create:potion} → 逐条施加 {@code duration = max(1, ceil(d × 1.5))} / {@code amplifier = a + 1}；</li>
+     *   <li>牛奶（按注册表 id 判定）→ {@link LivingEntity#removeAllEffects()}；</li>
+     *   <li>其它任意流体 → 只消耗，不施加任何效果。</li>
+     * </ul>
+     * 注射后<b>一律</b>清空（创造模式也一样）并给 20 tick 冷却。
      */
-    private static void doInject(Level level, Player player, ItemStack syringe) {
-        PotionContents contents = getContents(syringe);
-        if (!contents.hasEffects()) {
-            clear(syringe);
-            return;
+    private static void inject(Level level, Player player, ItemStack syringe, FluidStack fluid) {
+        if (isPotionFluid(fluid)) {
+            PotionContents contents = fluid.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+            for (MobEffectInstance base : contents.getAllEffects()) {
+                int duration = Math.max(1, (int) Math.ceil(base.getDuration() * 1.5D));
+                int amplifier = base.getAmplifier() + 1;
+                player.addEffect(new MobEffectInstance(base.getEffect(), duration, amplifier,
+                        base.isAmbient(), base.isVisible(), base.showIcon()));
+            }
+            level.playSound(null, player.blockPosition(), SoundEvents.BOTTLE_EMPTY,
+                    SoundSource.PLAYERS, 0.7F, 1.3F);
+        } else if (isMilk(fluid)) {
+            player.removeAllEffects();      // 与原版牛奶桶一致
+            playFluidSound(level, player, fluid, 0.8F, 1.0F);
+        } else {
+            // 其它流体：只消耗，不施加效果
+            playFluidSound(level, player, fluid, 0.8F, 1.0F);
         }
 
-        for (MobEffectInstance base : contents.getAllEffects()) {
-            int duration = Math.max(1, (int) Math.ceil(base.getDuration() * 1.5D));
-            int amplifier = base.getAmplifier() + 1;
-            player.addEffect(new MobEffectInstance(base.getEffect(), duration, amplifier,
-                    base.isAmbient(), base.isVisible(), base.showIcon()));
-        }
-
-        clear(syringe);                        // 变回空针（§3.4），创造模式也一样清空
-        level.playSound(null, player.blockPosition(), SoundEvents.BOTTLE_EMPTY,
-                SoundSource.PLAYERS, 0.7F, 1.3F);
-        player.getCooldowns().addCooldown(syringe.getItem(), 20);
+        clear(syringe);                                  // 一律清空（创造模式同样）
+        player.getCooldowns().addCooldown(syringe.getItem(), 20);   // 1 秒冷却
     }
 
-    // ========== Tooltip（§8.5）==========
+    /** 玩该流体自己的 {@code BUCKET_EMPTY} 音效；流体没定义时退回原版 {@link SoundEvents#BUCKET_EMPTY}。 */
+    private static void playFluidSound(Level level, Player player, FluidStack fluid, float volume, float pitch) {
+        SoundEvent sound = fluid.getFluidType().getSound(fluid, SoundActions.BUCKET_EMPTY);   // 可能为 null
+        level.playSound(null, player.blockPosition(),
+                sound != null ? sound : SoundEvents.BUCKET_EMPTY,
+                SoundSource.PLAYERS, volume, pitch);
+    }
+
+    /**
+     * 是不是 Create 的药水流体：流体类型是 {@code PotionFluidType}（主判定），
+     * 或流体自带 {@link DataComponents#POTION_CONTENTS} 组件（退路，防 Create 改内部类后 {@code instanceof} 失效）。
+     */
+    private static boolean isPotionFluid(FluidStack fluid) {
+        return !fluid.isEmpty()
+                && (fluid.getFluid().getFluidType() instanceof PotionFluid.PotionFluidType
+                    || fluid.get(DataComponents.POTION_CONTENTS) != null);
+    }
+
+    /**
+     * 牛奶：<b>只能按注册表 id 判</b>（§6.2）。
+     * {@code NeoForgeMod.MILK} 只在别的 mod 调 {@code enableMilkFluid()} 时才注册，默认是 null，
+     * 直接引用会 NPE —— 所以这里查 {@link BuiltInRegistries#FLUID} 的 key。
+     */
+    private static boolean isMilk(FluidStack fluid) {
+        if (fluid.isEmpty()) {
+            return false;
+        }
+        ResourceLocation id = BuiltInRegistries.FLUID.getKey(fluid.getFluid());
+        return id != null
+                && id.getNamespace().equals("minecraft")
+                && (id.getPath().equals("milk") || id.getPath().equals("flowing_milk"));
+    }
+
+    // ==================== Tooltip（§7）====================
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        int amount = getAmount(stack);
-        PotionContents contents = getContents(stack);
-        if (amount <= 0 || !contents.hasEffects()) {
+        FluidStack fluid = getFluid(stack);
+
+        if (fluid.isEmpty()) {
             tooltip.add(Component.translatable("item.synthesis.syringe.empty", 0, CAPACITY)
                     .withStyle(ChatFormatting.GRAY));
-        } else {
-            tooltip.add(Component.translatable("item.synthesis.syringe.amount", amount, CAPACITY)
-                    .withStyle(ChatFormatting.GRAY));
-            contents.addPotionTooltip(tooltip::add, 1.0F, 20.0F);
+            return;
         }
-        // 固定提示行，永远显示在最后（§8.5 正文；文案在 lang 文件里，由资源节点补）
-        tooltip.add(Component.translatable("item.synthesis.syringe.boost")
-                .withStyle(ChatFormatting.DARK_PURPLE));
+
+        // 流体自己的显示名：FluidStack#getHoverName() → FluidType#getDescription(fluidStack)
+        // 药水流体由 Create 的 PotionFluidType#getDescriptionId(FluidStack) 返回具体药水名
+        tooltip.add(Component.translatable("item.synthesis.syringe.fluid",
+                        fluid.getHoverName(), fluid.getAmount(), CAPACITY)
+                .withStyle(ChatFormatting.GRAY));
+
+        if (isPotionFluid(fluid)) {
+            fluid.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY)
+                    .addPotionTooltip(tooltip::add, 1.0F, 20.0F);
+            tooltip.add(Component.translatable("item.synthesis.syringe.boost")
+                    .withStyle(ChatFormatting.DARK_PURPLE));
+        }
     }
 }

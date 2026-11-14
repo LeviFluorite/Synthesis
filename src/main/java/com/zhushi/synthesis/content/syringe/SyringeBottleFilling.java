@@ -1,5 +1,6 @@
 package com.zhushi.synthesis.content.syringe;
 
+import com.simibubi.create.content.fluids.potion.PotionFluid;
 import com.zhushi.synthesis.SynthesisMod;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
@@ -13,6 +14,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * 药水瓶 → 注射器：右键时把药水抽进另一只手的注射器（{@code docs/syringe.md} §7）。
@@ -55,8 +57,10 @@ public final class SyringeBottleFilling {
         if (current >= SyringeItem.CAPACITY) {
             return;                                     // 针已满：不拦，交给原版（喝掉）
         }
-        if (current > 0 && !SyringeItem.samePotion(SyringeItem.getContents(syringe), contents)) {
-            return;                                     // 针里是别的药水：不覆盖，交给原版
+        // 一瓶药水 = 250 mB 的 create:potion（带 POTION_CONTENTS 组件补丁，颜色/效果都靠它）
+        FluidStack incoming = PotionFluid.of(SyringeItem.CAPACITY, contents, PotionFluid.BottleType.REGULAR);
+        if (current > 0 && !FluidStack.isSameFluidSameComponents(SyringeItem.getFluid(syringe), incoming)) {
+            return;                                     // 针里是别的流体/别的药水：不覆盖，交给原版
         }
 
         // 双端取消：客户端不许先喝一口，服务端负责真正装填
@@ -66,7 +70,8 @@ public final class SyringeBottleFilling {
             return;
         }
 
-        SyringeItem.setPotion(syringe, contents, SyringeItem.CAPACITY);   // 一瓶 = 250 mB = 满针
+        SyringeItem.migrateLegacy(syringe);              // 旧存档先落盘成新组件（§10）
+        SyringeItem.setFluid(syringe, incoming);         // 一瓶 = 250 mB = 满针
         consumeBottle(player, used, event.getHand());
         player.playSound(SoundEvents.BOTTLE_FILL, 0.8F, 1.2F);
     }

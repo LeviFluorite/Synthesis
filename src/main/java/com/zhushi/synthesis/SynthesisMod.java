@@ -8,6 +8,7 @@ import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlockEntity;
 import com.zhushi.synthesis.content.liquefier.LiquefierTankBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorTankBlockEntity;
+import com.zhushi.synthesis.content.syringe.SyringeFluidComponents;
 import com.zhushi.synthesis.content.syringe.SyringeFluidHandler;
 import com.zhushi.synthesis.recipe.SynthesisRecipes;
 import com.zhushi.synthesis.worldgen.SynthesisWorldGen;
@@ -33,6 +34,8 @@ public class SynthesisMod {
         SynthesisFluids.FLUID_TYPES.register(modEventBus);
         SynthesisFluids.FLUIDS.register(modEventBus);
         SynthesisBlocks.BLOCKS.register(modEventBus);
+        // 数据组件（注射器的 synthesis:syringe_fluid）必须和物品同阶段注册，物品属性/读写才拿得到
+        SyringeFluidComponents.DATA_COMPONENTS.register(modEventBus);
         SynthesisItems.ITEMS.register(modEventBus);
         SynthesisBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         SynthesisCreativeTab.CREATIVE_MODE_TABS.register(modEventBus);
