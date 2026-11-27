@@ -34,8 +34,11 @@ public class SynthesisConfig {
         BUILDER.push("electrolysis");
 
         ELECTROLYSIS_TANK_CAPACITY = BUILDER
-                .comment("电解槽每个储罐的容量（mB）")
-                .defineInRange("electrolysisTankCapacity", 16000, 100, 64000);
+                .comment("电解槽每个储罐的容量（mB）",
+                        "必须 >= 单批最大产物量：当前最大配方（水电解）产出氢 9,956 mB / 氧 4,978 mB。",
+                        "0.82 旧配置文件里的 2,000 小于单批产物量，会把产物截断到 2,000（JEI 与实际不符）；",
+                        "因此下限抬到 16,000 —— 旧配置的 2,000 会因越界被自动修正为默认值 16,000。")
+                .defineInRange("electrolysisTankCapacity", 16000, 16000, 64000);
 
         ELECTROLYSIS_STRESS = BUILDER
                 .comment("电解器占用的应力影响值")

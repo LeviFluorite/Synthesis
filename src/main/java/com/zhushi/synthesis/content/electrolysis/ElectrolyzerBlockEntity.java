@@ -194,7 +194,15 @@ public class ElectrolyzerBlockEntity extends KineticBlockEntity {
         return hasOutputSpace(cell, recipe);
     }
 
-    /** 产物槽必须为空或是同种流体且有足够空间（否则填不进去，输入被白白消耗） */
+    /**
+     * 产物槽必须为空或是同种流体，且<b>剩余空间能完整放下这一批产物</b>
+     * （否则 {@code fill} 会被储罐容量截断：产物凭空消失，之后罐子满了还会永久卡在 100%，
+     *  表现为「JEI 说产出 9956 mB，实际只出现罐子容量那么多」）。
+     *
+     * <p>★ 1.0.86 修：旧实现里空罐直接 {@code continue} 跳过容量检查，等于默认「空罐空间无限」。
+     * 一旦储罐容量小于单批产物量（0.82 的 36 mB 水 → 44800/22400 mB，而槽容量只有 2000），
+     * 第一批产物被截断、第二批开始判定无空间 → 机器卡死在 100%，与 JEI 显示彻底对不上。</p>
+     */
     private boolean hasOutputSpace(ElectrolysisCellBlockEntity cell, ElectrolysisRecipe recipe) {
         List<FluidStack> outputs = recipe.outputFluids();
         for (int i = 0; i < outputs.size(); i++) {
@@ -202,8 +210,8 @@ public class ElectrolyzerBlockEntity extends KineticBlockEntity {
             if (tank == null) return false;
             FluidStack output = outputs.get(i);
             FluidStack existing = tank.getFluid();
-            if (existing.isEmpty()) continue;
-            if (!FluidStack.isSameFluid(existing, output)) return false;
+            // 空罐也要检查容量：不能"假装放得下"（见方法注释）
+            if (!existing.isEmpty() && !FluidStack.isSameFluid(existing, output)) return false;
             if (tank.getSpace() < output.getAmount()) return false;
         }
         return true;
