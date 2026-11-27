@@ -2,7 +2,9 @@ package com.zhushi.synthesis;
 
 import com.zhushi.synthesis.client.SyringeItemExtensions;
 import com.zhushi.synthesis.client.SyringeItemModel;
+import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
+import com.zhushi.synthesis.content.reactor.PressureValveRenderer;
 import com.zhushi.synthesis.content.reactor.ReactorRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
@@ -29,8 +31,17 @@ public class SynthesisClientEvents {
                 SynthesisBlockEntities.LIQUEFIER_TANK.get(), SynthesisTankRenderer::new);
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.REACTOR_TANK.get(), SynthesisTankRenderer::new);
-        // 反应器本体改用储罐式模型/方块状态（v3.1），不再需要画静态传动杆的 BlockEntityRenderer
-        // 电解器的传动杆已在模型内部（内嵌短轴），不再额外渲染方块下方的外部轴
+        // 实验室反应釜：顶部凹槽里的传动杆（Create shaft 模型，随加压阀上报的结构速度旋转）
+        event.registerBlockEntityRenderer(
+                SynthesisBlockEntities.REACTOR.get(), ReactorRenderer::new);
+        // 加压阀：机壳/法兰在模型里，轴由渲染器按 FACING 动态绘制并随自身网络转速旋转
+        event.registerBlockEntityRenderer(
+                SynthesisBlockEntities.PRESSURE_VALVE.get(), PressureValveRenderer::new);
+        // 电解槽：顶面传动杆，随正上方电解器的转速旋转（电解槽自身不是动能方块）
+        event.registerBlockEntityRenderer(
+                SynthesisBlockEntities.ELECTROLYSIS_CELL.get(), ElectrolysisCellRenderer::new);
+        // 电解器：传动杆是模型内嵌短轴（electrolyzer.json 底部 6,0,6→10,5,10），
+        // 不再额外渲染方块下方一格的外部轴（ElectrolyzerRenderer 保留但未注册）
     }
 
     /** 实体渲染器：投掷物用原版抛射物渲染器（按实体携带物品渲染） */

@@ -1,0 +1,34 @@
+{
+  "type": "create:mechanical_crafting",
+  "category": "misc",
+  "pattern": [
+    "IIIIIIIII",
+    "IAGGGGGAI",
+    "IAGGGGGAI",
+    "IPPPPPPPI",
+    "IAGGGGGAI",
+    "IAGGGGGAI",
+    "IPPPPPPPI",
+    "IAGGGGGAI",
+    "IIIIIIIII"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:copper_ingot"
+    },
+    "A": {
+      "item": "create:andesite_casing"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "P": {
+      "item": "create:copper_sheet"
+    }
+  },
+  "result": {
+    "id": "synthesis:reactor",
+    "count": 1
+  },
+  "accept_mirrored": true
+}

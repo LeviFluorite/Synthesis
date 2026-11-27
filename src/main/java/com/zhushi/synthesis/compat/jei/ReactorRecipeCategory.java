@@ -70,19 +70,20 @@ public class ReactorRecipeCategory extends SynthesisRecipeCategory<ReactorRecipe
         }
 
         // 流体输入（内部储罐按种类自动分罐，最多 2 种）
+        // 槽位悬浮提示带「X mB ≈ Y mol」（docs/流体摩尔表.md → ChemUnits）
         List<FluidStack> inputs = recipe.inputFluids();
         if (!inputs.isEmpty()) {
-            addFluidSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, FLUID_IN_Y, inputs.get(0));
+            addFluidSlotWithMol(builder, RecipeIngredientRole.INPUT, INPUT_X, FLUID_IN_Y, inputs.get(0));
         }
         if (inputs.size() > 1) {
-            addFluidSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, FLUID_IN2_Y, inputs.get(1));
+            addFluidSlotWithMol(builder, RecipeIngredientRole.INPUT, INPUT_X, FLUID_IN2_Y, inputs.get(1));
         }
 
         // 产物：流体按序占行，物品产物接在最后一个流体之后
         List<FluidStack> outputs = recipe.outputFluids();
         int row = 0;
         for (int i = 0; i < outputs.size() && row < OUT_Y.length; i++, row++) {
-            addFluidSlot(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUT_Y[row], outputs.get(i));
+            addFluidSlotWithMol(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUT_Y[row], outputs.get(i));
         }
         if (!recipe.outputItem().isEmpty() && row < OUT_Y.length) {
             addItemSlot(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUT_Y[row], recipe.outputItem());

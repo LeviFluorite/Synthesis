@@ -1,6 +1,7 @@
 package com.zhushi.synthesis.compat.jei;
 
 import com.simibubi.create.foundation.gui.AllGuiTextures;
+import com.zhushi.synthesis.util.ChemUnits;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -137,6 +138,21 @@ public abstract class SynthesisRecipeCategory<T> implements IRecipeCategory<T> {
         return addSlot(builder, role, x, y)
                 .addFluidStack(fluid, amount)
                 .setFluidRenderer(1000, false, 16, 16);
+    }
+
+    /**
+     * 流体槽 + 悬浮提示「X mB ≈ Y mol」（基准 B：1 mB = 1 mL）。
+     *
+     * <p>换算走 {@link ChemUnits}（docs/流体摩尔表.md 的每桶 mol 常量表 ÷1000），
+     * 只给槽位挂 tooltip 回调，<b>不改变槽位坐标与排版</b>。</p>
+     */
+    protected static IRecipeSlotBuilder addFluidSlotWithMol(IRecipeLayoutBuilder builder, RecipeIngredientRole role, int x, int y,
+                                                            FluidStack fluid) {
+        int amount = fluid.getAmount();
+        Component molLine = Component.translatable("jei.synthesis.fluid_mol",
+                ChemUnits.formatMb(amount), ChemUnits.formatMol(ChemUnits.molOf(fluid)));
+        return addFluidSlot(builder, role, x, y, fluid)
+                .addRichTooltipCallback((slotView, tooltip) -> tooltip.add(molLine));
     }
 
     // ================= 装饰工具 =================

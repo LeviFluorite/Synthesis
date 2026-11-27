@@ -1,0 +1,31 @@
+{
+  "type": "create:mechanical_crafting",
+  "category": "misc",
+  "pattern": [
+    "IIIIIIIII",
+    "IAAAAAAAI",
+    "IAAAAAAAI",
+    "IAASSSAAI",
+    "IAASSSAAI",
+    "IAASSSAAI",
+    "IAAAAAAAI",
+    "IAAAAAAAI",
+    "IIIIIIIII"
+  ],
+  "key": {
+    "I": {
+      "item": "create:brass_sheet"
+    },
+    "A": {
+      "item": "create:brass_ingot"
+    },
+    "S": {
+      "item": "create:shaft"
+    }
+  },
+  "result": {
+    "id": "synthesis:pressure_valve",
+    "count": 1
+  },
+  "accept_mirrored": true
+}

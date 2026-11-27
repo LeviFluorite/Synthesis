@@ -1,11 +1,24 @@
 {
   "type": "synthesis:reactor",
   "input_fluids": [
-    { "fluid": "synthesis:chlorine", "amount": 250 },
-    { "fluid": "minecraft:water", "amount": 750 }
+    {
+      "fluid": "synthesis:chlorine",
+      "amount": 22400
+    },
+    {
+      "fluid": "synthesis:naoh_solution",
+      "amount": 222
+    }
   ],
   "output_fluids": [
-    { "fluid": "synthesis:bleach", "amount": 1000 }
+    {
+      "fluid": "synthesis:bleach",
+      "amount": 68
+    },
+    {
+      "fluid": "minecraft:water",
+      "amount": 18
+    }
   ],
   "processing_time": 100
 }

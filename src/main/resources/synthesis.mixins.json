@@ -6,7 +6,8 @@
   "mixins": [
     "MechanicalMixerMixin",
     "FanProcessingTypeRegistryAccessor",
-    "FluidTankBlockEntityMixin"
+    "FluidTankBlockEntityMixin",
+    "BasinBlockEntityMixin"
   ],
   "client": [],
   "injectors": {

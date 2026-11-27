@@ -1,11 +1,26 @@
 {
   "type": "synthesis:reactor",
   "input_fluids": [
-    { "fluid": "synthesis:ammonia", "amount": 500 },
-    { "fluid": "synthesis:carbon_dioxide", "amount": 500 }
+    {
+      "fluid": "synthesis:ammonia",
+      "amount": 44800
+    },
+    {
+      "fluid": "synthesis:carbon_dioxide",
+      "amount": 22400
+    }
   ],
   "min_heat": "kindled",
   "min_pressure": "pressurized",
-  "output_item": { "item": "synthesis:urea", "count": 1 },
+  "output_item": {
+    "item": "synthesis:urea",
+    "count": 1
+  },
+  "output_fluids": [
+    {
+      "fluid": "minecraft:water",
+      "amount": 18
+    }
+  ],
   "processing_time": 150
 }
