@@ -1,10 +1,11 @@
 {
-  "credit": "synthesis pressure valve — placeholder (brass casing + shaft port on the outward face)",
+  "credit": "synthesis pressure valve — brass casing + protruding shaft on the outward face",
   "textures": {
     "particle": "create:block/brass_casing",
     "casing": "create:block/brass_casing",
-    "port": "create:block/axis_top",
-    "rim": "create:block/brass_block"
+    "flange": "create:block/brass_block",
+    "shaft": "create:block/axis",
+    "shaft_top": "create:block/axis_top"
   },
   "elements": [
     {
@@ -20,14 +21,25 @@
       }
     },
     {
-      "from": [2, 2, -1],
-      "to": [14, 14, 0],
+      "from": [3, 3, -1],
+      "to": [13, 13, 0],
       "faces": {
-        "north": { "texture": "#port" },
-        "east": { "texture": "#rim" },
-        "west": { "texture": "#rim" },
-        "up": { "texture": "#rim" },
-        "down": { "texture": "#rim" }
+        "north": { "texture": "#flange" },
+        "east": { "texture": "#flange" },
+        "west": { "texture": "#flange" },
+        "up": { "texture": "#flange" },
+        "down": { "texture": "#flange" }
+      }
+    },
+    {
+      "from": [6, 6, -5],
+      "to": [10, 10, 0],
+      "faces": {
+        "north": { "uv": [0, 0, 4, 4], "texture": "#shaft_top" },
+        "east": { "uv": [0, 4, 5, 8], "texture": "#shaft" },
+        "west": { "uv": [0, 4, 5, 8], "texture": "#shaft" },
+        "up": { "uv": [0, 4, 5, 8], "texture": "#shaft" },
+        "down": { "uv": [0, 4, 5, 8], "texture": "#shaft" }
       }
     }
   ]
