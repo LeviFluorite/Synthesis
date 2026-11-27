@@ -1,5 +1,5 @@
 {
-  "parent": "synthesis:block/distillation_tank",
+  "parent": "synthesis:block/reactor",
   "display": {
     "thirdperson_righthand": {
       "rotation": [75, 45, 0],

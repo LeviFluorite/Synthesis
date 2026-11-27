@@ -438,7 +438,6 @@ public class ReactorBlockEntity extends KineticBlockEntity
         structureSpeedDirty = true;
         refreshCapability();
         if (level.isClientSide) return;
-        updateTankState();
         setChanged();
         sendData();
     }
@@ -446,45 +445,9 @@ public class ReactorBlockEntity extends KineticBlockEntity
     /** 成形 / 拆分后由 ConnectivityHandler 回调：刷新结构状态并向客户端同步。 */
     @Override
     public void notifyMultiUpdated() {
-        // 结构变化要同步刷新每一格的 TOP/BOTTOM（连续储罐纹理分层），由 updateMultiState 内的
-        // updateTankState() 完成；这里的注释旧版说「没有随结构变化的属性」，现已不成立。
+        // 反应器没有储罐的 TOP / BOTTOM / 窗户这类随结构变化的 blockstate 属性，
+        // 因此这里不需要像储罐那样重写方块状态，只做数据/能力缓存刷新与同步。
         updateMultiState();
-    }
-
-    /**
-     * 结构变化后刷新每一格的 {@code TOP}/{@code BOTTOM}，让方块状态与「连续储罐纹理」一致：
-     * 最底层 {@code BOTTOM=true}、最顶层 {@code TOP=true}（单格时两者都为 true，与 Create 储罐一致）。
-     * {@code SHAPE}（PLAIN/WINDOW）由玩家扳手切换，这里不动。
-     */
-    public void updateTankState() {
-        if (level == null || level.isClientSide) return;
-        List<ReactorBlockEntity> parts = collectStructureParts();
-        if (parts == null || parts.isEmpty()) {
-            parts = List.of(this);
-        }
-        int baseY = Integer.MAX_VALUE;
-        int topY = Integer.MIN_VALUE;
-        for (ReactorBlockEntity part : parts) {
-            baseY = Math.min(baseY, part.getBlockPos().getY());
-            topY = Math.max(topY, part.getBlockPos().getY());
-        }
-        for (ReactorBlockEntity part : parts) {
-            BlockPos p = part.getBlockPos();
-            BlockState state = level.getBlockState(p);
-            if (!(state.getBlock() instanceof ReactorBlock)) continue;
-            boolean bottom = p.getY() == baseY;
-            boolean top = p.getY() == topY;
-            BlockState updated = state;
-            if (updated.getValue(ReactorBlock.BOTTOM) != bottom) {
-                updated = updated.setValue(ReactorBlock.BOTTOM, bottom);
-            }
-            if (updated.getValue(ReactorBlock.TOP) != top) {
-                updated = updated.setValue(ReactorBlock.TOP, top);
-            }
-            if (updated != state) {
-                level.setBlock(p, updated, 3);
-            }
-        }
     }
 
     @Override
@@ -1079,6 +1042,8 @@ public class ReactorBlockEntity extends KineticBlockEntity
             if (level.getGameTime() % CONTROLLER_REBIND_INTERVAL == 0) rebindControllerIfNeeded();
             return;
         }
+
+        updateRunningState();
         if (level.isClientSide) return;
 
         if (syncCooldown > 0) syncCooldown--;
@@ -1159,6 +1124,16 @@ public class ReactorBlockEntity extends KineticBlockEntity
         progress = 0f;
         currentRecipe = null;
         setChanged();
+    }
+
+    private void updateRunningState() {
+        // RUNNING 是外观属性（blockstate 里 running=true/false 目前用同一个模型），
+        // m3 起只由 controller 按「结构速度」更新自己的状态；部件不跑 tick 逻辑。
+        boolean shouldRun = getStructureSpeed() != 0f;
+        BlockState state = getBlockState();
+        if (state.hasProperty(ReactorBlock.RUNNING) && state.getValue(ReactorBlock.RUNNING) != shouldRun) {
+            level.setBlock(worldPosition, state.setValue(ReactorBlock.RUNNING, shouldRun), 3);
+        }
     }
 
     /**
@@ -1428,8 +1403,7 @@ public class ReactorBlockEntity extends KineticBlockEntity
         if (controller != null && controller != this && controller.isController()) {
             return controller.addToGoggleTooltip(tooltip, isPlayerSneaking);
         }
-        // 不再调用 super.addToGoggleTooltip：那会输出「动力学状态 / 应力影响 8su / 当前速度应力值」
-        // 这几行动能方块信息。反应器的转速已由外部加压阀提供、应力由阀承担，玩家不需要看这些。
+        super.addToGoggleTooltip(tooltip, isPlayerSneaking);
 
         PressureLevel pressure = getPressureLevel();
         tooltip.add(Component.literal(SPACING)

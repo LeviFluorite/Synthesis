@@ -1,6 +1,7 @@
 package com.zhushi.synthesis;
 
 import com.mojang.logging.LogUtils;
+import com.simibubi.create.AllBlockEntityTypes;
 import com.zhushi.synthesis.content.bleaching.BleachingFanType;
 import com.zhushi.synthesis.content.distillation.DistillationTankBlockEntity;
 import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlockEntity;
@@ -8,6 +9,8 @@ import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlockEntity;
 import com.zhushi.synthesis.content.liquefier.LiquefierTankBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorTankBlockEntity;
+import com.zhushi.synthesis.content.reactor.industrial.ReactorData;
+import com.zhushi.synthesis.content.reactor.industrial.ReactorDataHolder;
 import com.zhushi.synthesis.content.syringe.SyringeFluidComponents;
 import com.zhushi.synthesis.content.syringe.SyringeFluidHandler;
 import com.zhushi.synthesis.recipe.SynthesisRecipes;
@@ -66,6 +69,22 @@ public class SynthesisMod {
         ReactorBlockEntity.registerCapabilities(event);
         ReactorTankBlockEntity.registerCapabilities(event);
         ElectrolysisCellBlockEntity.registerCapabilities(event);
+
+        // 工业反应釜：把「3 槽物品能力」注册到 Create 流体储罐的 BE 类型上（**不重复注册流体能力**，
+        // 流体走 mixin 包装的 handlerForCapability）。未激活的储罐返回 null（= 没有该能力），
+        // 行为与普通储罐完全一致；激活后结构和任意一格都能用漏斗 / 溜槽 / 机械臂进出。
+        event.registerBlockEntity(
+                Capabilities.ItemHandler.BLOCK,
+                AllBlockEntityTypes.FLUID_TANK.get(),
+                (tank, side) -> {
+                    // 部件没有自己的 ReactorData：路由到 controller（结构任意一格都能进出）
+                    var controller = tank.getControllerBE();
+                    if (controller == null) return null;
+                    if (!(controller instanceof ReactorDataHolder holder)) return null;
+                    ReactorData data = holder.synthesis$getReactorData();
+                    return data != null && data.isActive() ? data.getItemHandler() : null;
+                }
+        );
 
         // 我们的桶继承原版 BucketItem，但流体能力按物品粒度注册 —— 原版默认只覆盖原版桶。
         // 挂上 FluidBucketWrapper 后：

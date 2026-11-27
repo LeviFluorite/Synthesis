@@ -3,6 +3,7 @@ package com.zhushi.synthesis;
 import com.zhushi.synthesis.client.SyringeItemExtensions;
 import com.zhushi.synthesis.client.SyringeItemModel;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
+import com.zhushi.synthesis.content.reactor.ReactorRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
