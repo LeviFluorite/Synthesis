@@ -28,5 +28,6 @@
   "result": {
     "id": "synthesis:distillation_controller",
     "count": 1
-  }
+  },
+  "accept_mirrored": false
 }

@@ -86,10 +86,20 @@ public class DistillationRecipe implements Recipe<SingleRecipeInput> {
 
     /** 物品输入：{"item": "minecraft:coal", "count": 1}（count 可省） */
     public record ItemInput(Ingredient ingredient, int count) implements Input {
+        /**
+         * 注意：这里不能直接用 {@code Ingredient.CODEC.fieldOf("item")}。
+         * 1.21.1 的 {@code Ingredient.CODEC} 会把字段值当成「配料对象/数组」解析，
+         * 而我们的 JSON 写的是 {@code "item": "minecraft:coal"}（字符串 id），
+         * 于是报 {@code Not a JSON array / Not a JSON object} 导致整条配方解析失败
+         * （焦炭/粗煤气那条分馏链曾因此从 JEI 消失）。
+         * 改为按注册名取 {@link net.minecraft.core.Holder<Item>}，再包成单物品 Ingredient。
+         */
         public static final MapCodec<ItemInput> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-                Ingredient.CODEC.fieldOf("item").forGetter(ItemInput::ingredient),
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.holderByNameCodec()
+                        .fieldOf("item")
+                        .forGetter(ii -> ii.ingredient().getItems()[0].getItemHolder()),
                 Codec.INT.optionalFieldOf("count", 1).forGetter(ItemInput::count)
-        ).apply(inst, ItemInput::new));
+        ).apply(inst, (holder, count) -> new ItemInput(Ingredient.of(holder.value()), count)));
 
         public boolean test(ItemStack stack) {
             return !stack.isEmpty() && ingredient.test(stack) && stack.getCount() >= count;

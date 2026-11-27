@@ -1,10 +1,13 @@
 {
   "type": "create:pressing",
   "ingredients": [
-    { "item": "synthesis:coated_polyethylene_sheet" }
+    {
+      "item": "synthesis:coated_polyethylene_sheet"
+    }
   ],
   "results": [
-    { "id": "synthesis:coated_polyethylene_sheet" }
-  ],
-  "processing_time": 100
+    {
+      "id": "synthesis:coated_polyethylene_sheet"
+    }
+  ]
 }

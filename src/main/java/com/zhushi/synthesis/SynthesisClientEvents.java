@@ -4,7 +4,6 @@ import com.zhushi.synthesis.client.SyringeItemExtensions;
 import com.zhushi.synthesis.client.SyringeItemModel;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
-import com.zhushi.synthesis.content.reactor.ReactorRenderer;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
@@ -30,8 +29,7 @@ public class SynthesisClientEvents {
                 SynthesisBlockEntities.LIQUEFIER_TANK.get(), SynthesisTankRenderer::new);
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.REACTOR_TANK.get(), SynthesisTankRenderer::new);
-        event.registerBlockEntityRenderer(
-                SynthesisBlockEntities.REACTOR.get(), ReactorRenderer::new);
+        // 反应器本体改用储罐式模型/方块状态（v3.1），不再需要画静态传动杆的 BlockEntityRenderer
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.ELECTROLYZER.get(), ElectrolyzerRenderer::new);
     }
