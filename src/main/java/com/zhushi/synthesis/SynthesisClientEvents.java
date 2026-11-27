@@ -2,7 +2,6 @@ package com.zhushi.synthesis;
 
 import com.zhushi.synthesis.client.SyringeItemExtensions;
 import com.zhushi.synthesis.client.SyringeItemModel;
-import com.zhushi.synthesis.content.electrolysis.ElectrolyzerRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
@@ -30,8 +29,7 @@ public class SynthesisClientEvents {
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.REACTOR_TANK.get(), SynthesisTankRenderer::new);
         // 反应器本体改用储罐式模型/方块状态（v3.1），不再需要画静态传动杆的 BlockEntityRenderer
-        event.registerBlockEntityRenderer(
-                SynthesisBlockEntities.ELECTROLYZER.get(), ElectrolyzerRenderer::new);
+        // 电解器的传动杆已在模型内部（内嵌短轴），不再额外渲染方块下方的外部轴
     }
 
     /** 实体渲染器：投掷物用原版抛射物渲染器（按实体携带物品渲染） */

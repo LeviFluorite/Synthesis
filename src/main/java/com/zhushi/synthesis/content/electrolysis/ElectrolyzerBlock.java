@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
@@ -57,6 +58,20 @@ public class ElectrolyzerBlock extends DirectionalKineticBlock implements IBE<El
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(FACING, Direction.UP);
+    }
+
+    /**
+     * 凹面（底部开口）必须始终朝下，与玩家点击哪一面无关。
+     * <p>{@link #getStateForPlacement} 已经保证新放置恒为 {@code FACING=UP}，
+     * 但旧存档、结构方块/蓝图粘贴、setBlock 生成等路径可能带进来别的朝向；
+     * 这里在放置时再强制纠正一次，保证任何来源放下的电解器都是凹面朝下。</p>
+     */
+    @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
+        super.onPlace(state, level, pos, oldState, isMoving);
+        if (state.getValue(FACING) != Direction.UP) {
+            level.setBlock(pos, state.setValue(FACING, Direction.UP), 3);
+        }
     }
 
     // ========== 传动杆接口 ==========
