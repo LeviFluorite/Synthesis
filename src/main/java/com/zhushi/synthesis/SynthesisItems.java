@@ -4,6 +4,7 @@ import com.zhushi.synthesis.content.distillation.DistillationControllerItem;
 import com.zhushi.synthesis.content.gas_collector.GasCollectorItem;
 import com.zhushi.synthesis.content.kerosene_lamp.KeroseneBucketItem;
 import com.zhushi.synthesis.content.liquefier.LiquefierControllerItem;
+import com.zhushi.synthesis.content.reactor.ReactorControllerItem;
 import com.zhushi.synthesis.content.syringe.SyringeItem;
 import com.zhushi.synthesis.content.viscose.ArtificialSlimeBallItem;
 import net.minecraft.world.food.FoodProperties;
@@ -32,6 +33,10 @@ public class SynthesisItems {
     public static final DeferredItem<LiquefierControllerItem> LIQUEFIER_CONTROLLER =
             ITEMS.register("liquefier_controller",
                     () -> new LiquefierControllerItem(new Item.Properties().stacksTo(64)));
+    /** 反应器控制器 — 右键普通 Create 流体储罐，整座转换为反应器多方块（每格消耗 1 个） */
+    public static final DeferredItem<ReactorControllerItem> REACTOR_CONTROLLER =
+            ITEMS.register("reactor_controller",
+                    () -> new ReactorControllerItem(new Item.Properties().stacksTo(64)));
 
     // ========== 集气瓶（手持气体储罐，容量 100mB）==========
     public static final DeferredItem<GasCollectorItem> GAS_COLLECTOR =

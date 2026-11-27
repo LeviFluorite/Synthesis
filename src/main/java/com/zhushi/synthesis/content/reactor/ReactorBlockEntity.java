@@ -39,8 +39,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * 反应器方块实体 — Create 动能方块，同时是 <b>Create 式同质多方块容器</b>。
@@ -62,15 +65,18 @@ import java.util.Locale;
  *
  * <p>条件：底面（width×width）下方一层用 {@link BoilerHeater#findHeat} 逐列求和
  * （&gt;0 主动热累加、==0 被动热、&lt;0 忽略）→ 映射到 {@link BlazeBurnerBlock.HeatLevel}；
- * 结构速度（各部件的 {@link #getSpeed()} 取绝对值最大者）决定压力等级与处理时长。
+ * 结构速度（<b>v3：外挂加压阀上报的转速取绝对值最大者</b>，没有阀 = 0）决定压力等级与处理时长。
+ * 反应器自身不再是动能输入端（{@link ReactorBlock#hasShaftTowards} 恒 false），
+ * 部件的 {@link #getSpeed()} <b>不再参与</b>结构速度计算。
  *
  * <p>注意（m3 节点范围）：<b>逻辑已全部迁到 controller</b>——
  * {@link #tick()} 里非 controller 直接提前返回（只保留每 {@value #CONTROLLER_REBIND_INTERVAL} tick
  * 一次的控制器失效重绑），热源检测 / 配方推进 / 同步 / 外观都只由 controller 执行；
- * 4 个共享罐的容量随结构尺寸缩放，结构速度按部件最大值缓存，热源改走 Create 公开的
+ * 4 个共享罐的容量随结构尺寸缩放，结构速度按「加压阀上报表」缓存（v3），热源改走 Create 公开的
  * {@link BoilerHeater} 注册表（第三方热源自动兼容）。配方 JSON / 判定语义（heat_requirement 的
  * none / heated(superheated) 两级、catalyst、processing_time）完全不变。
  * m4 起护目镜显示结构尺寸 / 每罐容量 / 热明细（被动/主动）/ 结构速度，部件委托 controller 显示。
+ * v3 起护目镜在「结构速度」行下方额外提示「缺少加压阀」（见 {@link #hasValve}）。
  */
 public class ReactorBlockEntity extends KineticBlockEntity
         implements IHaveGoggleInformation, IMultiBlockEntityContainer.Fluid, IMultiBlockEntityContainer.Inventory {
@@ -152,11 +158,30 @@ public class ReactorBlockEntity extends KineticBlockEntity
     private ReactorRecipe currentRecipe = null;
     private int syncCooldown = 0;
 
-    // ========== 结构速度（m3：结构内各部件 getSpeed() 取绝对值最大者，带缓存） ==========
-    /** 结构速度：结构内所有部件 {@link #getSpeed()} 中绝对值最大的那个（保留符号） */
+    // ========== 结构速度（v3：外挂加压阀上报，取绝对值最大者；带缓存） ==========
+    /**
+     * 加压阀转速表：<b>key = 阀的方块坐标，value = 该阀所在动能网络的转速</b>（保留符号）。
+     *
+     * <p>只由 {@link PressureValveBlockEntity#reportSpeed} → {@link #reportValveSpeed} 写入：
+     * <b>0 也照常入库</b>（表示「阀还贴着结构、只是当前没转」），阀被拆走时由
+     * {@link #removeValveSpeed} 删除记录。结构速度 = 本表里绝对值最大的转速，
+     * 表为空（没有阀）时结构速度恒为 0 —— 反应器 v3 唯一的转速来源。
+     *
+     * <p>表只在 controller 上维护（部件上的表不会被读）。
+     */
+    private final Map<BlockPos, Float> valveSpeeds = new HashMap<>();
+    /** 结构速度缓存：{@link #valveSpeeds} 中绝对值最大的转速（保留符号） */
     private float structureSpeed = 0f;
-    /** 结构速度缓存是否失效：结构变化 / 任一部件速度变化（onSpeedChanged）时置位 */
+    /** 结构速度缓存是否失效：{@link #reportValveSpeed} 改表 / 结构变化时置位 */
     private boolean structureSpeedDirty = true;
+    /**
+     * 结构是否挂有至少一个加压阀 —— <b>会随同步包下发</b>。
+     *
+     * <p>护目镜 tooltip 在客户端构建，而 {@link #valveSpeeds}（服务端数据）不会同步，
+     * 所以客户端只能靠这个布尔量判断是否显示「缺少加压阀」。服务端在表空/非空切换时置位并
+     * {@code sendData()}。
+     */
+    public boolean hasValve = false;
 
     // ========== 储罐与物品 ==========
     private final SmartFluidTank[] inputTanks = new SmartFluidTank[INPUT_TANKS];
@@ -802,36 +827,125 @@ public class ReactorBlockEntity extends KineticBlockEntity
     // ========== 压力、结构速度与应力 ==========
 
     /**
-     * 结构速度（企划 v2 §4.1）：结构内所有部件 {@link #getSpeed()} 中<b>绝对值最大</b>的那个
-     * （保留符号）。取绝对值是为了与压力等级 / 处理时长现有的 {@code Math.abs(getSpeed())}
-     * 语义一致：同一结构里若接了反向转速的部件，以「转得最快的那一格」为准。
+     * 结构速度（企划 v3 §4.1）：<b>所有加压阀上报的转速中绝对值最大者</b>（保留符号）。
      *
-     * <p>缓存放在 controller 上：结构变化（setWidth / setHeight / updateMultiState /
-     * removeController / setController）或任一部件转速变化（{@link #onSpeedChanged(float)}）
-     * 时置脏，下一次读取重算；另在 tick 里每 {@value #STRUCTURE_SCAN_INTERVAL} tick 强制
-     * 重算一次兜底。在部件上调用会委托给 controller，所以结构任意一格读到的都是同一份值。
+     * <p>反应器自身去轴，不再从部件的 {@link #getSpeed()} 取速度 —— v3 唯一的速度来源是外挂
+     * 加压阀（{@link PressureValveBlockEntity}）写入的 {@link #valveSpeeds}。取绝对值最大是为了
+     * 与压力等级 / 处理时长的 {@code Math.abs(...)} 语义一致：多个阀里以「转得最快的那一个」为准。
+     * 没有阀（表为空）= 0，反应器不处理配方。
+     *
+     * <p>缓存放在 controller 上：{@link #reportValveSpeed} 改表 / 结构变化时置脏，下一次读取重算；
+     * 在部件上调用会委托给 controller，所以结构任意一格读到的都是同一份值。
      */
     public float getStructureSpeed() {
         ReactorBlockEntity controller = getControllerBE();
-        if (controller == null) return getSpeed();          // 控制器缺失：退回本格转速
+        if (controller == null) return 0f;   // 控制器缺失：没有阀数据可读 → 0（不再退回本格转速）
         if (controller != this) return controller.getStructureSpeed();
         if (structureSpeedDirty) recalcStructureSpeed();
         return structureSpeed;
     }
 
-    /** 重算并缓存结构速度（只在控制器上跑）。 */
+    /**
+     * 加压阀上报转速（企划 v3 §4.1）。
+     *
+     * <p>由 {@link PressureValveBlockEntity#reportSpeed} 每 10 tick / 转速变化时调用。
+     * <b>0 也照常入库</b>：表里存着一条 0 表示「这个阀还在外壁上、只是当前没转」——
+     * 护目镜据此区分「缺少加压阀」（表空）和「阀没接动力」（表非空但最大值为 0）。
+     * 阀被拆走时才删除记录，见 {@link #removeValveSpeed(BlockPos)}。
+     * 在部件上被调用时委托给 controller。
+     *
+     * @param valvePos 阀自身的方块坐标（表 key）
+     * @param speed    阀所在动能网络的转速（RPM，保留符号）；0 = 停转
+     */
+    public void reportValveSpeed(BlockPos valvePos, float speed) {
+        if (!isController()) {
+            ReactorBlockEntity controller = getControllerBE();
+            if (controller != null && controller != this) {
+                controller.reportValveSpeed(valvePos, speed);
+            }
+            return;
+        }
+        Float previous = valveSpeeds.put(valvePos.immutable(), speed);
+        if (previous != null && previous.floatValue() == speed) return;   // 没变化：不刷脏/不同步
+        structureSpeedDirty = true;
+        setChanged();
+        updateHasValve(!valveSpeeds.isEmpty());
+    }
+
+    /**
+     * 删除某个加压阀的记录（阀被拆走 / 阀不再贴在本结构外壁上时调用）。
+     *
+     * <p>与「上报 0」的区别很重要：0 表示「阀还在，但没转」，删除表示「阀没了」。
+     * 护目镜的「缺少加压阀」提示只看表空不空，所以拆阀必须走这里。
+     */
+    public void removeValveSpeed(BlockPos valvePos) {
+        if (!isController()) {
+            ReactorBlockEntity controller = getControllerBE();
+            if (controller != null && controller != this) {
+                controller.removeValveSpeed(valvePos);
+            }
+            return;
+        }
+        if (valveSpeeds.remove(valvePos.immutable()) == null) return;
+        structureSpeedDirty = true;
+        setChanged();
+        updateHasValve(!valveSpeeds.isEmpty());
+    }
+
+    /** {@link #hasValve} 变化时置位 + 同步（护目镜 tooltip 在客户端读）。 */
+    private void updateHasValve(boolean newValue) {
+        if (hasValve == newValue) return;
+        hasValve = newValue;
+        setChanged();
+        if (hasLevel() && !level.isClientSide) sendData();
+    }
+
+    /** 重算并缓存结构速度（只在控制器上跑）：所有阀转速里绝对值最大者。 */
     private void recalcStructureSpeed() {
         structureSpeedDirty = false;
         float best = 0f;
-        for (ReactorBlockEntity part : collectStructureParts()) {
-            float speed = part.getSpeed();
+        for (float speed : valveSpeeds.values()) {
             if (Math.abs(speed) > Math.abs(best)) best = speed;
         }
         structureSpeed = best;
     }
 
     /**
+     * 清理加压阀残表：表里某些阀已经不再是「贴着本结构外壁的加压阀」时删掉。
+     *
+     * <p>为什么需要：阀每 10 tick 上报一次，正常情况下表是准的；但阀所在 chunk 卸载（不发
+     * {@code onRemove}）、阀被挪走、结构重成形都可能留下残记录，残记录会让结构速度长期偏高。
+     * 阀 chunk 已加载但 6 邻格不再指向本控制器时即可安全删除；未加载的阀保留（等它加载后自己补 0）。
+     */
+    private void pruneValveSpeeds() {
+        if (valveSpeeds.isEmpty()) {
+            updateHasValve(false);
+            return;
+        }
+        boolean changed = false;
+        Iterator<Map.Entry<BlockPos, Float>> iterator = valveSpeeds.entrySet().iterator();
+        while (iterator.hasNext()) {
+            BlockPos valvePos = iterator.next().getKey();
+            if (!level.isLoaded(valvePos)) continue;
+            if (level.getBlockEntity(valvePos) instanceof PressureValveBlockEntity valve
+                    && valve.isAttachedTo(this)) {
+                continue;
+            }
+            iterator.remove();
+            changed = true;
+        }
+        if (changed) {
+            structureSpeedDirty = true;
+            updateHasValve(!valveSpeeds.isEmpty());
+        }
+    }
+
+    /**
      * 收集结构内全部部件（含控制器自己）。
+     *
+     * <p><b>v3 说明：本方法已不再作为结构速度来源</b>（速度只来自加压阀上报，见
+     * {@link #reportValveSpeed}）。按节点要求保留方法本体，供后续需要「遍历结构部件」的逻辑
+     * （结构校验 / 视觉 / 调试）复用，避免重新踩「控制器不在最小角 / 部件跨 chunk 未加载」的坑。
      *
      * <p>ConnectivityHandler 把控制器固定在结构<b>最小 X/Z 列的最底层</b>（成形时按
      * {@code 控制器坐标.offset(+dx, +dy, +dz)} 的正向网格给部件写 controller），
@@ -877,13 +991,14 @@ public class ReactorBlockEntity extends KineticBlockEntity
 
     /**
      * 速度变化回调：Create 在动能网络更新转速（{@code RotationPropagator}）以及客户端同步时调用。
-     * 结构速度取部件最大值，所以任一部件转速变化都要让 controller 重算缓存。
+     *
+     * <p><b>v3：本块转速不再参与结构速度</b>（反应器去轴、速度只来自加压阀上报），
+     * 所以这里只保留 super 调用；保留 override 是为了在源码里明确「这里不再有结构速度联动」，
+     * 避免后来者误以为漏了 {@code structureSpeedDirty = true}。
      */
     @Override
     public void onSpeedChanged(float previousSpeed) {
         super.onSpeedChanged(previousSpeed);
-        ReactorBlockEntity controller = isController() ? this : getControllerBE();
-        if (controller != null) controller.structureSpeedDirty = true;
     }
 
     public PressureLevel getPressureLevel() {
@@ -933,9 +1048,11 @@ public class ReactorBlockEntity extends KineticBlockEntity
 
         if (syncCooldown > 0) syncCooldown--;
 
-        // 每 20 tick 强制重扫：热源（底面下方逐列）与结构速度缓存兜底
+        // 每 20 tick 强制重扫：热源（底面下方逐列）+ 加压阀残表清理（v3：兜底 chunk 卸载 /
+        // 阀被挪走留下的残记录，见 pruneValveSpeeds）。阀自己每 10 tick 会主动上报，
+        // 这里只是兜底，不是速度来源。
         if (level.getGameTime() % STRUCTURE_SCAN_INTERVAL == 0) {
-            structureSpeedDirty = true;
+            pruneValveSpeeds();
             detectHeat();
         }
 
@@ -946,12 +1063,29 @@ public class ReactorBlockEntity extends KineticBlockEntity
 
         if (processingTime < 0) tryStartProcessing();
 
-        if (processingTime > 0 && currentRecipeValid()) {
-            processingTime--;
-            progress = 1f - (float) processingTime / processingDuration;
-            if (processingTime <= 0) completeProcessing();
-        } else if (processingTime >= 0 && !currentRecipeValid()) {
-            resetProcessing();
+        // ★ s4b：产物空间不再参与「处理中」的每 tick 校验（canProcess 仍用它做开工闸门）。
+        // 空间不足时也要让进度正常走到 100%，然后由 completeProcessing() 在完成那一刻
+        // 检查所有产物是否放得下：放不下就停在 100% 等待（processingTime 保持 0），
+        // 不消耗输入、不丢弃产物；空间腾出来后下一 tick 直接补完成。
+        if (processingTime > 0) {
+            if (!currentRecipeValid()) {
+                resetProcessing();
+            } else {
+                processingTime--;
+                progress = 1f - (float) processingTime / processingDuration;
+            }
+        }
+
+        // 进度到 100%（processingTime == 0）：尝试完成。completeProcessing() 内部先查产物空间，
+        // 放不下就原样返回 false（不乱动处理状态），本 tick 什么都不消耗。
+        if (processingTime == 0) {
+            progress = 1f;
+            if (!currentRecipeValid()) {
+                // 配方前置条件（转速/热/压力/输入）已失效：这一批作废（输入本来就没扣）
+                resetProcessing();
+            } else {
+                completeProcessing();
+            }
         }
 
         if (syncCooldown == 0) {
@@ -1097,24 +1231,46 @@ public class ReactorBlockEntity extends KineticBlockEntity
     }
 
     private boolean canProcess(ReactorRecipe recipe) {
+        // 开工闸门：除了「能不能跑」，还要求产物放得下（产物空间不足就不开工，
+        // 护目镜走 info.synthesis.reactor.no_space）。处理中的每 tick 校验用 canContinue()，
+        // 不含产物空间 —— 见 tick() 里 s4b 的注释。
+        return canContinue(recipe) && hasOutputSpace(recipe);
+    }
+
+    /**
+     * 配方是否还能继续处理（<b>不含产物空间</b>）：结构速度 / 热 / 压力 / 输入物品 / 输入流体。
+     *
+     * <p>s4b 起「产物空间」不再参与处理中的每 tick 校验：处理途中产物罐被填满时，
+     * 进度仍会正常走到 100%，由 {@link #completeProcessing()} 在扣输入之前统一检查；
+     * 放不下就停在 100% 等待，而不是像旧实现那样在 tick 里把整批进度清零。
+     */
+    private boolean canContinue(ReactorRecipe recipe) {
         // m3：开工条件用「结构速度」（部件最大值），不是本格转速
         if (getStructureSpeed() == 0f) return false;
         if (!recipe.heatMatches(highestHeatLevel)) return false;
         if (!recipe.pressureMatches(getPressureLevel())) return false;
         if (!inputItemMatches(recipe)) return false;
-        return inputFluidsMatch(recipe) && hasOutputSpace(recipe);
+        return inputFluidsMatch(recipe);
     }
 
     private boolean currentRecipeValid() {
-        return currentRecipe != null && canProcess(currentRecipe);
+        return currentRecipe != null && canContinue(currentRecipe);
     }
 
-    /** 产物罐必须为空或同种流体且有足够空间；物品输出槽同理 */
+    /**
+     * 所有产物是否都放得下：物品输出槽 + 每个产物罐（与 {@link #completeProcessing()} 的写入位置一一对应）。
+     *
+     * <p>s4b 修复：旧实现对「空产物罐」直接 {@code continue}，跳过了容量检查；产物量大于单罐容量
+     * 时 {@code fill} 只吃下能装的部分，剩下的静默丢弃。现在无论罐里有没有流体都检查
+     * {@code getSpace() >= 产物量}，并且把「结构缩容后容量变小」这类中途变小的情形也覆盖到。
+     */
     private boolean hasOutputSpace(ReactorRecipe recipe) {
         if (!recipe.outputItem().isEmpty()) {
+            ItemStack out = recipe.outputItem();
             ItemStack outSlot = itemInventory.getStackInSlot(ITEM_OUTPUT_SLOT);
-            if (!outSlot.isEmpty() && (outSlot.getCount() + recipe.outputItem().getCount() > outSlot.getMaxStackSize()
-                    || !outSlot.is(recipe.outputItem().getItem()))) return false;
+            int existing = outSlot.isEmpty() ? 0 : outSlot.getCount();
+            if (existing + out.getCount() > out.getMaxStackSize()) return false;
+            if (existing > 0 && !outSlot.is(out.getItem())) return false;
         }
 
         List<FluidStack> outputs = recipe.outputFluids();
@@ -1123,8 +1279,8 @@ public class ReactorBlockEntity extends KineticBlockEntity
             SmartFluidTank tank = outputTanks[i];
             FluidStack output = outputs.get(i);
             FluidStack existing = tank.getFluid();
-            if (existing.isEmpty()) continue;
-            if (!FluidStack.isSameFluid(existing, output)) return false;
+            // 罐里已有流体时必须同种才能叠；空罐也要查容量，否则 fill 会把超出部分静默丢掉
+            if (!existing.isEmpty() && !FluidStack.isSameFluid(existing, output)) return false;
             if (tank.getSpace() < output.getAmount()) return false;
         }
         return true;
@@ -1156,11 +1312,28 @@ public class ReactorBlockEntity extends KineticBlockEntity
         sendData();
     }
 
+    /**
+     * 完成一批：<b>先检查所有产物是否都放得下</b>（物品输出槽 + 每个产物罐），放得下才扣输入、
+     * 写产物并清零；放不下就停在 100% 等待（{@code processingTime} 保持 0、{@code progress} 保持 1f，
+     * {@link #tick()} 下一 tick 会再次调用本方法重试）。
+     *
+     * <p>s4b 修复：旧实现无条件扣输入后直接 {@code outputTanks[i].fill(...)}，
+     * 罐里空间不够时 Create 的 {@code fill} 只吃下能装的部分、超出部分静默丢弃。
+     * 现在空间检查放在「消耗任何输入之前」，不满足就原路返回 —— 不消耗输入、不丢弃产物。
+     */
     private void completeProcessing() {
         if (level == null || level.isClientSide) return;
         ReactorRecipe recipe = currentRecipe;
         if (recipe == null) {
             resetProcessing();
+            return;
+        }
+
+        // ★ 产物空间守卫（改前没有）：任何一项放不下 → 停在 100% 等待，本 tick 不消耗、不丢弃
+        if (!hasOutputSpace(recipe)) {
+            processingTime = 0;
+            progress = 1f;
+            setChanged();
             return;
         }
 
@@ -1269,17 +1442,31 @@ public class ReactorBlockEntity extends KineticBlockEntity
                                 Component.translatable(heatKey(highestHeatLevel)).withStyle(heatColor(highestHeatLevel)))
                         .withStyle(ChatFormatting.GRAY)));
 
-        // 「结构速度 x RPM」：结构内各部件 getSpeed() 绝对值最大者（可为负，表示反向）
+        // 「结构速度 x RPM」：v3 起 = 所有加压阀上报转速的绝对值最大者（可为负，表示反向）
         tooltip.add(Component.literal(SPACING)
                 .append(Component.translatable("info.synthesis.reactor.structure_speed",
                                 String.format(Locale.ROOT, "%.1f", getStructureSpeed()))
                         .withStyle(ChatFormatting.GRAY)));
+
+        // v3：没有加压阀 = 没有转速来源。hasValve 随同步包下发，客户端也能判断。
+        if (!hasValve) {
+            tooltip.add(Component.literal(SPACING)
+                    .append(Component.translatable("info.synthesis.reactor.no_valve")
+                            .withStyle(ChatFormatting.RED)));
+        }
 
         if (processingTime > 0 && currentRecipe != null) {
             int pct = (int) (progress * 100);
             tooltip.add(Component.literal(SPACING)
                     .append(Component.translatable("info.synthesis.reactor.progress", pct)
                             .withStyle(ChatFormatting.YELLOW)));
+        }
+
+        // s4b：进度停在 100% 等产物空间（completeProcessing 的空间守卫会置 processingTime=0 / progress=1f）。
+        // 客户端不同步 currentRecipe，所以这里按 processingTime/progress 判断、复用现有 no_space 文案
+        // （不新增 lang 键，避免越界改 resources）。
+        if (processingTime == 0 && progress >= 1f) {
+            tooltip.add(Component.translatable("info.synthesis.reactor.no_space").withStyle(ChatFormatting.RED));
         }
 
         // ===== 未处理诊断 =====
@@ -1375,8 +1562,12 @@ public class ReactorBlockEntity extends KineticBlockEntity
         tag.putInt("ProcessingDuration", processingDuration);
         tag.putFloat("Progress", progress);
         if (isController()) {
-            // 结构速度由服务端算好随同步包下发（客户端算不准：部件可能未加载 / 转速未同步）
-            tag.putFloat("StructureSpeed", structureSpeed);
+            // 结构速度由服务端算好随同步包下发（客户端算不准：阀可能未加载 / 转速未同步）。
+            // 用 getter 而不是裸字段：缓存可能还没重算（valveSpeeds 刚被改过），
+            // 直接写字段会把旧速度发给客户端。
+            tag.putFloat("StructureSpeed", getStructureSpeed());
+            // v3：护目镜「缺少加压阀」提示要在客户端判断，而 valveSpeeds 不同步 → 同步布尔量
+            tag.putBoolean("HasValve", hasValve);
         }
         tag.put("ItemInventory", itemInventory.serializeNBT(registries));
         tag.putInt("HeatLevel", highestHeatLevel.ordinal());
@@ -1423,6 +1614,8 @@ public class ReactorBlockEntity extends KineticBlockEntity
         // m4：旧存档没有这两个键 → 默认「无主动热 / 无被动热」，下一次 detectHeat 重算后覆盖
         if (tag.contains("ActiveHeat")) activeHeat = tag.getInt("ActiveHeat");
         passiveHeat = tag.contains("PassiveHeat") && tag.getBoolean("PassiveHeat");
+        // v3：护目镜提示用的「是否有加压阀」（旧存档 / 部件没有该键 → false，服务端会重新同步）
+        hasValve = tag.contains("HasValve") && tag.getBoolean("HasValve");
         createTanks();
         for (int i = 0; i < INPUT_TANKS; i++) {
             if (tag.contains("InputTank" + i)) {

@@ -6,6 +6,7 @@ import com.zhushi.synthesis.content.electrolysis.ElectrolyzerBlock;
 import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlock;
 import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlockItem;
 import com.zhushi.synthesis.content.liquefier.LiquefierTankBlock;
+import com.zhushi.synthesis.content.reactor.PressureValveBlock;
 import com.zhushi.synthesis.content.reactor.ReactorBlock;
 import com.zhushi.synthesis.content.reactor.ReactorTankBlock;
 import net.minecraft.world.item.BlockItem;
@@ -100,6 +101,12 @@ public class SynthesisBlocks {
                     () -> new ReactorTankBlock(BlockBehaviour.Properties.of()
                             .strength(3.5f).requiresCorrectToolForDrops()
                             .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+
+    // ========== 加压阀（反应器 v3：外挂转速入口，轴只能插在阀上）==========
+    public static final DeferredBlock<PressureValveBlock> PRESSURE_VALVE = register("pressure_valve",
+            () -> new PressureValveBlock(BlockBehaviour.Properties.of()
+                    .strength(3.5f).requiresCorrectToolForDrops()
+                    .sound(net.minecraft.world.level.block.SoundType.METAL)));
 
     // ========== 煤油灯 ==========
     public static final DeferredBlock<KeroseneLampBlock> KEROSENE_LAMP = register("kerosene_lamp",

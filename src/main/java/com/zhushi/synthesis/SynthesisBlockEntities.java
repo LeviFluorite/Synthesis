@@ -5,6 +5,7 @@ import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlockEntity;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerBlockEntity;
 import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlockEntity;
 import com.zhushi.synthesis.content.liquefier.LiquefierTankBlockEntity;
+import com.zhushi.synthesis.content.reactor.PressureValveBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorTankBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -47,6 +48,14 @@ public class SynthesisBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             ReactorTankBlockEntity::new,
                             SynthesisBlocks.REACTOR_TANK.get()
+                    ).build(null));
+
+    // ========== 加压阀（反应器 v3：外挂转速入口）==========
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PressureValveBlockEntity>> PRESSURE_VALVE =
+            BLOCK_ENTITIES.register("pressure_valve",
+                    () -> BlockEntityType.Builder.of(
+                            PressureValveBlockEntity::new,
+                            SynthesisBlocks.PRESSURE_VALVE.get()
                     ).build(null));
 
     // ========== 煤油灯 ==========

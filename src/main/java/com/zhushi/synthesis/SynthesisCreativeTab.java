@@ -59,8 +59,9 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisBlocks.PARAFFIN_BLOCK.get());
                         output.accept(SynthesisItems.WATER_GAS_BUCKET.get());
 
-                        // 反应器
+                        // 反应器（v3：控制器物品 + 多方块壳 + 外挂加压阀）
                         output.accept(SynthesisBlocks.REACTOR.get());
+                        output.accept(SynthesisBlocks.PRESSURE_VALVE.get());
 
                         // 合成氨工业 — 空气分离与气体
                         output.accept(SynthesisItems.LIQUEFIED_AIR_BUCKET.get());
@@ -103,6 +104,7 @@ public class SynthesisCreativeTab {
                         // 控制器物品
                         output.accept(SynthesisItems.DISTILLATION_CONTROLLER.get());
                         output.accept(SynthesisItems.LIQUEFIER_CONTROLLER.get());
+                        output.accept(SynthesisItems.REACTOR_CONTROLLER.get());
 
                     })
                     .build());

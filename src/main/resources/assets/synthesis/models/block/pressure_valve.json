@@ -1,0 +1,34 @@
+{
+  "credit": "synthesis pressure valve — placeholder (brass casing + shaft port on the outward face)",
+  "textures": {
+    "particle": "create:block/brass_casing",
+    "casing": "create:block/brass_casing",
+    "port": "create:block/axis_top",
+    "rim": "create:block/brass_block"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": { "texture": "#casing" },
+        "east": { "texture": "#casing" },
+        "south": { "texture": "#casing" },
+        "west": { "texture": "#casing" },
+        "up": { "texture": "#casing" },
+        "down": { "texture": "#casing" }
+      }
+    },
+    {
+      "from": [2, 2, -1],
+      "to": [14, 14, 0],
+      "faces": {
+        "north": { "texture": "#port" },
+        "east": { "texture": "#rim" },
+        "west": { "texture": "#rim" },
+        "up": { "texture": "#rim" },
+        "down": { "texture": "#rim" }
+      }
+    }
+  ]
+}

@@ -25,11 +25,13 @@
 - 盐水 → 氯气 + 烧碱溶液 + 氢气
 - 盐酸、漂白液、盐 → 延伸出聚乙烯片、超级胶水等
 
-### 反应釜
-- **多方块**：同一方块堆成同质方柱（宽 1..3 × 高 1..4，最多 36 格）；**1×1×1 = 实验室级**，**2×2×2 起 = 工业级**
-- **同配方**、**容量随结构放大**：内置 2 个输入罐 + 2 个产物罐 + 3 个物品槽，每罐容量 = `min(64000 mB, 4000 × 方块数)`
+### 反应釜（v3 搭法）
+- **搭法**：先用 **Create 普通流体储罐** 堆成外框（宽 1..3 × 高 1..4），再手持 **「反应器控制器」** 右键储罐 → 整座储罐原地转换为多方块反应器（每格消耗 1 个控制器，创造模式不消耗；储罐里原有的流体会保留进反应器输入罐）
+- **规模**：**1×1×1 = 实验室级**，**2×2×2 起 = 工业级**
+- **动力**：传动轴不再插在反应器本体上 —— 在**外壁**贴一个 **「加压阀」**（手持加压阀右键反应器外壁），再给阀的朝外面接传动轴；阀的转速即结构转速，决定处理时长与压力等级（贴多个阀时取绝对值最大者）
+- **热源**：反应器**底面下方一层**的 Create 热源按列累加（`BoilerHeater` 接口，如**普通 / 超级燃烧室**）；用燃烧室的**数量**调控热等级 —— 主动热累计 ≥1 = 加热，≥2 = 过热
+- **容量随结构放大**：内置 2 个输入罐 + 2 个产物罐 + 3 个物品槽，每罐容量 = `min(64000 mB, 4000 × 方块数)`
 - **任意面可输入输出**：整结构任意一格 / 任意一面都等价于控制器（controller 由结构自动推导）
-- 反应条件：**转速**（结构内最快转速决定压力等级与处理时长）、**热源**（支持 Create 热源：`BoilerHeater` 被动 / 主动，底面每列叠加，如烈焰人燃烧室）、**压力**（加压 / 高压）
 - 配方由转速决定处理速度，支持催化剂（如搅拌子，有耐久）
 - 已有配方：盐、糖、碘粒、氨、水煤气、盐酸、漂白、中和、尿素等
 
@@ -99,6 +101,6 @@
 ## English
 
 **Create: Synthesis** is a chemistry-industry addon for [Create](https://github.com/Creators-of-Create/Create) on Minecraft 1.21.1 (NeoForge).
-It adds petrochemistry (liquefier, multi-layer distillation column, coal chemistry, air separation), the chlor-alkali industry (electrolysis cell + electrolyzer), a multiblock reactor (1×1×1 lab-scale up to 3×3×4 industrial) driven by rotation speed, heat and pressure, and a viscose chain with a sticky conveyor belt.
+It adds petrochemistry (liquefier, multi-layer distillation column, coal chemistry, air separation), the chlor-alkali industry (electrolysis cell + electrolyzer), a multiblock reactor built by right-clicking a stock Create fluid tank with the **Reactor Controller** item (1×1×1 lab-scale up to 3×3×4 industrial, rotation fed through an external **Pressure Valve**, heat from burners under the base), and a viscose chain with a sticky conveyor belt.
 
 Code is MIT-licensed; assets are CC BY-NC 4.0. Build with JDK 21 via `./gradlew build`.

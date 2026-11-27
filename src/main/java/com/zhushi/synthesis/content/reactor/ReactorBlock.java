@@ -33,9 +33,11 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 反应器 — 一个 Create 动能方块，同时是 <b>Create 式同质多方块</b>的构成方块。
  *
- * <p>外观：安山机壳，上表面有传动杆接口（传动杆 = 应力输入）
- * <p>下部：直接放在 Create Fluid Tank 上方
- * <p>原理：通过传动杆输入旋转应力（RPM），驱动下方储罐中的流体反应
+ * <p>外观：安山机壳。
+ * <p><b>v3 起去轴</b>：不再直接接受传动杆（{@link #hasShaftTowards} 恒 {@code false}），
+ * 转速改由外挂的「加压阀」方块接入（见实施计划 A2）；{@link #getRotationAxis} 仍返回 Y
+ * 只是为兼容 Create 的动能渲染/传播代码，不表示存在可插轴的面。
+ * <p>搭法（v3）：用普通 Create 流体储罐搭成方柱，手持反应器控制器右键转换。
  *
  * <p>多方块（m1 节点接入）：同一 {@code synthesis:reactor} 方块堆成正方截面方柱
  * （宽 1..3 × 高 1..4），控制器由 {@code ConnectivityHandler} 自动推导（最小 X/Z 列的最底层），
@@ -44,10 +46,8 @@ import org.jetbrains.annotations.NotNull;
  * 破坏时立刻 {@code ConnectivityHandler.splitMulti}。
  *
  * 方块状态属性：
- * - {@code FACING}（继承自 DirectionalKineticBlock）：朝向，默认 UP
+ * - {@code FACING}（继承自 DirectionalKineticBlock）：朝向，默认 UP（转换/放置都取 UP）
  * - {@code RUNNING}：运行状态（由 BE 根据速度自动切换）
- *
- * 传动杆始终在上表面（Direction.UP），不论 FACING 为何。
  */
 public class ReactorBlock extends DirectionalKineticBlock implements IBE<ReactorBlockEntity> {
 
@@ -59,7 +59,15 @@ public class ReactorBlock extends DirectionalKineticBlock implements IBE<Reactor
 
     public ReactorBlock(Properties properties) {
         super(properties);
-        registerDefaultState(defaultBlockState().setValue(RUNNING, false));
+        // 默认状态显式取 FACING=UP：
+        // 1) 传动杆时代「接口恒朝上」，放置时 getStateForPlacement 也返回 UP；
+        // 2) 反应器 v3 由控制器物品把普通储罐整体 setBlock(defaultBlockState()) 转换而来
+        //    （AbstractTankControllerItem 走的是 defaultBlockState，不经过 getStateForPlacement），
+        //    DirectionProperty 的第一个合法值默认是 DOWN，会把机壳模型上下颠倒 ——
+        //    这里把默认 FACING 钉成 UP，转换出来的结构与放置出来的完全一致。
+        registerDefaultState(defaultBlockState()
+                .setValue(FACING, Direction.UP)
+                .setValue(RUNNING, false));
     }
 
     @Override
@@ -77,20 +85,27 @@ public class ReactorBlock extends DirectionalKineticBlock implements IBE<Reactor
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        // 默认 UP：传动杆朝上
+        // 放置与转换（defaultBlockState）一致：恒为 FACING=UP，机壳凹槽朝上
         return defaultBlockState().setValue(FACING, Direction.UP);
     }
 
-    // ========== 传动杆接口 ==========
+    // ========== 传动杆接口（v3 起：去轴） ==========
+    //
+    // 反应器 v3（企划 §3 / 实施计划 A1）不再直接接受传动轴：轴上不了反应器，
+    // 转速改由外挂在结构外壁的「加压阀」接入（A2 节点），反应器自身不带轴面。
 
     @Override
     public boolean hasShaftTowards(LevelReader world, BlockPos pos, BlockState state, Direction face) {
-        // 传动杆始终在正上方（上表面）
-        return face == Direction.UP;
+        // 去轴：任何一面都不接传动杆
+        return false;
     }
 
     @Override
     public @NotNull Direction.Axis getRotationAxis(BlockState state) {
+        // 保留 Y 轴而不是返回 null：Create 6.0.10 的 KineticBlockEntityRenderer.
+        // standardKineticRotationTransform 会拿这个轴去 Direction.get(axisDirection, axis)
+        // （javap 取证），轴为 null 会在客户端渲染反应器时抛异常。
+        // 「不再对外提供轴面」由 hasShaftTowards 恒 false 保证 —— 它才是决定轴能否插进来的方法。
         return Direction.Axis.Y;
     }
 
@@ -98,8 +113,8 @@ public class ReactorBlock extends DirectionalKineticBlock implements IBE<Reactor
 
     @Override
     public BlockState getRotatedBlockState(BlockState state, Direction targetedFace) {
-        // 传动接口恒朝上，只有一种有效朝向 —— 扳手不改变方块状态
-        // （IRotate 默认实现会旋转 FACING，导致模型侧倒、接口与实际可连接面不符）
+        // v3 起没有传动接口，FACING 只影响机壳模型朝向；扳手保持不改变方块状态
+        // （IRotate 默认实现会旋转 FACING，转完模型就侧倒，与「凹槽朝上」的机关外观不符）
         return state;
     }
 
@@ -128,8 +143,13 @@ public class ReactorBlock extends DirectionalKineticBlock implements IBE<Reactor
         if (be == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
         // 1) 流体容器交互：手持装液桶 → 倒入输入罐；手持空桶 → 从罐中取出
-        if (net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, be.getFluidHandler())) {
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        // 只在服务端执行（与 ElectrolysisCellBlock 同款修复）：FluidUtil.interactWithFluidHandler
+        // 内部没有任何 isClientSide 检查、doFill/doDrain 恒为 true，客户端也会真跑一遍并
+        // player.setItemInHand(...)，会对客户端 BE 做一次"预演"改动（桶先变、罐数据被本地写脏）。
+        if (!level.isClientSide) {
+            if (net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, be.getFluidHandler())) {
+                return ItemInteractionResult.sidedSuccess(false);
+            }
         }
 
         // 2) 手持物品 → 放入输入槽（0）或催化剂槽（1）

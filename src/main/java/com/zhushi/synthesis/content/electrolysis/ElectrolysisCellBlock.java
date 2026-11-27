@@ -73,10 +73,13 @@ public class ElectrolysisCellBlock extends Block implements IBE<ElectrolysisCell
         }
 
         // 流体容器交互：手持装液桶 → 倒入电解液槽；手持空桶 → 从槽中取出
+        // 只在服务端执行：FluidUtil 在客户端也会真跑一遍，会对客户端 BE 做一次"预演"改动
         ElectrolysisCellBlockEntity be = getBlockEntity(level, pos);
         if (be == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, be.getFluidHandler())) {
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        if (!level.isClientSide) {
+            if (net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, be.getFluidHandler())) {
+                return ItemInteractionResult.sidedSuccess(false);
+            }
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
