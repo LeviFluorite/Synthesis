@@ -44,6 +44,14 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
     private final SmartFluidTank[] tanks = new SmartFluidTank[TANK_COUNT];
     protected IFluidHandler fluidCapability;
 
+    /**
+     * 最近一次「原料从哪个面灌进来」。方向绑定规则：
+     * <b>从某个面输入的反应物，只能从同一个面抽回去</b>，其它面的管道只能抽产物罐。
+     * 玩家手动倒桶（无 side 上下文）不受此限制。
+     */
+    @Nullable
+    private Direction lastInputSide;
+
     public ElectrolysisCellBlockEntity(BlockPos pos, BlockState state) {
         super(SynthesisBlockEntities.ELECTROLYSIS_CELL.get(), pos, state);
         for (int i = 0; i < TANK_COUNT; i++) {
@@ -58,7 +66,8 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
         event.registerBlockEntity(
                 Capabilities.FluidHandler.BLOCK,
                 SynthesisBlockEntities.ELECTROLYSIS_CELL.get(),
-                (ElectrolysisCellBlockEntity be, @Nullable Direction ctx) -> be.fluidCapability
+                // 按「面」构造 handler：管道/漏斗从哪个面接，就只按那个面的规则进/出
+                (ElectrolysisCellBlockEntity be, @Nullable Direction ctx) -> be.getFluidHandler(ctx)
         );
     }
 
@@ -74,7 +83,8 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
     }
 
     protected void refreshCapability() {
-        this.fluidCapability = new CellFluidHandler();
+        // 保留字段兼容旧调用；实际注册给管道的 handler 由 getFluidHandler(Direction) 按面新建
+        this.fluidCapability = new CellFluidHandler(null);
     }
 
     /** 直接访问储罐（电解器内部逻辑使用，绕过能力的方向限制） */
@@ -100,9 +110,17 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
                 .getBlock() instanceof ElectrolyzerBlock;
     }
 
-    /** 对方块交互（玩家倒桶/取液）使用的流体能力 */
+    /** 玩家手动交互（倒桶/取液）使用的流体能力：不受方向绑定限制 */
     public IFluidHandler getFluidHandler() {
-        return fluidCapability;
+        return new CellFluidHandler(null);
+    }
+
+    /**
+     * 管道/漏斗使用的能力：按接入面应用「方向绑定」规则。
+     * 传 {@code null}（无面上下文）等价于玩家手动交互。
+     */
+    public IFluidHandler getFluidHandler(@Nullable Direction side) {
+        return new CellFluidHandler(side);
     }
 
     /** 预览第一个非空输入罐（空桶手动排出用） */
@@ -122,6 +140,14 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
     // ========== 受限流体能力 ==========
 
     private class CellFluidHandler implements IFluidHandler {
+
+        /** 接入面；null = 玩家手动交互（不受方向限制） */
+        @Nullable
+        private final Direction side;
+
+        CellFluidHandler(@Nullable Direction side) {
+            this.side = side;
+        }
 
         @Override
         public int getTanks() {
@@ -145,14 +171,32 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
-            return tanks[INPUT_TANK].fill(resource, action);
+            int filled = tanks[INPUT_TANK].fill(resource, action);
+            // 第一次有原料从某个面灌入时，把「输入面」固定下来；
+            // 之后该面的管道才能把原料抽回，其它面只能抽产物。
+            if (filled > 0 && action.execute() && side != null && lastInputSide == null) {
+                lastInputSide = side;
+                setChanged();
+            }
+            return filled;
         }
 
         @Override
         public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
             if (resource.isEmpty()) return FluidStack.EMPTY;
-            // 输入罐也允许抽出（喂错流体时可用管道/桶取回）
-            for (int i = 0; i < TANK_COUNT; i++) {
+            if (side == null) {
+                // 玩家手动交互：任意罐都可抽（与旧行为一致）
+                for (int i = 0; i < TANK_COUNT; i++) {
+                    FluidStack drained = tanks[i].drain(resource, action);
+                    if (!drained.isEmpty()) return drained;
+                }
+                return FluidStack.EMPTY;
+            }
+            // 管道：只有「输入面」能抽回原料；其它面只能抽产物罐
+            if (side.equals(lastInputSide)) {
+                return tanks[INPUT_TANK].drain(resource, action);
+            }
+            for (int i = OUTPUT_A_TANK; i < TANK_COUNT; i++) {
                 FluidStack drained = tanks[i].drain(resource, action);
                 if (!drained.isEmpty()) return drained;
             }
@@ -161,12 +205,22 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
 
         @Override
         public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-            // 优先抽产物槽，产物为空时再抽输入槽
+            if (side == null) {
+                // 玩家手动交互：优先产物槽，产物为空时再抽输入槽
+                for (int i = OUTPUT_A_TANK; i < TANK_COUNT; i++) {
+                    FluidStack drained = tanks[i].drain(maxDrain, action);
+                    if (!drained.isEmpty()) return drained;
+                }
+                return tanks[INPUT_TANK].drain(maxDrain, action);
+            }
+            if (side.equals(lastInputSide)) {
+                return tanks[INPUT_TANK].drain(maxDrain, action);
+            }
             for (int i = OUTPUT_A_TANK; i < TANK_COUNT; i++) {
                 FluidStack drained = tanks[i].drain(maxDrain, action);
                 if (!drained.isEmpty()) return drained;
             }
-            return tanks[INPUT_TANK].drain(maxDrain, action);
+            return FluidStack.EMPTY;
         }
     }
 
@@ -181,6 +235,14 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
                 tanks[i].readFromNBT(registries, tag.getCompound("Tank" + i));
             }
         }
+        lastInputSide = null;
+        if (tag.contains("LastInputSide")) {
+            try {
+                lastInputSide = Direction.byName(tag.getString("LastInputSide"));
+            } catch (Exception ignored) {
+                // 非法/旧数据：视为尚未绑定输入面
+            }
+        }
         refreshCapability();
     }
 
@@ -191,6 +253,9 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
             if (!tanks[i].isEmpty()) {
                 tag.put("Tank" + i, tanks[i].writeToNBT(registries, new CompoundTag()));
             }
+        }
+        if (lastInputSide != null) {
+            tag.putString("LastInputSide", lastInputSide.getName());
         }
     }
 
