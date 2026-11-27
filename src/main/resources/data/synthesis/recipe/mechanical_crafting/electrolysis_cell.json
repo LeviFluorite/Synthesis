@@ -2,25 +2,18 @@
   "type": "create:mechanical_crafting",
   "category": "misc",
   "pattern": [
-    "IIIIIIIII",
-    "IAAAAAAAI",
-    "IPPPPPPPI",
-    "IAGGGGGAI",
-    "IAGGGGGAI",
-    "IAGGGGGAI",
-    "IPPPPPPPI",
-    "IAAAAAAAI",
-    "IIIIIIIII"
+    " A A ",
+    " A A ",
+    "CGGGC",
+    "CGGGC",
+    "CCCCC"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:copper_ingot"
-    },
     "A": {
       "item": "create:andesite_alloy"
     },
-    "P": {
-      "item": "create:copper_sheet"
+    "C": {
+      "item": "minecraft:copper_ingot"
     },
     "G": {
       "item": "minecraft:glass"

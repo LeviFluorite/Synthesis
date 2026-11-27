@@ -4,12 +4,16 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.simibubi.create.compat.jei.category.animations.AnimatedKinetics;
 import com.zhushi.synthesis.SynthesisBlocks;
+import com.zhushi.synthesis.content.electrolysis.ElectrolyzerBlock;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.Direction;
 
 /**
- * JEI 界面中的 3D 电解装置动画：下位电解槽 + 上位电解器（含旋转的传动杆段）。
+ * JEI 界面中的 3D 电解装置动画：下位电解槽 + 上位电解器。
  *
- * <p>与"搅拌器在上、盆在下"的原版 Create 搭配一致：电解器（上）驱动电解槽（下）。</p>
+ * <p>注意：<b>电解槽只是被动池体，不画任何传动杆</b>（1.0.83 用户反馈：池子里插一根轴很多余）；
+ * 传动接口在电解器身上（{@code FACING} 恒 UP，轴从电解器顶面伸出 4px，实机由
+ * {@code ElectrolyzerRenderer} 绘制）。JEI 里两者都只渲染方块模型本身。</p>
  *
  * <p><b>锚点约定</b>（与蒸馏塔 / 液化器一致）：{@code draw()} 传入的 {@code yOffset} 是
  * 「电解槽（最下层方块）的底面落点」，调用方用
@@ -47,7 +51,12 @@ public class AnimatedElectrolyzer extends AnimatedKinetics {
                 .atLocal(0, CELL_LOCAL_Y, 0)
                 .scale(scale)
                 .render(graphics);
-        blockElement(SynthesisBlocks.ELECTROLYZER.get().defaultBlockState())
+        // ★ 必须显式把 FACING 设成 UP：{@link DirectionalKineticBlock} 的 FACING 默认值是 NORTH，
+        //   而电解器在游戏里由 getStateForPlacement/onPlace 强制为 UP（凹面朝下、轴口朝上）。
+        //   1.0.83 用户反馈「图里槽口朝前/侧放」就是 defaultBlockState() 拿到 facing=north，
+        //   方块模型被 blockstate 的 x:90 旋转放倒 —— 显式设 UP 后与游戏内朝向一致。
+        blockElement(SynthesisBlocks.ELECTROLYZER.get().defaultBlockState()
+                        .setValue(ElectrolyzerBlock.FACING, Direction.UP))
                 .atLocal(0, 0, 0)
                 .scale(scale)
                 .render(graphics);

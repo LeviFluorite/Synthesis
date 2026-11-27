@@ -1,28 +1,76 @@
 {
   "variants": {
-    "bottom=false,top=false,shape=plain":    { "model": "synthesis:block/reactor_tank" },
-    "bottom=false,top=true,shape=plain":     { "model": "synthesis:block/reactor_tank" },
-    "bottom=false,top=false,shape=window":   { "model": "synthesis:block/reactor_tank_window" },
-    "bottom=false,top=true,shape=window":    { "model": "synthesis:block/reactor_tank_window" },
-    "bottom=false,top=false,shape=window_ne": { "model": "synthesis:block/reactor_tank_window" },
-    "bottom=false,top=true,shape=window_ne":  { "model": "synthesis:block/reactor_tank_window" },
-    "bottom=false,top=false,shape=window_nw": { "model": "synthesis:block/reactor_tank_window" },
-    "bottom=false,top=true,shape=window_nw":  { "model": "synthesis:block/reactor_tank_window" },
-    "bottom=false,top=false,shape=window_se": { "model": "synthesis:block/reactor_tank_window" },
-    "bottom=false,top=true,shape=window_se":  { "model": "synthesis:block/reactor_tank_window" },
-    "bottom=false,top=false,shape=window_sw": { "model": "synthesis:block/reactor_tank_window" },
-    "bottom=false,top=true,shape=window_sw":  { "model": "synthesis:block/reactor_tank_window" },
-    "bottom=true,top=false,shape=plain":     { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=false,shape=window":    { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=false,shape=window_ne": { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=false,shape=window_nw": { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=false,shape=window_se": { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=false,shape=window_sw": { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=true,shape=plain":      { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=true,shape=window":     { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=true,shape=window_ne":  { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=true,shape=window_nw":  { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=true,shape=window_se":  { "model": "synthesis:block/reactor_tank_bottom" },
-    "bottom=true,top=true,shape=window_sw":  { "model": "synthesis:block/reactor_tank_bottom" }
+    "bottom=false,top=false,shape=plain": {
+      "model": "synthesis:block/industrial_tank/block_middle"
+    },
+    "bottom=false,top=false,shape=window": {
+      "model": "synthesis:block/industrial_tank/block_middle_window"
+    },
+    "bottom=false,top=false,shape=window_ne": {
+      "model": "synthesis:block/industrial_tank/block_middle_window_ne"
+    },
+    "bottom=false,top=false,shape=window_nw": {
+      "model": "synthesis:block/industrial_tank/block_middle_window_nw"
+    },
+    "bottom=false,top=false,shape=window_se": {
+      "model": "synthesis:block/industrial_tank/block_middle_window_se"
+    },
+    "bottom=false,top=false,shape=window_sw": {
+      "model": "synthesis:block/industrial_tank/block_middle_window_sw"
+    },
+    "bottom=false,top=true,shape=plain": {
+      "model": "synthesis:block/industrial_tank/block_top"
+    },
+    "bottom=false,top=true,shape=window": {
+      "model": "synthesis:block/industrial_tank/block_top_window"
+    },
+    "bottom=false,top=true,shape=window_ne": {
+      "model": "synthesis:block/industrial_tank/block_top_window_ne"
+    },
+    "bottom=false,top=true,shape=window_nw": {
+      "model": "synthesis:block/industrial_tank/block_top_window_nw"
+    },
+    "bottom=false,top=true,shape=window_se": {
+      "model": "synthesis:block/industrial_tank/block_top_window_se"
+    },
+    "bottom=false,top=true,shape=window_sw": {
+      "model": "synthesis:block/industrial_tank/block_top_window_sw"
+    },
+    "bottom=true,top=false,shape=plain": {
+      "model": "synthesis:block/industrial_tank/block_bottom"
+    },
+    "bottom=true,top=false,shape=window": {
+      "model": "synthesis:block/industrial_tank/block_bottom_window"
+    },
+    "bottom=true,top=false,shape=window_ne": {
+      "model": "synthesis:block/industrial_tank/block_bottom_window_ne"
+    },
+    "bottom=true,top=false,shape=window_nw": {
+      "model": "synthesis:block/industrial_tank/block_bottom_window_nw"
+    },
+    "bottom=true,top=false,shape=window_se": {
+      "model": "synthesis:block/industrial_tank/block_bottom_window_se"
+    },
+    "bottom=true,top=false,shape=window_sw": {
+      "model": "synthesis:block/industrial_tank/block_bottom_window_sw"
+    },
+    "bottom=true,top=true,shape=plain": {
+      "model": "synthesis:block/industrial_tank/block_single"
+    },
+    "bottom=true,top=true,shape=window": {
+      "model": "synthesis:block/industrial_tank/block_single_window"
+    },
+    "bottom=true,top=true,shape=window_ne": {
+      "model": "synthesis:block/industrial_tank/block_single_window_ne"
+    },
+    "bottom=true,top=true,shape=window_nw": {
+      "model": "synthesis:block/industrial_tank/block_single_window_nw"
+    },
+    "bottom=true,top=true,shape=window_se": {
+      "model": "synthesis:block/industrial_tank/block_single_window_se"
+    },
+    "bottom=true,top=true,shape=window_sw": {
+      "model": "synthesis:block/industrial_tank/block_single_window_sw"
+    }
   }
 }

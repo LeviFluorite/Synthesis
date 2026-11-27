@@ -3,11 +3,11 @@
   "input_fluids": [
     {
       "fluid": "synthesis:ammonia",
-      "amount": 22400
+      "amount": 4885
     },
     {
       "fluid": "synthesis:oxygen",
-      "amount": 44800
+      "amount": 9770
     }
   ],
   "min_heat": "seething",
@@ -15,12 +15,12 @@
   "output_fluids": [
     {
       "fluid": "synthesis:nitric_acid",
-      "amount": 69
+      "amount": 15
     },
     {
       "fluid": "minecraft:water",
-      "amount": 18
+      "amount": 4
     }
   ],
-  "processing_time": 200
+  "processing_time": 60
 }

@@ -3,23 +3,23 @@
   "input_fluids": [
     {
       "fluid": "synthesis:water_gas",
-      "amount": 44800
+      "amount": 9956
     },
     {
       "fluid": "minecraft:water",
-      "amount": 18
+      "amount": 4
     }
   ],
   "min_heat": "seething",
   "output_fluids": [
     {
       "fluid": "synthesis:hydrogen",
-      "amount": 44800
+      "amount": 9956
     },
     {
       "fluid": "synthesis:carbon_dioxide",
-      "amount": 22400
+      "amount": 4978
     }
   ],
-  "processing_time": 100
+  "processing_time": 50
 }

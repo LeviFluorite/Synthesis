@@ -220,6 +220,7 @@
   "jei.synthesis.fluid_mol": "%1$s mB ≈ %2$s mol",
   "jei.synthesis.mol_short": "≈ %s mol",
   "tooltip.synthesis.substance_amount": "Amount of substance: %s mol",
+  "tooltip.synthesis.gas_collector.content": "Contains: %1$s mB %2$s ≈ %3$s mol",
   "fluid.synthesis.viscose": "Viscose",
   "fluid.synthesis.nitric_acid": "Nitric Acid",
   "block.synthesis.viscose": "Viscose",

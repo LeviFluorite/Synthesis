@@ -43,10 +43,10 @@ TOLERANCE = 0.02  # 每个元素允许 ±2%（相对进出口较大者）
 ADJUST = {
     "electrolysis/brine.json": {
         "extra_inputs": [
-            {"fluid": "minecraft:water", "amount": 36},  # 2 mol H2O，随盐水带入并参与电解
+            {"fluid": "minecraft:water", "amount": 9},  # 0.5 mol H2O，随盐水带入并参与电解
         ],
         "omitted_outputs": [
-            {"fluid": "synthesis:hydrogen", "amount": 22400},  # 1 mol H2，无产物位，按约定省略
+            {"fluid": "synthesis:hydrogen", "amount": 5600},  # 0.25 mol H2，无产物位，按约定省略
         ],
     },
 }

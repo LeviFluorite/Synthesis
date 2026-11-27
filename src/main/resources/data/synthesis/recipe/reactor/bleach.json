@@ -3,22 +3,22 @@
   "input_fluids": [
     {
       "fluid": "synthesis:chlorine",
-      "amount": 22400
+      "amount": 4978
     },
     {
       "fluid": "synthesis:naoh_solution",
-      "amount": 222
+      "amount": 49
     }
   ],
   "output_fluids": [
     {
       "fluid": "synthesis:bleach",
-      "amount": 68
+      "amount": 15
     },
     {
       "fluid": "minecraft:water",
-      "amount": 18
+      "amount": 4
     }
   ],
-  "processing_time": 100
+  "processing_time": 50
 }

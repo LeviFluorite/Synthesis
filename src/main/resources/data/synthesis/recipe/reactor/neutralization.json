@@ -3,22 +3,22 @@
   "input_fluids": [
     {
       "fluid": "synthesis:hydrochloric_acid",
-      "amount": 83
+      "amount": 42
     },
     {
       "fluid": "synthesis:naoh_solution",
-      "amount": 111
+      "amount": 56
     }
   ],
   "output_fluids": [
     {
       "fluid": "synthesis:brine",
-      "amount": 185
+      "amount": 93
     },
     {
       "fluid": "minecraft:water",
-      "amount": 18
+      "amount": 9
     }
   ],
-  "processing_time": 80
+  "processing_time": 40
 }

@@ -33,7 +33,7 @@ public class SynthesisItems {
     public static final DeferredItem<LiquefierControllerItem> LIQUEFIER_CONTROLLER =
             ITEMS.register("liquefier_controller",
                     () -> new LiquefierControllerItem(new Item.Properties().stacksTo(64)));
-    /** 反应器控制器 — 右键普通 Create 流体储罐，整座转换为反应器多方块（每格消耗 1 个） */
+    /** 反应器控制器 — 右键普通 Create 流体储罐，整座转换为反应器多方块（整座固定消耗 1 个，不按格数） */
     public static final DeferredItem<ReactorControllerItem> REACTOR_CONTROLLER =
             ITEMS.register("reactor_controller",
                     () -> new ReactorControllerItem(new Item.Properties().stacksTo(64)));

@@ -2,28 +2,21 @@
   "type": "create:mechanical_crafting",
   "category": "misc",
   "pattern": [
-    "IIIIIIIII",
-    "IAAAAAAAI",
-    "IPPPPPPPI",
-    "IAPLLLPAI",
-    "IAPLLLPAI",
-    "IAPLLLPAI",
-    "IPPPPPPPI",
-    "IAAAAAAAI",
-    "IIIIIIIII"
+    "CCC",
+    "LCL",
+    "LSL",
+    "CCC",
+    "CCC"
   ],
   "key": {
-    "I": {
-      "item": "create:shaft"
-    },
-    "A": {
+    "C": {
       "item": "create:andesite_casing"
-    },
-    "P": {
-      "item": "create:iron_sheet"
     },
     "L": {
       "item": "minecraft:lightning_rod"
+    },
+    "S": {
+      "item": "create:shaft"
     }
   },
   "result": {

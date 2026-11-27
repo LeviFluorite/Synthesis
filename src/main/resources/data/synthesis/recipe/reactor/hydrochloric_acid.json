@@ -3,11 +3,11 @@
   "input_fluids": [
     {
       "fluid": "synthesis:hydrogen",
-      "amount": 22400
+      "amount": 3360
     },
     {
       "fluid": "synthesis:chlorine",
-      "amount": 22400
+      "amount": 3360
     }
   ],
   "min_heat": "kindled",
@@ -15,8 +15,8 @@
   "output_fluids": [
     {
       "fluid": "synthesis:hydrochloric_acid",
-      "amount": 167
+      "amount": 25
     }
   ],
-  "processing_time": 150
+  "processing_time": 40
 }

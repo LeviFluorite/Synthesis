@@ -1,6 +1,7 @@
 package com.zhushi.synthesis.content.gas_collector;
 
 import com.zhushi.synthesis.SynthesisFluids;
+import com.zhushi.synthesis.util.ChemUnits;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -176,6 +177,13 @@ public class GasCollectorItem extends Item {
                     .withStyle(ChatFormatting.AQUA)
                     .append(Component.literal(" " + fluid.getAmount() + "/" + CAPACITY + " mB")
                             .withStyle(ChatFormatting.WHITE)));
+            // 物质的量：基准 B（1 mB = 1 mL；气体 1 mol = 22,400 mB，水 1 mol = 18 mB），
+            // 换算与格式化统一走 ChemUnits，与 JEI 槽位 / 物品描述用的是同一套口径。
+            tooltip.add(Component.translatable("tooltip.synthesis.gas_collector.content",
+                            ChemUnits.formatMb(fluid.getAmount()),
+                            fluid.getHoverName(),
+                            ChemUnits.formatMol(ChemUnits.molOf(fluid)))
+                    .withStyle(ChatFormatting.GRAY));
         }
     }
 }

@@ -35,7 +35,7 @@ public class SynthesisConfig {
 
         ELECTROLYSIS_TANK_CAPACITY = BUILDER
                 .comment("电解槽每个储罐的容量（mB）")
-                .defineInRange("electrolysisTankCapacity", 2000, 100, 16000);
+                .defineInRange("electrolysisTankCapacity", 16000, 100, 64000);
 
         ELECTROLYSIS_STRESS = BUILDER
                 .comment("电解器占用的应力影响值")

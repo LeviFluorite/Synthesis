@@ -1,5 +1,5 @@
 {
-  "credit": "synthesis pressure valve — brass casing + flange only; the rotating shaft is drawn by PressureValveRenderer (create:block/shaft model)",
+  "credit": "synthesis pressure valve - brass casing with a recessed 6x6x8 shaft socket on the FACING side + brass ring flange; the rotating shaft is drawn by PressureValveRenderer (create:block/shaft, recessed 4px, never leaves the 16^3 cube)",
   "textures": {
     "particle": "create:block/brass_casing",
     "casing": "create:block/brass_casing",
@@ -7,26 +7,300 @@
   },
   "elements": [
     {
-      "from": [0, 0, 0],
-      "to": [16, 16, 16],
+      "name": "CasingBack",
+      "from": [
+        0,
+        0,
+        8
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
       "faces": {
-        "north": { "texture": "#casing" },
-        "east": { "texture": "#casing" },
-        "south": { "texture": "#casing" },
-        "west": { "texture": "#casing" },
-        "up": { "texture": "#casing" },
-        "down": { "texture": "#casing" }
+        "north": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "south": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing"
+        },
+        "down": {
+          "texture": "#casing"
+        }
       }
     },
     {
-      "from": [2, 2, -1],
-      "to": [14, 14, 0],
+      "name": "CasingFrontLeft",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        5,
+        16,
+        8
+      ],
       "faces": {
-        "north": { "uv": [2, 2, 14, 14], "texture": "#ring" },
-        "east": { "uv": [2, 2, 3, 14], "texture": "#ring" },
-        "west": { "uv": [13, 2, 14, 14], "texture": "#ring" },
-        "up": { "uv": [2, 2, 14, 3], "texture": "#ring" },
-        "down": { "uv": [2, 13, 14, 14], "texture": "#ring" }
+        "north": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "south": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing"
+        },
+        "down": {
+          "texture": "#casing"
+        }
+      }
+    },
+    {
+      "name": "CasingFrontRight",
+      "from": [
+        11,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "south": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing"
+        },
+        "down": {
+          "texture": "#casing"
+        }
+      }
+    },
+    {
+      "name": "CasingFrontBottom",
+      "from": [
+        5,
+        0,
+        0
+      ],
+      "to": [
+        11,
+        5,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "south": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing"
+        },
+        "down": {
+          "texture": "#casing"
+        }
+      }
+    },
+    {
+      "name": "CasingFrontTop",
+      "from": [
+        5,
+        11,
+        0
+      ],
+      "to": [
+        11,
+        16,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#casing"
+        },
+        "east": {
+          "texture": "#casing"
+        },
+        "south": {
+          "texture": "#casing"
+        },
+        "west": {
+          "texture": "#casing"
+        },
+        "up": {
+          "texture": "#casing"
+        },
+        "down": {
+          "texture": "#casing"
+        }
+      }
+    },
+    {
+      "name": "FlangeLeft",
+      "from": [
+        2,
+        2,
+        -1
+      ],
+      "to": [
+        5,
+        14,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ring"
+        },
+        "east": {
+          "texture": "#ring"
+        },
+        "south": {
+          "texture": "#ring"
+        },
+        "west": {
+          "texture": "#ring"
+        },
+        "up": {
+          "texture": "#ring"
+        },
+        "down": {
+          "texture": "#ring"
+        }
+      }
+    },
+    {
+      "name": "FlangeRight",
+      "from": [
+        11,
+        2,
+        -1
+      ],
+      "to": [
+        14,
+        14,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ring"
+        },
+        "east": {
+          "texture": "#ring"
+        },
+        "south": {
+          "texture": "#ring"
+        },
+        "west": {
+          "texture": "#ring"
+        },
+        "up": {
+          "texture": "#ring"
+        },
+        "down": {
+          "texture": "#ring"
+        }
+      }
+    },
+    {
+      "name": "FlangeBottom",
+      "from": [
+        5,
+        2,
+        -1
+      ],
+      "to": [
+        11,
+        5,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ring"
+        },
+        "east": {
+          "texture": "#ring"
+        },
+        "south": {
+          "texture": "#ring"
+        },
+        "west": {
+          "texture": "#ring"
+        },
+        "up": {
+          "texture": "#ring"
+        },
+        "down": {
+          "texture": "#ring"
+        }
+      }
+    },
+    {
+      "name": "FlangeTop",
+      "from": [
+        5,
+        11,
+        -1
+      ],
+      "to": [
+        11,
+        14,
+        0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#ring"
+        },
+        "east": {
+          "texture": "#ring"
+        },
+        "south": {
+          "texture": "#ring"
+        },
+        "west": {
+          "texture": "#ring"
+        },
+        "up": {
+          "texture": "#ring"
+        },
+        "down": {
+          "texture": "#ring"
+        }
       }
     }
   ]

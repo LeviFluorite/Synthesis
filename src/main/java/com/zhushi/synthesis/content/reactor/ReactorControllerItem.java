@@ -29,8 +29,9 @@ import org.jetbrains.annotations.NotNull;
  * 只是在该结构 controller 的 {@code FluidTankBlockEntity} 上挂一份
  * {@link ReactorData}（见 {@code ReactorDataHolder}）。
  *
- * <p>消耗规则：<b>每格消耗 1 个控制器</b>（创造模式不消耗），与多方块替换方案一致；
- * 数量不足则原地失败并提示，不会出现「激活了一半」的中间态。
+ * <p>消耗规则：<b>整座结构固定消耗 1 个控制器</b>（创造模式不消耗，与结构大小无关）。
+ * 1.0.82 用户反馈否定「每格消耗 N 个」：手里有 1 个控制器即可激活任意 ≤3×8 的储罐结构，
+ * 激活是一次性事务（写数据 + 扣 1 个），不会出现「激活了一半」的中间态。
  *
  * <p>激活成功后：
  * <ul>
@@ -41,13 +42,15 @@ import org.jetbrains.annotations.NotNull;
  */
 public class ReactorControllerItem extends Item {
 
+    /** 激活整座结构固定消耗的控制器数量（与储罐格数无关；1.0.82 用户反馈）。 */
+    private static final int CONTROLLER_COST = 1;
+
     /** 提示文案暂用字面量：本次改动边界不含 lang 文件，正式 i18n 键待后续补齐。 */
     private static final String MSG_ALREADY_ACTIVE =
             "该储罐已是工业反应釜 / This fluid tank is already an industrial reaction kettle";
-    private static final String MSG_NOT_ENOUGH =
-            "控制器不足：需要 %s 个 / Not enough Reactor Controllers: need %s";
     private static final String MSG_ACTIVATED =
-            "工业反应釜已激活（%s 格）/ Industrial reaction kettle activated (%s blocks)";
+            "工业反应釜已激活（%s 格，消耗 1 个控制器） / "
+                    + "Industrial reaction kettle activated (%s blocks, consumed 1 controller)";
 
     public ReactorControllerItem(Item.Properties properties) {
         super(properties);
@@ -94,21 +97,16 @@ public class ReactorControllerItem extends Item {
             return InteractionResult.FAIL;
         }
 
-        // 3) 每格 1 个控制器：数量不足不激活
+        // 3) 结构格数只用于提示文案；控制器消耗固定 1 个，与格数无关（1.0.82 用户反馈否定按格消耗）
         int blocks = width * width * height;
         ItemStack stack = context.getItemInHand();
-        if (!player.isCreative() && stack.getCount() < blocks) {
-            sendActionBar(player, Component.literal(String.format(MSG_NOT_ENOUGH, blocks, blocks))
-                    .withStyle(ChatFormatting.RED));
-            return InteractionResult.FAIL;
-        }
 
         // 4) 激活：只写反应数据（ReactorData 内部完成容量对齐 + 能力刷新），不 setBlock
         holder.synthesis$activateReactor(width, height);
 
-        // 5) 消耗控制器（创造模式不消耗）
+        // 5) 消耗控制器：整座结构固定 1 个（创造模式不消耗；不再按格数扣）
         if (!player.isCreative()) {
-            stack.shrink(blocks);
+            stack.shrink(CONTROLLER_COST);
         }
 
         BlockPos controllerPos = controller.getBlockPos();

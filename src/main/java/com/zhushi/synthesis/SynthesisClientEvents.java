@@ -1,8 +1,9 @@
 package com.zhushi.synthesis;
 
+import com.zhushi.synthesis.client.IndustrialTankShellRenderer;
 import com.zhushi.synthesis.client.SyringeItemExtensions;
 import com.zhushi.synthesis.client.SyringeItemModel;
-import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellRenderer;
+import com.zhushi.synthesis.content.electrolysis.ElectrolyzerRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
 import com.zhushi.synthesis.content.reactor.PressureValveRenderer;
 import com.zhushi.synthesis.content.reactor.ReactorRenderer;
@@ -37,11 +38,20 @@ public class SynthesisClientEvents {
         // 加压阀：机壳/法兰在模型里，轴由渲染器按 FACING 动态绘制并随自身网络转速旋转
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.PRESSURE_VALVE.get(), PressureValveRenderer::new);
-        // 电解槽：顶面传动杆，随正上方电解器的转速旋转（电解槽自身不是动能方块）
+        // 电解槽：1.0.82 曾在槽体顶面渲染一根"随上方电解器转速旋转"的轴，但实机观感是
+        // 「电解槽（一个敞口电解池）里插着一根传动杆」，用户 1.0.83 明确反馈这是多余的
+        //（截图：池子里凭空多一根轴）。传动接口本来就在电解器身上（FACING 恒 UP、轴在顶面），
+        // 电解槽只是被动池体 —— 因此不再给电解槽注册任何传动杆渲染器（ElectrolysisCellRenderer 已删除）。
+        // 电解器：顶面传动杆（Create 轴模型，沿 UP 伸出 4px，随自身网络转速旋转）。
+        // 1.0.83 用户反馈「顶面看不到轴」—— 旧版本渲染器画的是朝下伸进放电格的轴且未注册；
+        // 现在电解器统一在顶面出轴，必须注册才会出现在实机里。
         event.registerBlockEntityRenderer(
-                SynthesisBlockEntities.ELECTROLYSIS_CELL.get(), ElectrolysisCellRenderer::new);
-        // 电解器：传动杆是模型内嵌短轴（electrolyzer.json 底部 6,0,6→10,5,10），
-        // 不再额外渲染方块下方一格的外部轴（ElectrolyzerRenderer 保留但未注册）
+                SynthesisBlockEntities.ELECTROLYZER.get(), ElectrolyzerRenderer::new);
+        // 工业反应釜（就地激活的 Create 流体储罐）：代理 Create 原生 FluidTankRenderer（保留液面/窗户），
+        // 仅对挂有已激活 ReactorData 的整座储罐结构额外叠加一层银灰工业外壳（见类注释）。
+        event.registerBlockEntityRenderer(
+                com.simibubi.create.AllBlockEntityTypes.FLUID_TANK.get(),
+                com.zhushi.synthesis.client.IndustrialTankShellRenderer::new);
     }
 
     /** 实体渲染器：投掷物用原版抛射物渲染器（按实体携带物品渲染） */
