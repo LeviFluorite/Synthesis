@@ -1,99 +1,118 @@
 {
-	"format_version": "1.21.11",
-	"credit": "Made with Blockbench",
-	"parent": "minecraft:block/block",
-	"textures": {
-		"particle": "synthesis:block/electrolysis_cell_side",
-		"shell": "synthesis:block/electrolysis_cell_side",
-		"rim": "synthesis:block/electrolysis_cell_top",
-		"inner": "synthesis:block/electrolysis_cell_inner",
-		"bottom": "synthesis:block/electrolysis_cell_bottom",
-		"electrode": "synthesis:block/electrolysis_cell_electrode"
-	},
-	"elements": [
-		{
-			"from": [0, 0, 0],
-			"to": [16, 2, 16],
-			"faces": {
-				"north": {"uv": [0, 14, 16, 16], "texture": "#shell"},
-				"east": {"uv": [0, 14, 16, 16], "texture": "#shell"},
-				"south": {"uv": [0, 14, 16, 16], "texture": "#shell"},
-				"west": {"uv": [0, 14, 16, 16], "texture": "#shell"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#inner"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#bottom"}
-			}
-		},
-		{
-			"from": [0, 2, 0],
-			"to": [16, 15, 3],
-			"faces": {
-				"north": {"uv": [0, 1, 16, 14], "texture": "#shell"},
-				"east": {"uv": [13, 1, 16, 14], "texture": "#shell"},
-				"south": {"uv": [0, 1, 16, 14], "texture": "#inner"},
-				"west": {"uv": [0, 1, 3, 14], "texture": "#shell"},
-				"up": {"uv": [0, 0, 16, 3], "texture": "#rim"},
-				"down": {"uv": [0, 13, 16, 16], "texture": "#inner"}
-			}
-		},
-		{
-			"from": [0, 2, 13],
-			"to": [16, 15, 16],
-			"faces": {
-				"north": {"uv": [0, 1, 16, 14], "texture": "#inner"},
-				"east": {"uv": [0, 1, 3, 14], "texture": "#shell"},
-				"south": {"uv": [0, 1, 16, 14], "texture": "#shell"},
-				"west": {"uv": [13, 1, 16, 14], "texture": "#shell"},
-				"up": {"uv": [0, 13, 16, 16], "texture": "#rim"},
-				"down": {"uv": [0, 0, 16, 3], "texture": "#inner"}
-			}
-		},
-		{
-			"from": [0, 2, 3],
-			"to": [3, 15, 13],
-			"faces": {
-				"north": {"uv": [13, 1, 16, 14], "texture": "#shell"},
-				"east": {"uv": [3, 1, 13, 14], "texture": "#inner"},
-				"south": {"uv": [0, 1, 3, 14], "texture": "#shell"},
-				"west": {"uv": [3, 1, 13, 14], "texture": "#shell"},
-				"up": {"uv": [0, 3, 3, 13], "texture": "#rim"},
-				"down": {"uv": [0, 3, 3, 13], "texture": "#inner"}
-			}
-		},
-		{
-			"from": [13, 2, 3],
-			"to": [16, 15, 13],
-			"faces": {
-				"north": {"uv": [0, 1, 3, 14], "texture": "#shell"},
-				"east": {"uv": [3, 1, 13, 14], "texture": "#shell"},
-				"south": {"uv": [13, 1, 16, 14], "texture": "#shell"},
-				"west": {"uv": [3, 1, 13, 14], "texture": "#inner"},
-				"up": {"uv": [13, 3, 16, 13], "texture": "#rim"},
-				"down": {"uv": [13, 3, 16, 13], "texture": "#inner"}
-			}
-		},
-		{
-			"from": [5, 2, 4],
-			"to": [6, 13, 12],
-			"faces": {
-				"north": {"uv": [10, 3, 11, 14], "texture": "#electrode"},
-				"east": {"uv": [4, 3, 12, 14], "texture": "#electrode"},
-				"south": {"uv": [5, 3, 6, 14], "texture": "#electrode"},
-				"west": {"uv": [4, 3, 12, 14], "texture": "#electrode"},
-				"up": {"uv": [5, 4, 6, 12], "texture": "#electrode"},
-				"down": {"uv": [5, 4, 6, 12], "texture": "#electrode"}
-			}
-		},
-		{
-			"from": [10, 2, 4],
-			"to": [11, 13, 12],
-			"faces": {
-				"north": {"uv": [5, 3, 6, 14], "texture": "#electrode"},
-				"east": {"uv": [4, 3, 12, 14], "texture": "#electrode"},
-				"south": {"uv": [10, 3, 11, 14], "texture": "#electrode"},
-				"west": {"uv": [4, 3, 12, 14], "texture": "#electrode"},
-				"up": {"uv": [10, 4, 11, 12], "texture": "#electrode"},
-				"down": {"uv": [10, 4, 11, 12], "texture": "#electrode"}
-			}
-		}
-	]
+  "parent": "minecraft:block/block",
+  "credit": "synthesis electrolysis cell - metal tank with a recessed top socket: the top face keeps a raised rim (y14-16) on all four sides, the centre is recessed 2px (floor y14) and holds the two electrode plates plus the shaft end drawn by ElectrolysisCellRenderer (create:block/shaft, 12px long, end flush with the block top). Whole model stays inside the 16^3 cube.",
+  "textures": {
+    "particle": "synthesis:block/electrolysis_cell_side",
+    "shell": "synthesis:block/electrolysis_cell_side",
+    "rim": "synthesis:block/electrolysis_cell_top",
+    "inner": "synthesis:block/electrolysis_cell_inner",
+    "bottom": "synthesis:block/electrolysis_cell_bottom",
+    "electrode": "synthesis:block/electrolysis_cell_electrode"
+  },
+  "elements": [
+    {
+      "name": "BottomPlate",
+      "from": [0, 0, 0],
+      "to": [16, 2, 16],
+      "faces": {
+        "north": { "uv": [0, 14, 16, 16], "texture": "#shell" },
+        "east": { "uv": [0, 14, 16, 16], "texture": "#shell" },
+        "south": { "uv": [0, 14, 16, 16], "texture": "#shell" },
+        "west": { "uv": [0, 14, 16, 16], "texture": "#shell" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#inner" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#bottom" }
+      }
+    },
+    {
+      "name": "TankBody",
+      "from": [0, 2, 0],
+      "to": [16, 14, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#shell" },
+        "east": { "uv": [0, 0, 16, 16], "texture": "#shell" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#shell" },
+        "west": { "uv": [0, 0, 16, 16], "texture": "#shell" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#inner" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#inner" }
+      }
+    },
+    {
+      "name": "RimNorth",
+      "from": [0, 14, 0],
+      "to": [16, 16, 3],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 2], "texture": "#shell" },
+        "east": { "uv": [0, 0, 3, 2], "texture": "#shell" },
+        "south": { "uv": [0, 0, 16, 2], "texture": "#inner" },
+        "west": { "uv": [0, 0, 3, 2], "texture": "#shell" },
+        "up": { "uv": [0, 0, 16, 3], "texture": "#rim" },
+        "down": { "uv": [0, 0, 16, 3], "texture": "#inner" }
+      }
+    },
+    {
+      "name": "RimSouth",
+      "from": [0, 14, 13],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 2], "texture": "#inner" },
+        "east": { "uv": [0, 0, 3, 2], "texture": "#shell" },
+        "south": { "uv": [0, 0, 16, 2], "texture": "#shell" },
+        "west": { "uv": [0, 0, 3, 2], "texture": "#shell" },
+        "up": { "uv": [0, 13, 16, 16], "texture": "#rim" },
+        "down": { "uv": [0, 0, 16, 3], "texture": "#inner" }
+      }
+    },
+    {
+      "name": "RimWest",
+      "from": [0, 14, 3],
+      "to": [3, 16, 13],
+      "faces": {
+        "north": { "uv": [0, 0, 3, 2], "texture": "#shell" },
+        "east": { "uv": [0, 0, 10, 2], "texture": "#inner" },
+        "south": { "uv": [0, 0, 3, 2], "texture": "#shell" },
+        "west": { "uv": [0, 0, 10, 2], "texture": "#shell" },
+        "up": { "uv": [0, 3, 3, 13], "texture": "#rim" },
+        "down": { "uv": [0, 3, 3, 13], "texture": "#inner" }
+      }
+    },
+    {
+      "name": "RimEast",
+      "from": [13, 14, 3],
+      "to": [16, 16, 13],
+      "faces": {
+        "north": { "uv": [0, 0, 3, 2], "texture": "#shell" },
+        "east": { "uv": [0, 0, 10, 2], "texture": "#shell" },
+        "south": { "uv": [0, 0, 3, 2], "texture": "#shell" },
+        "west": { "uv": [0, 0, 10, 2], "texture": "#inner" },
+        "up": { "uv": [13, 3, 16, 13], "texture": "#rim" },
+        "down": { "uv": [13, 3, 16, 13], "texture": "#inner" }
+      }
+    },
+    {
+      "name": "ElectrodeWest",
+      "from": [4, 14, 4],
+      "to": [5, 15, 12],
+      "faces": {
+        "north": { "uv": [4, 3, 5, 4], "texture": "#electrode" },
+        "east": { "uv": [4, 3, 12, 4], "texture": "#electrode" },
+        "south": { "uv": [4, 3, 5, 4], "texture": "#electrode" },
+        "west": { "uv": [4, 3, 12, 4], "texture": "#electrode" },
+        "up": { "uv": [4, 3, 5, 11], "texture": "#electrode" },
+        "down": { "uv": [4, 3, 5, 11], "texture": "#electrode" }
+      }
+    },
+    {
+      "name": "ElectrodeEast",
+      "from": [11, 14, 4],
+      "to": [12, 15, 12],
+      "faces": {
+        "north": { "uv": [11, 3, 12, 4], "texture": "#electrode" },
+        "east": { "uv": [4, 3, 12, 4], "texture": "#electrode" },
+        "south": { "uv": [11, 3, 12, 4], "texture": "#electrode" },
+        "west": { "uv": [4, 3, 12, 4], "texture": "#electrode" },
+        "up": { "uv": [11, 3, 12, 11], "texture": "#electrode" },
+        "down": { "uv": [11, 3, 12, 11], "texture": "#electrode" }
+      }
+    }
+  ]
 }

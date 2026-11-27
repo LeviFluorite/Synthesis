@@ -3,6 +3,7 @@ package com.zhushi.synthesis;
 import com.zhushi.synthesis.client.IndustrialTankShellRenderer;
 import com.zhushi.synthesis.client.SyringeItemExtensions;
 import com.zhushi.synthesis.client.SyringeItemModel;
+import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellRenderer;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
 import com.zhushi.synthesis.content.reactor.PressureValveRenderer;
@@ -35,13 +36,16 @@ public class SynthesisClientEvents {
         // 实验室反应釜：顶部凹槽里的传动杆（Create shaft 模型，随加压阀上报的结构速度旋转）
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.REACTOR.get(), ReactorRenderer::new);
-        // 加压阀：机壳/法兰在模型里，轴由渲染器按 FACING 动态绘制并随自身网络转速旋转
+        // 加压阀：机壳 + FACING 面凹槽在模型里，轴由渲染器按 FACING 动态绘制并随自身网络转速旋转
+        // （1.0.87 起轴长压缩到 12px、轴端与方块外表面齐平，整根轴不超出 16³）。
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.PRESSURE_VALVE.get(), PressureValveRenderer::new);
-        // 电解槽：1.0.82 曾在槽体顶面渲染一根"随上方电解器转速旋转"的轴，但实机观感是
-        // 「电解槽（一个敞口电解池）里插着一根传动杆」，用户 1.0.83 明确反馈这是多余的
-        //（截图：池子里凭空多一根轴）。传动接口本来就在电解器身上（FACING 恒 UP、轴在顶面），
-        // 电解槽只是被动池体 —— 因此不再给电解槽注册任何传动杆渲染器（ElectrolysisCellRenderer 已删除）。
+        // 电解槽：1.0.87 用户要求「顶面四周凸、中间凹，轴端在凹槽里露出且不伸出方块」——
+        // 方块模型（electrolysis_cell.json）已把顶面做成下沉 2px 的凹槽，这里重新注册
+        // ElectrolysisCellRenderer：在凹槽内画一截 Create 轴（12px 长、轴端与顶面齐平），
+        // 旋转角度取正上方电解器的转速（槽体本身不是 kinetic 方块）。
+        event.registerBlockEntityRenderer(
+                SynthesisBlockEntities.ELECTROLYSIS_CELL.get(), ElectrolysisCellRenderer::new);
         // 电解器：顶面传动杆（Create 轴模型，沿 UP 伸出 4px，随自身网络转速旋转）。
         // 1.0.83 用户反馈「顶面看不到轴」—— 旧版本渲染器画的是朝下伸进放电格的轴且未注册；
         // 现在电解器统一在顶面出轴，必须注册才会出现在实机里。

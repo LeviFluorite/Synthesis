@@ -1,306 +1,76 @@
 {
-  "credit": "synthesis pressure valve - brass casing with a recessed 6x6x8 shaft socket on the FACING side + brass ring flange; the rotating shaft is drawn by PressureValveRenderer (create:block/shaft, recessed 4px, never leaves the 16^3 cube)",
+  "parent": "minecraft:block/block",
+  "credit": "synthesis pressure valve - brass casing; the FACING face is a socket groove: brass rim raised to the face plane, centre recessed 2px with a dark socket floor. The rotating shaft is drawn by PressureValveRenderer (create:block/shaft, 12px long, end flush with the block face), so the whole block stays inside the 16^3 cube. Static model only - no logic here.",
   "textures": {
     "particle": "create:block/brass_casing",
     "casing": "create:block/brass_casing",
-    "ring": "create:block/brass_block"
+    "rim": "create:block/brass_block",
+    "socket": "create:block/gearbox"
   },
   "elements": [
     {
-      "name": "CasingBack",
-      "from": [
-        0,
-        0,
-        8
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
+      "name": "Casing",
+      "from": [0, 0, 2],
+      "to": [16, 16, 16],
       "faces": {
-        "north": {
-          "texture": "#casing"
-        },
-        "east": {
-          "texture": "#casing"
-        },
-        "south": {
-          "texture": "#casing"
-        },
-        "west": {
-          "texture": "#casing"
-        },
-        "up": {
-          "texture": "#casing"
-        },
-        "down": {
-          "texture": "#casing"
-        }
+        "north": { "uv": [0, 0, 16, 16], "texture": "#socket" },
+        "east": { "uv": [0, 0, 16, 14], "texture": "#casing" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#casing" },
+        "west": { "uv": [0, 0, 16, 14], "texture": "#casing" },
+        "up": { "uv": [0, 0, 16, 14], "texture": "#casing" },
+        "down": { "uv": [0, 0, 16, 14], "texture": "#casing" }
       }
     },
     {
-      "name": "CasingFrontLeft",
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        5,
-        16,
-        8
-      ],
+      "name": "RimTop",
+      "from": [0, 13, 0],
+      "to": [16, 16, 2],
       "faces": {
-        "north": {
-          "texture": "#casing"
-        },
-        "east": {
-          "texture": "#casing"
-        },
-        "south": {
-          "texture": "#casing"
-        },
-        "west": {
-          "texture": "#casing"
-        },
-        "up": {
-          "texture": "#casing"
-        },
-        "down": {
-          "texture": "#casing"
-        }
+        "north": { "uv": [0, 0, 16, 3], "texture": "#rim" },
+        "east": { "uv": [0, 0, 2, 3], "texture": "#rim" },
+        "south": { "uv": [0, 0, 16, 3], "texture": "#rim" },
+        "west": { "uv": [0, 0, 2, 3], "texture": "#rim" },
+        "up": { "uv": [0, 0, 16, 2], "texture": "#rim" },
+        "down": { "uv": [0, 0, 16, 2], "texture": "#rim" }
       }
     },
     {
-      "name": "CasingFrontRight",
-      "from": [
-        11,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        8
-      ],
+      "name": "RimBottom",
+      "from": [0, 0, 0],
+      "to": [16, 3, 2],
       "faces": {
-        "north": {
-          "texture": "#casing"
-        },
-        "east": {
-          "texture": "#casing"
-        },
-        "south": {
-          "texture": "#casing"
-        },
-        "west": {
-          "texture": "#casing"
-        },
-        "up": {
-          "texture": "#casing"
-        },
-        "down": {
-          "texture": "#casing"
-        }
+        "north": { "uv": [0, 13, 16, 16], "texture": "#rim" },
+        "east": { "uv": [0, 13, 2, 16], "texture": "#rim" },
+        "south": { "uv": [0, 13, 16, 16], "texture": "#rim" },
+        "west": { "uv": [0, 13, 2, 16], "texture": "#rim" },
+        "up": { "uv": [0, 0, 16, 3], "texture": "#rim" },
+        "down": { "uv": [0, 0, 16, 2], "texture": "#rim" }
       }
     },
     {
-      "name": "CasingFrontBottom",
-      "from": [
-        5,
-        0,
-        0
-      ],
-      "to": [
-        11,
-        5,
-        8
-      ],
+      "name": "RimWest",
+      "from": [0, 3, 0],
+      "to": [3, 13, 2],
       "faces": {
-        "north": {
-          "texture": "#casing"
-        },
-        "east": {
-          "texture": "#casing"
-        },
-        "south": {
-          "texture": "#casing"
-        },
-        "west": {
-          "texture": "#casing"
-        },
-        "up": {
-          "texture": "#casing"
-        },
-        "down": {
-          "texture": "#casing"
-        }
+        "north": { "uv": [0, 3, 3, 13], "texture": "#rim" },
+        "east": { "uv": [0, 3, 2, 13], "texture": "#rim" },
+        "south": { "uv": [0, 3, 3, 13], "texture": "#rim" },
+        "west": { "uv": [0, 3, 2, 13], "texture": "#rim" },
+        "up": { "uv": [0, 0, 3, 2], "texture": "#rim" },
+        "down": { "uv": [0, 0, 3, 2], "texture": "#rim" }
       }
     },
     {
-      "name": "CasingFrontTop",
-      "from": [
-        5,
-        11,
-        0
-      ],
-      "to": [
-        11,
-        16,
-        8
-      ],
+      "name": "RimEast",
+      "from": [13, 3, 0],
+      "to": [16, 13, 2],
       "faces": {
-        "north": {
-          "texture": "#casing"
-        },
-        "east": {
-          "texture": "#casing"
-        },
-        "south": {
-          "texture": "#casing"
-        },
-        "west": {
-          "texture": "#casing"
-        },
-        "up": {
-          "texture": "#casing"
-        },
-        "down": {
-          "texture": "#casing"
-        }
-      }
-    },
-    {
-      "name": "FlangeLeft",
-      "from": [
-        2,
-        2,
-        -1
-      ],
-      "to": [
-        5,
-        14,
-        0
-      ],
-      "faces": {
-        "north": {
-          "texture": "#ring"
-        },
-        "east": {
-          "texture": "#ring"
-        },
-        "south": {
-          "texture": "#ring"
-        },
-        "west": {
-          "texture": "#ring"
-        },
-        "up": {
-          "texture": "#ring"
-        },
-        "down": {
-          "texture": "#ring"
-        }
-      }
-    },
-    {
-      "name": "FlangeRight",
-      "from": [
-        11,
-        2,
-        -1
-      ],
-      "to": [
-        14,
-        14,
-        0
-      ],
-      "faces": {
-        "north": {
-          "texture": "#ring"
-        },
-        "east": {
-          "texture": "#ring"
-        },
-        "south": {
-          "texture": "#ring"
-        },
-        "west": {
-          "texture": "#ring"
-        },
-        "up": {
-          "texture": "#ring"
-        },
-        "down": {
-          "texture": "#ring"
-        }
-      }
-    },
-    {
-      "name": "FlangeBottom",
-      "from": [
-        5,
-        2,
-        -1
-      ],
-      "to": [
-        11,
-        5,
-        0
-      ],
-      "faces": {
-        "north": {
-          "texture": "#ring"
-        },
-        "east": {
-          "texture": "#ring"
-        },
-        "south": {
-          "texture": "#ring"
-        },
-        "west": {
-          "texture": "#ring"
-        },
-        "up": {
-          "texture": "#ring"
-        },
-        "down": {
-          "texture": "#ring"
-        }
-      }
-    },
-    {
-      "name": "FlangeTop",
-      "from": [
-        5,
-        11,
-        -1
-      ],
-      "to": [
-        11,
-        14,
-        0
-      ],
-      "faces": {
-        "north": {
-          "texture": "#ring"
-        },
-        "east": {
-          "texture": "#ring"
-        },
-        "south": {
-          "texture": "#ring"
-        },
-        "west": {
-          "texture": "#ring"
-        },
-        "up": {
-          "texture": "#ring"
-        },
-        "down": {
-          "texture": "#ring"
-        }
+        "north": { "uv": [13, 3, 16, 13], "texture": "#rim" },
+        "east": { "uv": [14, 3, 16, 13], "texture": "#rim" },
+        "south": { "uv": [13, 3, 16, 13], "texture": "#rim" },
+        "west": { "uv": [14, 3, 16, 13], "texture": "#rim" },
+        "up": { "uv": [0, 0, 3, 2], "texture": "#rim" },
+        "down": { "uv": [0, 0, 3, 2], "texture": "#rim" }
       }
     }
   ]
