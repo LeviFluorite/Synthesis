@@ -93,6 +93,14 @@ public class SynthesisItems {
     public static final DeferredItem<CrudeOilBucketItem> AMMONIA_BUCKET = bucket("ammonia_bucket", () -> SynthesisFluids.AMMONIA.get());
     public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_AMMONIA_BUCKET = bucket("liquefied_ammonia_bucket", () -> SynthesisFluids.LIQUEFIED_AMMONIA.get());
 
+    // ========== 补充液化气体桶（原本没有液化态的气体 → 液化产物） ==========
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_HYDROGEN_BUCKET = bucket("liquefied_hydrogen_bucket", () -> SynthesisFluids.LIQUEFIED_HYDROGEN.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_CHLORINE_BUCKET = bucket("liquefied_chlorine_bucket", () -> SynthesisFluids.LIQUEFIED_CHLORINE.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_WATER_GAS_BUCKET = bucket("liquefied_water_gas_bucket", () -> SynthesisFluids.LIQUEFIED_WATER_GAS.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_CRUDE_COAL_GAS_BUCKET = bucket("liquefied_crude_coal_gas_bucket", () -> SynthesisFluids.LIQUEFIED_CRUDE_COAL_GAS.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_MIXED_C3_BUCKET = bucket("liquefied_mixed_c3_bucket", () -> SynthesisFluids.LIQUEFIED_MIXED_C3.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_MIXED_C4_BUCKET = bucket("liquefied_mixed_c4_bucket", () -> SynthesisFluids.LIQUEFIED_MIXED_C4.get());
+
     // ========== 氯碱工业流体桶 ==========
     public static final DeferredItem<CrudeOilBucketItem> BRINE_BUCKET = bucket("brine_bucket", () -> SynthesisFluids.BRINE.get());
     public static final DeferredItem<CrudeOilBucketItem> CHLORINE_BUCKET = bucket("chlorine_bucket", () -> SynthesisFluids.CHLORINE.get());

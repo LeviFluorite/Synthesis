@@ -2,5 +2,5 @@
   "type": "synthesis:liquefaction",
   "input": { "fluid": "synthesis:coal_gas", "amount": 50 },
   "output": { "fluid": "synthesis:liquefied_coal_gas", "amount": 5 },
-  "processing_time": 20
+  "processing_time": 10
 }

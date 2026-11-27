@@ -186,10 +186,9 @@ public abstract class AbstractTankControllerItem extends Item {
                 baseBE.setWidth(tankWidth);
                 baseBE.setHeight(tankHeight);
 
-                // 应用流体策略（子类自定义分层）
-                applyFluidStrategy(level, controllerPos, tankFluid, tankWidth, tankHeight);
-
-                // 手动设置所有方块的控制块位置和尺寸
+                // 先把尺寸同步给所有格子，再分配流体：
+                // 否则非控制器的罐（如液化器塔顶进气罐）容量还是默认 1×1 的 8000 mB，
+                // 转换时超出部分会被 fill 静默截断（流体凭空消失）。
                 for (BlockPos bp : positions) {
                     if (bp.equals(controllerPos)) continue;
                     BlockEntity other = level.getBlockEntity(bp);
@@ -199,6 +198,9 @@ public abstract class AbstractTankControllerItem extends Item {
                         otherBE.setHeight(tankHeight);
                     }
                 }
+
+                // 应用流体策略（子类自定义分层，此时所有格子容量已是结构尺寸）
+                applyFluidStrategy(level, controllerPos, tankFluid, tankWidth, tankHeight);
 
                 // 更新方块状态
                 baseBE.updateBlockState();

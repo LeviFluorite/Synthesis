@@ -12,28 +12,38 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * 电解器方块实体渲染器 —— 在机壳<b>顶面</b>画一根 Create 官方轴模型（套壳轴），
- * 沿 UP 方向伸出 {@value #PROTRUSION_PX}px，并用 Create 标准动能旋转
- * （{@link #standardKineticRotationTransform}）让它随<b>自身动能网络转速</b>旋转。
+ * 电解器方块实体渲染器 —— 在机壳<b>顶面凹槽内</b>画一根 Create 官方轴模型，
+ * 并用 Create 标准动能旋转（{@link #standardKineticRotationTransform}）让它随
+ * <b>自身动能网络转速</b>旋转。
  *
- * <p><b>1.0.83 用户反馈</b>：「synthesis:electrolyzer 顶面应出现 Create 套壳轴（截图看不到轴）」。
- * 旧版本本类画的是「向下伸进放电格」的外部轴，而 1.0.82 起该类干脆没被注册
- * （{@code SynthesisClientEvents} 注释写着「保留但未注册」），方块模型里内嵌的短轴又被机壳完全挡住
- * —— 于是实机顶面一根轴都看不到。现在改成与玩家直觉一致的「轴口朝上」：轴从顶面伸出 4px。</p>
+ * <p><b>1.0.89 用户反馈：电解器传动杆仍然凸出方块外（旧代码把 16px 长的轴整体上推 4px，
+ * 轴占 y[4,20]，上面 4px 露在方块外）。</b>现在与加压阀同一套做法，把轴收进顶面凹槽：</p>
+ * <ol>
+ *   <li>先沿 +Y 平移 {@value #OUTWARD_SHIFT_PX}px（<b>必须在压缩之前</b>——PoseStack 右乘、
+ *       顶点从右往左作用，先 translate 才不会被后面的 0.75 缩放压缩掉，否则外推量会变成 1.5px）；</li>
+ *   <li>再绕方块中心把轴沿 Y 压缩到 {@value #AXIS_LENGTH_PX}px：16px → [2,14]。</li>
+ * </ol>
+ * <p>两者合成后顶点坐标 {@code a' = 2 + 8 + 0.75·(a - 8)}：轴占 <b>y∈[4,16]</b>，
+ * <b>轴端面正好落在方块顶面（16px）</b>，不越界、也不留缝；方块内 y4-14 的那截被机壳遮住，
+ * 凹槽（{@code electrolyzer.json} / {@code electrolyzer_on.json} 的顶面下沉 2px）里露出 2px 轴段。</p>
  *
  * <p>朝向依据：电解器是 {@code DirectionalKineticBlock}，{@code FACING} 恒为 {@code UP}
  * （{@link ElectrolyzerBlock#getStateForPlacement} / {@code onPlace} 强制），
  * {@code hasShaftTowards} 只在 {@code UP} 返回 true，{@code getRotationAxis} 恒为 Y ——
- * 所以这里轴固定沿 Y 轴、向上平移 4px，与 {@code PressureValveRenderer} 的「轴沿 FACING 伸出」
- * 是同一套写法。</p>
+ * 所以这里轴固定沿 Y 轴、向上推到 [4,16]，与 {@code PressureValveRenderer} 的
+ * 「轴沿 FACING 伸出、端面落在方块边界」是同一套写法。</p>
  */
 public class ElectrolyzerRenderer extends KineticBlockEntityRenderer<ElectrolyzerBlockEntity> {
 
-    /** 轴从顶面伸出的长度（px）—— 用户要求「沿 UP 方向出 4px」 */
-    private static final int PROTRUSION_PX = 4;
+    /** 压缩后的轴长（px）：16px 原长会有一端穿出方块，缩到 12px 才能整根留在 16³ 内。 */
+    private static final int AXIS_LENGTH_PX = 12;
 
-    /** 同上，换算成格（pose 平移单位是格） */
-    private static final float PROTRUSION = PROTRUSION_PX / 16f;
+    private static final float AXIS_COMPRESSION = AXIS_LENGTH_PX / 16f;
+
+    /** 沿 +Y 外推的距离（px）：压缩后轴占 [2,14]，上推 2px → [4,16]，轴端与方块顶面齐平。 */
+    private static final int OUTWARD_SHIFT_PX = 2;
+
+    private static final float OUTWARD_SHIFT = OUTWARD_SHIFT_PX / 16f;
 
     public ElectrolyzerRenderer(BlockEntityRendererProvider.Context context) {
         super(context);
@@ -50,9 +60,13 @@ public class ElectrolyzerRenderer extends KineticBlockEntityRenderer<Electrolyze
         standardKineticRotationTransform(shaftBuffer, be, light);
 
         poseStack.pushPose();
-        // 向上平移 4px：轴 y 覆盖 [4,20]，其中 y16-20 露在机壳顶面之上（顶板 y12-16 是不透明实心，
-        // 轴的下半段被机壳挡住）—— 观感就是「机壳顶面伸出一截套壳传动杆」。
-        poseStack.translate(0.0, PROTRUSION, 0.0);
+        // ① 先沿 +Y 外推 2px（必须放在压缩之前，否则会被缩放系数压缩成 1.5px）
+        poseStack.translate(0.0, OUTWARD_SHIFT, 0.0);
+        // ② 再绕方块中心压缩到 12px：y 从 [0,16] 收到 [2,14]，与 ① 合成后 y∈[4,16]
+        poseStack.translate(0.5, 0.5, 0.5);
+        poseStack.scale(1f, AXIS_COMPRESSION, 1f);
+        poseStack.translate(-0.5, -0.5, -0.5);
+
         VertexConsumer consumer = bufferSource.getBuffer(RenderType.cutoutMipped());
         shaftBuffer.renderInto(poseStack, consumer);
         poseStack.popPose();

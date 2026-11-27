@@ -107,6 +107,18 @@ public final class ChemUnits {
         return fluid.getFluidType().getDensity() < 0 ? GAS_MOL_PER_BUCKET : FALLBACK_LIQUID_MOL_PER_BUCKET;
     }
 
+    /**
+     * 该流体是否在摩尔表内（有真实化学计量意义）。
+     *
+     * <p>注意：{@link #molPerBucket} 对表外流体有密度兜底，所以「能算出 mol」不等于
+     * 「该显示 mol」。药水（{@code create:potion}）这类「流体 + 数据组件」没有物质的量概念，
+     * 物品 tooltip 应先问本方法再决定是否显示 mol 行。</p>
+     */
+    public static boolean hasMolTableEntry(Fluid fluid) {
+        ResourceLocation id = BuiltInRegistries.FLUID.getKey(fluid);
+        return id != null && MOL_PER_BUCKET.containsKey(id);
+    }
+
     /** mB 体积 → mol（基准 B：mol = mB / 1000 × 每桶 mol）。 */
     public static double molOf(Fluid fluid, long amountMb) {
         return amountMb / (double) MB_PER_BUCKET * molPerBucket(fluid);
@@ -155,15 +167,13 @@ public final class ChemUnits {
     }
 
     /**
-     * 流体物质的量显示格式（JEI 槽位 / 旁注）：至少 3 位小数，数值越小保留越多位
-     * （{@code ≥1 → 3 位}、{@code ≥0.01 → 4 位}、其余 5 位），避免气体（0.0446 mol/桶）被抹成 0。
+     * 流体物质的量显示格式（JEI 槽位 / 旁注 / 物品 tooltip）：统一保留 2 位小数。
      *
-     * <p>例：{@code 2.7 → "2.700"}、{@code 27.7778 → "27.778"}、{@code 0.0223214 → "0.02232"}。</p>
+     * <p>例：{@code 2.7 → "2.70"}、{@code 27.7778 → "27.78"}、{@code 0.0446 → "0.04"}。</p>
      */
     public static String formatMol(double value) {
-        if (!Double.isFinite(value)) return "0.000";
-        int decimals = value >= 1.0 ? 3 : (value >= 0.01 ? 4 : 5);
-        return String.format(Locale.ROOT, "%." + decimals + "f", value);
+        if (!Double.isFinite(value)) return "0.00";
+        return String.format(Locale.ROOT, "%.2f", value);
     }
 
     /**

@@ -18,15 +18,16 @@ import net.minecraft.world.level.Level;
  * 电解槽方块实体渲染器 —— 在槽体<b>顶面凹槽内</b>渲染一根 Create 官方传动杆（轴），
  * <b>随正上方电解器的转速旋转</b>；没有电解器 / 电解器不转时静止。
  *
- * <p><b>1.0.87 用户反馈：顶面四周凸起、中间向下凹，轴端在凹槽里且不可伸出方块。</b>
- * 方块模型（{@code electrolysis_cell.json}）已经把顶面做成「四周 y14-16 凸起边框 +
- * 中心 10×10 下沉 2px（槽底 y14）」，本渲染器负责把轴放进这个凹槽：</p>
+ * <p><b>1.0.89：槽体模型恢复成「敞口槽 + 两根电极板」的上一版结构</b>（见
+ * {@code electrolysis_cell.json} 的 credit），轴改成<b>立在槽底、顶到方块边界</b>的写法：</p>
  * <ol>
- *   <li>轴长 16px 沿 Y 轴压缩到 {@value #AXIS_LENGTH_PX}px（{@code [2,14]}），
- *       保证整根轴落在 16³ 立方体内；</li>
- *   <li>整体上推 {@value #LIFT_PX}px → 轴占 {@code y∈[4,16]}，<b>轴端与方块顶面齐平</b>
- *       （不超过 16），在槽底（y14）之上露出 2px 轴段；</li>
- *   <li>轴在 y4-14 的部分被槽体实体挡住，只有凹槽里那 2px 可见。</li>
+ *   <li>轴长 16px 沿 Y 轴压缩到 {@value #AXIS_LENGTH_PX}px（{@code [1,15]}）；
+ *       压缩前先上推 {@value #LIFT_PX}px —— PoseStack 右乘、顶点从右往左作用，先 translate
+ *       才不会被缩放系数吃掉（旧代码把平移放在 scale 之后，实际只上推了 0.875px，
+ *       轴端停在 15.5px，比方块顶面差 0.5px）；</li>
+ *   <li>合成后顶点坐标 {@code a' = 1 + 8 + 0.875·(a - 8)}：轴占 {@code y∈[2,16]} ——
+ *       底端正好坐在槽底（底板顶面 y2），<b>顶端与方块顶面（16px）齐平</b>；</li>
+ *   <li>轴从敞口槽里立起来，夹在两根电极板之间（x6-10 / z6-10），顶面不越界。</li>
  * </ol>
  *
  * <p>旋转角度的取法与 {@link com.zhushi.synthesis.content.reactor.ReactorRenderer} 同源：
@@ -40,16 +41,16 @@ import net.minecraft.world.level.Level;
  */
 public class ElectrolysisCellRenderer implements BlockEntityRenderer<ElectrolysisCellBlockEntity> {
 
-    /** 压缩后的轴长（px）：16px 原长会有一端穿出方块，缩到 12px 才能整根留在 16³ 内。 */
-    private static final int AXIS_LENGTH_PX = 12;
+    /** 压缩后的轴长（px）：14px = 底板顶面 y2 到方块顶面 y16 之间那一段。 */
+    private static final int AXIS_LENGTH_PX = 14;
 
     private static final float AXIS_COMPRESSION = AXIS_LENGTH_PX / 16f;
 
     /**
-     * 整体上推的距离（px）：压缩后轴占 {@code [2,14]}，上推 2px → {@code [4,16]}，
-     * 轴端与方块顶面齐平、在槽底（y14）之上露出 2px。
+     * 整体上推的距离（px）：压缩后轴占 {@code [1,15]}，上推 1px → {@code [2,16]}，
+     * 底端坐在槽底（y2）、顶端与方块顶面（y16）齐平。必须先于压缩 translate（见类注释）。
      */
-    private static final int LIFT_PX = 2;
+    private static final int LIFT_PX = 1;
 
     private static final float LIFT = LIFT_PX / 16f;
 
@@ -72,12 +73,12 @@ public class ElectrolysisCellRenderer implements BlockEntityRenderer<Electrolysi
 
         VertexConsumer consumer = bufferSource.getBuffer(RenderType.cutoutMipped());
         poseStack.pushPose();
-        // ① 以方块中心为基准把轴压到 12px（y∈[2,14]），整根轴留在 16³ 内
+        // ① 先上推 1px（必须放在压缩之前，否则会被 0.875 缩放压缩成 0.875px，轴端停在 15.5px）
+        poseStack.translate(0.0, LIFT, 0.0);
+        // ② 再绕方块中心把轴沿 Y 压到 14px：16px → [1,15]；与 ① 合成后 y∈[2,16]
         poseStack.translate(0.5, 0.5, 0.5);
         poseStack.scale(1f, AXIS_COMPRESSION, 1f);
         poseStack.translate(-0.5, -0.5, -0.5);
-        // ② 上推 2px → y∈[4,16]：轴端与顶面齐平，凹槽里露出 2px，不伸出方块
-        poseStack.translate(0.0, LIFT, 0.0);
         shaftBuffer.renderInto(poseStack, consumer);
         poseStack.popPose();
     }

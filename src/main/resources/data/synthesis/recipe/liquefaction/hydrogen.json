@@ -1,0 +1,6 @@
+{
+  "type": "synthesis:liquefaction",
+  "input": { "fluid": "synthesis:hydrogen", "amount": 50 },
+  "output": { "fluid": "synthesis:liquefied_hydrogen", "amount": 5 },
+  "processing_time": 10
+}

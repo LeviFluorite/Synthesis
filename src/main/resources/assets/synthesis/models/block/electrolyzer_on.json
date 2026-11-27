@@ -1,87 +1,141 @@
 {
-	"format_version": "1.21.11",
-	"credit": "Made with Blockbench",
-	"parent": "minecraft:block/block",
-	"textures": {
-		"particle": "synthesis:block/electrolyzer_side",
-		"shell": "synthesis:block/electrolyzer_side",
-		"top": "synthesis:block/electrolyzer_top",
-		"bottom": "synthesis:block/electrolyzer_bottom",
-		"front": "synthesis:block/electrolyzer_front_on",
-		"hub": "synthesis:block/electrolysis_cell_electrode"
-	},
-	"elements": [
-		{
-			"from": [0, 12, 0],
-			"to": [16, 16, 16],
-			"faces": {
-				"north": {"uv": [0, 0, 16, 4], "texture": "#shell"},
-				"east": {"uv": [0, 0, 16, 4], "texture": "#shell"},
-				"south": {"uv": [0, 0, 16, 4], "texture": "#shell"},
-				"west": {"uv": [0, 0, 16, 4], "texture": "#shell"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#top"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#bottom"}
-			}
-		},
-		{
-			"from": [0, 0, 0],
-			"to": [16, 12, 3],
-			"faces": {
-				"north": {"uv": [0, 4, 16, 16], "texture": "#front"},
-				"east": {"uv": [13, 4, 16, 16], "texture": "#shell"},
-				"south": {"uv": [0, 4, 16, 16], "texture": "#hub"},
-				"west": {"uv": [0, 4, 3, 16], "texture": "#shell"},
-				"up": {"uv": [0, 0, 16, 3], "texture": "#shell"},
-				"down": {"uv": [0, 13, 16, 16], "texture": "#bottom"}
-			}
-		},
-		{
-			"from": [0, 0, 13],
-			"to": [16, 12, 16],
-			"faces": {
-				"north": {"uv": [0, 4, 16, 16], "texture": "#hub"},
-				"east": {"uv": [0, 4, 3, 16], "texture": "#shell"},
-				"south": {"uv": [0, 4, 16, 16], "texture": "#shell"},
-				"west": {"uv": [13, 4, 16, 16], "texture": "#shell"},
-				"up": {"uv": [0, 13, 16, 16], "texture": "#shell"},
-				"down": {"uv": [0, 0, 16, 3], "texture": "#bottom"}
-			}
-		},
-		{
-			"from": [0, 0, 3],
-			"to": [3, 12, 13],
-			"faces": {
-				"north": {"uv": [13, 4, 16, 16], "texture": "#shell"},
-				"east": {"uv": [3, 4, 13, 16], "texture": "#hub"},
-				"south": {"uv": [0, 4, 3, 16], "texture": "#shell"},
-				"west": {"uv": [3, 4, 13, 16], "texture": "#shell"},
-				"up": {"uv": [0, 3, 3, 13], "texture": "#shell"},
-				"down": {"uv": [0, 3, 3, 13], "texture": "#bottom"}
-			}
-		},
-		{
-			"from": [13, 0, 3],
-			"to": [16, 12, 13],
-			"faces": {
-				"north": {"uv": [0, 4, 3, 16], "texture": "#shell"},
-				"east": {"uv": [3, 4, 13, 16], "texture": "#shell"},
-				"south": {"uv": [13, 4, 16, 16], "texture": "#shell"},
-				"west": {"uv": [3, 4, 13, 16], "texture": "#hub"},
-				"up": {"uv": [13, 3, 16, 13], "texture": "#shell"},
-				"down": {"uv": [13, 3, 16, 13], "texture": "#bottom"}
-			}
-		},
-		{
-			"from": [6, 0, 6],
-			"to": [10, 5, 10],
-			"faces": {
-				"north": {"uv": [6, 11, 10, 16], "texture": "#hub"},
-				"east": {"uv": [6, 11, 10, 16], "texture": "#hub"},
-				"south": {"uv": [6, 11, 10, 16], "texture": "#hub"},
-				"west": {"uv": [6, 11, 10, 16], "texture": "#hub"},
-				"up": {"uv": [6, 6, 10, 10], "texture": "#hub"},
-				"down": {"uv": [6, 6, 10, 10], "texture": "#hub"}
-			}
-		}
-	]
+  "format_version": "1.21.11",
+  "credit": "Made with Blockbench / synthesis 1.0.89 - electrolyzer (running / has stress). Same geometry as electrolyzer.json: hollow casing + 2px top plate, top face = raised rim (y14-16) on all four sides with a 10x10 centre recessed 2px (floor y14 = socket plate electrolyzer_top, gear cutout), the create:block/shaft drawn by ElectrolyzerRenderer sits in the recess with its end flush with the block top (y16). Front face uses the running window texture electrolyzer_front_on. Interior faces are plain casing (electrolyzer_bottom). All elements stay inside the 16^3 cube.",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "synthesis:block/electrolyzer_side",
+    "shell": "synthesis:block/electrolyzer_side",
+    "top": "synthesis:block/electrolyzer_top",
+    "bottom": "synthesis:block/electrolyzer_bottom",
+    "front": "synthesis:block/electrolyzer_front_on",
+    "hub": "synthesis:block/electrolysis_cell_electrode"
+  },
+  "elements": [
+    {
+      "name": "TopPlate",
+      "from": [0, 12, 0],
+      "to": [16, 14, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 2], "texture": "#shell" },
+        "east": { "uv": [0, 0, 16, 2], "texture": "#shell" },
+        "south": { "uv": [0, 0, 16, 2], "texture": "#shell" },
+        "west": { "uv": [0, 0, 16, 2], "texture": "#shell" },
+        "up": { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down": { "uv": [0, 0, 16, 16], "texture": "#bottom" }
+      }
+    },
+    {
+      "name": "RimNorth",
+      "from": [0, 14, 0],
+      "to": [16, 16, 3],
+      "faces": {
+        "north": { "uv": [0, 2, 16, 4], "texture": "#shell" },
+        "east": { "uv": [0, 2, 3, 4], "texture": "#shell" },
+        "south": { "uv": [0, 0, 16, 2], "texture": "#bottom" },
+        "west": { "uv": [0, 2, 3, 4], "texture": "#shell" },
+        "up": { "uv": [0, 0, 16, 3], "texture": "#top" }
+      }
+    },
+    {
+      "name": "RimSouth",
+      "from": [0, 14, 13],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 2], "texture": "#bottom" },
+        "east": { "uv": [0, 2, 3, 4], "texture": "#shell" },
+        "south": { "uv": [0, 2, 16, 4], "texture": "#shell" },
+        "west": { "uv": [0, 2, 3, 4], "texture": "#shell" },
+        "up": { "uv": [0, 13, 16, 16], "texture": "#top" }
+      }
+    },
+    {
+      "name": "RimWest",
+      "from": [0, 14, 3],
+      "to": [3, 16, 13],
+      "faces": {
+        "north": { "uv": [0, 0, 3, 2], "texture": "#bottom" },
+        "east": { "uv": [0, 0, 10, 2], "texture": "#bottom" },
+        "south": { "uv": [0, 0, 3, 2], "texture": "#bottom" },
+        "west": { "uv": [0, 2, 10, 4], "texture": "#shell" },
+        "up": { "uv": [0, 3, 3, 13], "texture": "#top" }
+      }
+    },
+    {
+      "name": "RimEast",
+      "from": [13, 14, 3],
+      "to": [16, 16, 13],
+      "faces": {
+        "north": { "uv": [0, 0, 3, 2], "texture": "#bottom" },
+        "east": { "uv": [0, 2, 10, 4], "texture": "#shell" },
+        "south": { "uv": [0, 0, 3, 2], "texture": "#bottom" },
+        "west": { "uv": [0, 0, 10, 2], "texture": "#bottom" },
+        "up": { "uv": [13, 3, 16, 13], "texture": "#top" }
+      }
+    },
+    {
+      "name": "WallNorth",
+      "from": [0, 0, 0],
+      "to": [16, 12, 3],
+      "faces": {
+        "north": { "uv": [0, 4, 16, 16], "texture": "#front" },
+        "east": { "uv": [13, 4, 16, 16], "texture": "#shell" },
+        "south": { "uv": [0, 4, 16, 16], "texture": "#bottom" },
+        "west": { "uv": [0, 4, 3, 16], "texture": "#shell" },
+        "up": { "uv": [0, 0, 16, 3], "texture": "#shell" },
+        "down": { "uv": [0, 13, 16, 16], "texture": "#shell" }
+      }
+    },
+    {
+      "name": "WallSouth",
+      "from": [0, 0, 13],
+      "to": [16, 12, 16],
+      "faces": {
+        "north": { "uv": [0, 4, 16, 16], "texture": "#bottom" },
+        "east": { "uv": [0, 4, 3, 16], "texture": "#shell" },
+        "south": { "uv": [0, 4, 16, 16], "texture": "#shell" },
+        "west": { "uv": [13, 4, 16, 16], "texture": "#shell" },
+        "up": { "uv": [0, 13, 16, 16], "texture": "#shell" },
+        "down": { "uv": [0, 0, 16, 3], "texture": "#shell" }
+      }
+    },
+    {
+      "name": "WallWest",
+      "from": [0, 0, 3],
+      "to": [3, 12, 13],
+      "faces": {
+        "north": { "uv": [13, 4, 16, 16], "texture": "#shell" },
+        "east": { "uv": [3, 4, 13, 16], "texture": "#bottom" },
+        "south": { "uv": [0, 4, 3, 16], "texture": "#shell" },
+        "west": { "uv": [3, 4, 13, 16], "texture": "#shell" },
+        "up": { "uv": [0, 3, 3, 13], "texture": "#shell" },
+        "down": { "uv": [0, 3, 3, 13], "texture": "#shell" }
+      }
+    },
+    {
+      "name": "WallEast",
+      "from": [13, 0, 3],
+      "to": [16, 12, 13],
+      "faces": {
+        "north": { "uv": [0, 4, 3, 16], "texture": "#shell" },
+        "east": { "uv": [3, 4, 13, 16], "texture": "#shell" },
+        "south": { "uv": [13, 4, 16, 16], "texture": "#shell" },
+        "west": { "uv": [3, 4, 13, 16], "texture": "#bottom" },
+        "up": { "uv": [13, 3, 16, 13], "texture": "#shell" },
+        "down": { "uv": [13, 3, 16, 13], "texture": "#shell" }
+      }
+    },
+    {
+      "name": "Hub",
+      "from": [6, 0, 6],
+      "to": [10, 5, 10],
+      "faces": {
+        "north": { "uv": [6, 11, 10, 16], "texture": "#hub" },
+        "east": { "uv": [6, 11, 10, 16], "texture": "#hub" },
+        "south": { "uv": [6, 11, 10, 16], "texture": "#hub" },
+        "west": { "uv": [6, 11, 10, 16], "texture": "#hub" },
+        "up": { "uv": [6, 6, 10, 10], "texture": "#hub" },
+        "down": { "uv": [6, 6, 10, 10], "texture": "#hub" }
+      }
+    }
+  ]
 }

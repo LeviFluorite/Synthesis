@@ -75,6 +75,14 @@ public class SynthesisBlocks {
     public static final DeferredBlock<LiquidBlock> AMMONIA_BLOCK = fluidBlock("ammonia", () -> SynthesisFluids.AMMONIA.get());
     public static final DeferredBlock<LiquidBlock> LIQUEFIED_AMMONIA_BLOCK = fluidBlock("liquefied_ammonia", () -> SynthesisFluids.LIQUEFIED_AMMONIA.get());
 
+    // ========== 补充液化气体方块（原本没有液化态的气体 → 液化产物） ==========
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_HYDROGEN_BLOCK = fluidBlock("liquefied_hydrogen", () -> SynthesisFluids.LIQUEFIED_HYDROGEN.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_CHLORINE_BLOCK = fluidBlock("liquefied_chlorine", () -> SynthesisFluids.LIQUEFIED_CHLORINE.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_WATER_GAS_BLOCK = fluidBlock("liquefied_water_gas", () -> SynthesisFluids.LIQUEFIED_WATER_GAS.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_CRUDE_COAL_GAS_BLOCK = fluidBlock("liquefied_crude_coal_gas", () -> SynthesisFluids.LIQUEFIED_CRUDE_COAL_GAS.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_MIXED_C3_BLOCK = fluidBlock("liquefied_mixed_c3", () -> SynthesisFluids.LIQUEFIED_MIXED_C3.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_MIXED_C4_BLOCK = fluidBlock("liquefied_mixed_c4", () -> SynthesisFluids.LIQUEFIED_MIXED_C4.get());
+
     // ========== 分馏塔方块 ==========
     public static final DeferredBlock<DistillationTankBlock> DISTILLATION_TANK =
             BLOCKS.register("distillation_tank",

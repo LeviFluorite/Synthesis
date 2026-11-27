@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:liquefied_crude_coal_gas",
+    "synthesis:liquefied_crude_coal_gas_flowing"
+  ]
+}

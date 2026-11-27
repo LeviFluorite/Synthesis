@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:liquefied_water_gas",
+    "synthesis:liquefied_water_gas_flowing"
+  ]
+}

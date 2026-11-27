@@ -1,0 +1,6 @@
+{
+  "type": "synthesis:liquefaction",
+  "input": { "fluid": "synthesis:chlorine", "amount": 50 },
+  "output": { "fluid": "synthesis:liquefied_chlorine", "amount": 5 },
+  "processing_time": 10
+}

@@ -17,19 +17,28 @@ import net.minecraft.world.level.block.state.BlockState;
  * 再用 Create 标准动能旋转（{@link #standardKineticRotationTransform}）让它随
  * <b>阀所在动能网络的转速</b>旋转。
  *
- * <p><b>1.0.87 用户反馈：方块「顶面凹槽 + 轴端在其中露出」，整块不超过 16³。</b>
- * 模型侧把 FACING 那一面做成「四周凸起的黄铜边框 + 中心下沉 2px 的方形凹槽」
- * （{@code pressure_valve.json} 的 Casing 北面就是凹槽底、z=2）。渲染器这边：</p>
- * <ol>
- *   <li>轴向压缩：整根 16px 长的轴以方块中心为基准压到 {@value #AXIS_LENGTH_PX}px
- *       （{@code [2,14]}），保证任何朝向下整根轴都落在 16³ 立方体内；</li>
- *   <li>再把轴沿 <b>+FACING</b>（朝外）平移 {@value #OUTWARD_SHIFT_PX}px：
- *       压缩后的轴变成 {@code [4,16]}（或镜像的 {@code [0,12]}），
- *       <b>轴端正好与方块外表面齐平</b> —— 不会伸出方块，凹槽内露出 2px 轴段。</li>
- * </ol>
- * <p>当阀放在反应器<b>顶面</b>（{@code FACING=UP}）时，方块状态把模型北面转到世界顶面，
- * 于是从上方看到的就是「四周凸、中间凹、轴端在槽里」的造型；贴侧壁放置时同一面朝向侧面，
- * 轴端同样落在凹槽内。</p>
+ * <p><b>1.0.89 用户反馈：传动杆与外接 Create 轴之间有缝隙，轴端必须严格落在方块边界上。</b>
+ * 根因不在数值本身，而在 PoseStack 的<b>变换顺序</b>：</p>
+ * <ul>
+ *   <li>PoseStack 的操作是<b>右乘</b>（{@code M = operation₁ · operation₂ · …}），顶点按
+ *       <b>从右到左</b>依次作用；所以「先 translate 再 scale」在顶点看来是「先 scale 再 translate」，
+ *       平移量会被缩放系数吃掉。</li>
+ *   <li>旧代码 {@code T(0.5)·S(0.75)·T(-0.5)·T(+2px)}：那个 +2px 外推被 0.75 压缩成 1.5px，
+ *       轴实际只到 <b>15.5px</b>，外端面离方块边界差 <b>0.5px</b> —— 与相邻轴之间就出现一条缝。</li>
+ * </ul>
+ *
+ * <p>现在改成先外推、再绕中心压缩（{@code T(+2px)·T(0.5)·S(0.75)·T(-0.5)}），顶点坐标：</p>
+ * <pre>
+ *   a' = 外推 + 8 + 0.75·(a - 8)      (a/16 为模型轴向像素坐标，a∈[0,16])
+ *   FACING 正方向：+2px  → [-4?]… a=0 ⇒ 4px，a=16 ⇒ <b>16px</b>   → 轴占 [4,16]，外端面在 16
+ *   FACING 负方向：-2px  → a=0 ⇒ <b>0px</b>，a=16 ⇒ 12px          → 轴占 [0,12]，外端面在 0
+ * </pre>
+ * <p>即朝外那一端的端面<b>正好落在方块外表面（16 或 0）</b>，与相邻 Create 轴严丝合缝；
+ * 轴只朝外露出一截、另一端缩在方块内部（方块内那截被机壳遮住）。</p>
+ *
+ * <p>凹槽（模型侧）：{@code pressure_valve.json} 的 FACING 面是「四周凸起的黄铜边框（z=0..2）
+ * + 中心下沉 2px 的凹槽（槽底 z=2）」。轴从这个凹槽里穿出，槽内露出 2px 轴段，
+ * 轴端面与边框外表面（= 方块边界）共面。整根轴变换后始终在 16³ 立方体内，不越界。</p>
  *
  * <p>为什么轴不从模型里画：方块模型里的元素是静态几何，没法跟着转速转；机壳挡住的轴段也看不见。
  * 所以模型只留机壳 + 凹槽，轴交给 BlockEntityRenderer（与 Create 自己的
@@ -48,8 +57,8 @@ public class PressureValveRenderer extends KineticBlockEntityRenderer<PressureVa
     /**
      * 压缩后沿「朝外」方向再平移的距离（px）。
      * 压缩把轴从 {@code [0,16]} 收到 {@code [2,14]}（两端各收 2px）；
-     * 朝外再推 2px → 外端落到 16px = 正好贴住方块外表面（不超出），
-     * 内端在 4px；对 {@code FACING=DOWN/NORTH} 这类负方向则是 {@code [0,12]}，同样贴住外表面。
+     * 朝外再推 2px → 外端落到 16px = 正好贴住方块外表面（不超出），内端在 4px；
+     * 对 {@code FACING=DOWN/NORTH} 这类负方向则是 {@code [0,12]}，同样贴住外表面。
      */
     private static final int OUTWARD_SHIFT_PX = 2;
 
@@ -75,7 +84,17 @@ public class PressureValveRenderer extends KineticBlockEntityRenderer<PressureVa
 
         poseStack.pushPose();
 
-        // ① 绕方块中心把轴沿其轴向压缩到 12px：轴两端从 [0,16] 收到 [2,14]，整根轴留在 16³ 立方体内
+        // ① 先沿「朝外」方向（+FACING）平移 2px。
+        //    ⚠ 必须在压缩之前 translate：PoseStack 右乘、顶点从右往左作用，
+        //    先 translate 才能保证这 2px 不被后面的 0.75 缩放压缩掉（旧代码就是踩了这个坑，
+        //    实际只外推了 1.5px，轴端停在 15.5px，和相邻轴差了 0.5px）。
+        poseStack.translate(facing.getStepX() * OUTWARD_SHIFT,
+                facing.getStepY() * OUTWARD_SHIFT,
+                facing.getStepZ() * OUTWARD_SHIFT);
+
+        // ② 再绕方块中心把轴沿其轴向压缩到 12px：轴两端从 [0,16] 收到 [2,14]，整根轴留在 16³ 立方体内。
+        //    与 ① 合成后：a' = 外推 + 8 + 0.75·(a - 8)，外推 +2px ⇒ [4,16]（外端面在 16），
+        //    外推 -2px ⇒ [0,12]（外端面在 0）—— 朝外端面严格落在方块边界上。
         poseStack.translate(0.5, 0.5, 0.5);
         switch (facing.getAxis()) {
             case X -> poseStack.scale(AXIS_COMPRESSION, 1f, 1f);
@@ -83,12 +102,6 @@ public class PressureValveRenderer extends KineticBlockEntityRenderer<PressureVa
             case Z -> poseStack.scale(1f, 1f, AXIS_COMPRESSION);
         }
         poseStack.translate(-0.5, -0.5, -0.5);
-
-        // ② 沿「朝外」方向（+FACING）平移 2px：压缩后轴向占 [2,14]，外推到 [4,16] / 镜像的 [0,12]，
-        //    轴端与方块外表面齐平 —— 凹槽（模型里中心下沉 2px）内正好露出 2px 轴段，且不超出 16³。
-        poseStack.translate(facing.getStepX() * OUTWARD_SHIFT,
-                facing.getStepY() * OUTWARD_SHIFT,
-                facing.getStepZ() * OUTWARD_SHIFT);
 
         VertexConsumer consumer = bufferSource.getBuffer(RenderType.cutoutMipped());
         shaftBuffer.renderInto(poseStack, consumer);

@@ -459,6 +459,72 @@ public class SynthesisFluids {
             () -> new BaseFlowingFluid.Flowing(SynthesisFluids.NITRIC_ACID_PROPS));
     static final BaseFlowingFluid.Properties NITRIC_ACID_PROPS = makeProps(NITRIC_ACID_FLUID_TYPE, NITRIC_ACID, NITRIC_ACID_FLOWING, SynthesisItems.NITRIC_ACID_BUCKET, SynthesisBlocks.NITRIC_ACID_BLOCK);
 
+    // ===================== 液化氢气（液氢，浅蓝白） =====================
+    public static final DeferredHolder<FluidType, FluidType> LIQUEFIED_HYDROGEN_FLUID_TYPE = FLUID_TYPES.register("liquefied_hydrogen",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.liquefied_hydrogen").density(70).viscosity(120).temperature(20),
+                    tex("liquefied_hydrogen_still"), tex("liquefied_hydrogen_flow"), 0xF0E0F0FF));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_HYDROGEN = FLUIDS.register("liquefied_hydrogen",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.LIQUEFIED_HYDROGEN_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_HYDROGEN_FLOWING = FLUIDS.register("liquefied_hydrogen_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.LIQUEFIED_HYDROGEN_PROPS));
+    static final BaseFlowingFluid.Properties LIQUEFIED_HYDROGEN_PROPS = makeProps(LIQUEFIED_HYDROGEN_FLUID_TYPE, LIQUEFIED_HYDROGEN, LIQUEFIED_HYDROGEN_FLOWING, SynthesisItems.LIQUEFIED_HYDROGEN_BUCKET, SynthesisBlocks.LIQUEFIED_HYDROGEN_BLOCK);
+
+    // ===================== 液化氯气（液氯，黄绿） =====================
+    public static final DeferredHolder<FluidType, FluidType> LIQUEFIED_CHLORINE_FLUID_TYPE = FLUID_TYPES.register("liquefied_chlorine",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.liquefied_chlorine").density(1450).viscosity(400).temperature(240),
+                    tex("liquefied_chlorine_still"), tex("liquefied_chlorine_flow"), 0xF0F0FFC8));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_CHLORINE = FLUIDS.register("liquefied_chlorine",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.LIQUEFIED_CHLORINE_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_CHLORINE_FLOWING = FLUIDS.register("liquefied_chlorine_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.LIQUEFIED_CHLORINE_PROPS));
+    static final BaseFlowingFluid.Properties LIQUEFIED_CHLORINE_PROPS = makeProps(LIQUEFIED_CHLORINE_FLUID_TYPE, LIQUEFIED_CHLORINE, LIQUEFIED_CHLORINE_FLOWING, SynthesisItems.LIQUEFIED_CHLORINE_BUCKET, SynthesisBlocks.LIQUEFIED_CHLORINE_BLOCK);
+
+    // ===================== 液态水煤气（灰蓝） =====================
+    public static final DeferredHolder<FluidType, FluidType> LIQUEFIED_WATER_GAS_FLUID_TYPE = FLUID_TYPES.register("liquefied_water_gas",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.liquefied_water_gas").density(600).viscosity(280).temperature(200),
+                    tex("liquefied_water_gas_still"), tex("liquefied_water_gas_flow"), 0xF0D0E0F0));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_WATER_GAS = FLUIDS.register("liquefied_water_gas",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.LIQUEFIED_WATER_GAS_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_WATER_GAS_FLOWING = FLUIDS.register("liquefied_water_gas_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.LIQUEFIED_WATER_GAS_PROPS));
+    static final BaseFlowingFluid.Properties LIQUEFIED_WATER_GAS_PROPS = makeProps(LIQUEFIED_WATER_GAS_FLUID_TYPE, LIQUEFIED_WATER_GAS, LIQUEFIED_WATER_GAS_FLOWING, SynthesisItems.LIQUEFIED_WATER_GAS_BUCKET, SynthesisBlocks.LIQUEFIED_WATER_GAS_BLOCK);
+
+    // ===================== 液态粗煤气（深灰） =====================
+    public static final DeferredHolder<FluidType, FluidType> LIQUEFIED_CRUDE_COAL_GAS_FLUID_TYPE = FLUID_TYPES.register("liquefied_crude_coal_gas",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.liquefied_crude_coal_gas").density(700).viscosity(500).temperature(220),
+                    tex("liquefied_crude_coal_gas_still"), tex("liquefied_crude_coal_gas_flow"), 0xF0B8B8C0));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_CRUDE_COAL_GAS = FLUIDS.register("liquefied_crude_coal_gas",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.LIQUEFIED_CRUDE_COAL_GAS_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_CRUDE_COAL_GAS_FLOWING = FLUIDS.register("liquefied_crude_coal_gas_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.LIQUEFIED_CRUDE_COAL_GAS_PROPS));
+    static final BaseFlowingFluid.Properties LIQUEFIED_CRUDE_COAL_GAS_PROPS = makeProps(LIQUEFIED_CRUDE_COAL_GAS_FLUID_TYPE, LIQUEFIED_CRUDE_COAL_GAS, LIQUEFIED_CRUDE_COAL_GAS_FLOWING, SynthesisItems.LIQUEFIED_CRUDE_COAL_GAS_BUCKET, SynthesisBlocks.LIQUEFIED_CRUDE_COAL_GAS_BLOCK);
+
+    // ===================== 液态混合三碳烃（橙） =====================
+    public static final DeferredHolder<FluidType, FluidType> LIQUEFIED_MIXED_C3_FLUID_TYPE = FLUID_TYPES.register("liquefied_mixed_c3",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.liquefied_mixed_c3").density(600).viscosity(300).temperature(230),
+                    tex("liquefied_mixed_c3_still"), tex("liquefied_mixed_c3_flow"), 0xF0F0D0A0));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_MIXED_C3 = FLUIDS.register("liquefied_mixed_c3",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.LIQUEFIED_MIXED_C3_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_MIXED_C3_FLOWING = FLUIDS.register("liquefied_mixed_c3_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.LIQUEFIED_MIXED_C3_PROPS));
+    static final BaseFlowingFluid.Properties LIQUEFIED_MIXED_C3_PROPS = makeProps(LIQUEFIED_MIXED_C3_FLUID_TYPE, LIQUEFIED_MIXED_C3, LIQUEFIED_MIXED_C3_FLOWING, SynthesisItems.LIQUEFIED_MIXED_C3_BUCKET, SynthesisBlocks.LIQUEFIED_MIXED_C3_BLOCK);
+
+    // ===================== 液态混合四碳烃（深橙） =====================
+    public static final DeferredHolder<FluidType, FluidType> LIQUEFIED_MIXED_C4_FLUID_TYPE = FLUID_TYPES.register("liquefied_mixed_c4",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.liquefied_mixed_c4").density(620).viscosity(350).temperature(250),
+                    tex("liquefied_mixed_c4_still"), tex("liquefied_mixed_c4_flow"), 0xF0E8B880));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_MIXED_C4 = FLUIDS.register("liquefied_mixed_c4",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.LIQUEFIED_MIXED_C4_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_MIXED_C4_FLOWING = FLUIDS.register("liquefied_mixed_c4_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.LIQUEFIED_MIXED_C4_PROPS));
+    static final BaseFlowingFluid.Properties LIQUEFIED_MIXED_C4_PROPS = makeProps(LIQUEFIED_MIXED_C4_FLUID_TYPE, LIQUEFIED_MIXED_C4, LIQUEFIED_MIXED_C4_FLOWING, SynthesisItems.LIQUEFIED_MIXED_C4_BUCKET, SynthesisBlocks.LIQUEFIED_MIXED_C4_BLOCK);
+
     // ===================== 辅助方法 =====================
 
     private static BaseFlowingFluid.Properties makeProps(DeferredHolder<FluidType, FluidType> type,

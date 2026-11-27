@@ -2,5 +2,5 @@
   "type": "synthesis:liquefaction",
   "input": { "fluid": "synthesis:carbon_dioxide", "amount": 50 },
   "output": { "fluid": "synthesis:liquefied_carbon_dioxide", "amount": 5 },
-  "processing_time": 20
+  "processing_time": 10
 }

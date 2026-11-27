@@ -44,11 +44,14 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisItems.CRUDE_BENZENE_BUCKET.get());
                         output.accept(SynthesisItems.ETHYLENE_BUCKET.get());
                         output.accept(SynthesisItems.MIXED_C3_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_MIXED_C3_BUCKET.get());
                         output.accept(SynthesisItems.MIXED_C4_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_MIXED_C4_BUCKET.get());
 
                         // 煤干馏产物
                         output.accept(SynthesisItems.COAL_TAR_BUCKET.get());
                         output.accept(SynthesisItems.CRUDE_COAL_GAS_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_CRUDE_COAL_GAS_BUCKET.get());
                         output.accept(SynthesisItems.COAL_GAS_BUCKET.get());
                         output.accept(SynthesisItems.LIQUEFIED_COAL_GAS_BUCKET.get());
                         output.accept(SynthesisItems.LIQUEFIED_ETHYLENE_BUCKET.get());
@@ -58,6 +61,7 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisItems.PARAFFIN.get());
                         output.accept(SynthesisBlocks.PARAFFIN_BLOCK.get());
                         output.accept(SynthesisItems.WATER_GAS_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_WATER_GAS_BUCKET.get());
 
                         // 反应器（v3：控制器物品 + 多方块壳 + 外挂加压阀）
                         output.accept(SynthesisBlocks.REACTOR.get());
@@ -70,6 +74,7 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisItems.OXYGEN_BUCKET.get());
                         output.accept(SynthesisItems.LIQUEFIED_OXYGEN_BUCKET.get());
                         output.accept(SynthesisItems.HYDROGEN_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_HYDROGEN_BUCKET.get());
                         output.accept(SynthesisItems.CARBON_DIOXIDE_BUCKET.get());
                         output.accept(SynthesisItems.LIQUEFIED_CARBON_DIOXIDE_BUCKET.get());
                         output.accept(SynthesisItems.AMMONIA_BUCKET.get());
@@ -86,6 +91,7 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisItems.UREA.get());
                         output.accept(SynthesisItems.BRINE_BUCKET.get());
                         output.accept(SynthesisItems.CHLORINE_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_CHLORINE_BUCKET.get());
                         output.accept(SynthesisItems.NAOH_SOLUTION_BUCKET.get());
                         output.accept(SynthesisItems.HYDROCHLORIC_ACID_BUCKET.get());
                         output.accept(SynthesisItems.BLEACH_BUCKET.get());

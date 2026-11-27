@@ -1,9 +1,7 @@
 package com.zhushi.synthesis.compat.jei;
 
-import com.simibubi.create.compat.jei.category.animations.AnimatedBlazeBurner;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.zhushi.synthesis.SynthesisBlocks;
-import com.zhushi.synthesis.content.reactor.ReactorBlockEntity.PressureLevel;
 import com.zhushi.synthesis.recipe.ReactorRecipe;
 import com.zhushi.synthesis.recipe.SynthesisRecipeTypes;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -21,34 +19,68 @@ import java.util.List;
  *
  * <p>布局（画布 {@link SynthesisRecipeCategory#WIDTH}×{@link SynthesisRecipeCategory#HEIGHT}）：</p>
  * <pre>
- *   [催化剂]                       [产物 1]
- *   [物品  ]      3D 反应釜         [产物 2]
- *   [流体 1]      (+加热器)         [产物 3]
- *   [流体 2]
+ *   [催化剂]                          [产物 1]
+ *   [物品  ]    3D 反应釜（+顶部轴）    [产物 2]
+ *   [流体 1]                          [产物 3]
+ *   [流体 2]    （投影：光晕/阴影）
  *   [=====热度条: 热度要求…… 压力要求=====]
  * </pre>
  *
- * <p>条件信息（热度/压力/时间）全部收纳在底部热度条与右上角，
- * 机器两侧不再放浮动文字 —— 机械动力的类别页从不把说明文字摆在机器身边。</p>
+ * <p><b>1.0.88 用户截图反馈（老问题）：页面里出现「大模型 + 小模型」两个方块。</b>
+ * 实测定位（复算 {@code AnimatedKinetics} 的屏幕投影，误差 &lt; 2px）：</p>
+ * <ul>
+ *   <li>大的确实是机器本体 {@link AnimatedReactor}（实验室反应釜 + 顶部传动杆），
+ *       但旧坐标 {@code MACHINE_Y=14} 把机壳画到画布顶部 —— 机壳屏幕范围 y≈-10..20
+ *       （上半截已越过画布上边界、压在页头「1/1」上），传动杆更在 y≈-33..-3，几乎全部溢出；</li>
+ *   <li>「小的反应釜方块」其实是<b>烈焰人加热器</b>
+ *       （{@code AnimatedBlazeBurner}）。它被画在 {@code HEATER_Y=48}，加上自身
+ *       {@code atLocal(0, 1.65, 0)} 的下移量后屏幕范围 y≈60..90，远在投影（y=46..57）下方；</li>
+ *   <li>于是视觉顺序变成「上方反应釜 → 中间投影 → 下方一台小方块机」，
+ *       两个方块模型被投影隔开、一大一小，既像重复也不统一。</li>
+ * </ul>
+ *
+ * <p><b>修复（1.0.89）：</b>按本模组其它类目的统一锚点约定
+ * 「方块底面 = {@code yOffset + k*BLOCK_STEP}」重新定位，并只保留一台机器模型：</p>
+ * <ol>
+ *   <li>投影 {@link #SHADOW_Y}=68（与电解类目一致），反应釜是单方块（k=0），
+ *       锚点直接取 68 —— 机壳屏幕范围 y≈43..74，最下方的等轴测角点正好压在投影中心线（y≈73.5）上；</li>
+ *   <li>顶部传动杆由 {@link AnimatedReactor} 内部自行向上堆 1 格，整组模型占 y≈21..74、
+ *       x 仍为 90..120（与其它类目同尺寸 scale=23），上不越画布、下不压热度条；</li>
+ *   <li><b>删除多余的加热器方块</b>：页面只显示一台机器模型；热度由底部热度条的
+ *       「需要超级加热」文字 + 投影样式（有热源画 {@code JEI_LIGHT} 光晕、无热源画
+ *       {@code JEI_SHADOW} 阴影）表达。单方块机器在 Create 官方类目里不会额外画加热器，
+ *       再画一台方块只会被读成「第二台机器」；</li>
+ *   <li>槽位坐标 {@link #CATALYST_Y}/{@link #ITEM_IN_Y}/{@link #FLUID_IN_Y}/{@link #FLUID_IN2_Y}
+ *       与 {@link #OUT_Y} 全部不变 —— 机器带 x∈[90,120] 与左列槽位（x≤23）、右列产物槽
+ *       （x≥144）、箭头（x≤54）都不相交；模型底边 y≈74、投影底边 y=79，距热度条 y=88 还有 9px；
+ *       处理时间在右上角，与模型顶部（y≈21）也不相交。</li>
+ * </ol>
  */
 public class ReactorRecipeCategory extends SynthesisRecipeCategory<ReactorRecipe> {
 
-    // 左列四槽（自上而下：催化剂 / 物品 / 流体 1 / 流体 2）
+    // 左列四槽（自上而下：催化剂 / 物品 / 流体 1 / 流体 2）—— 坐标沿用旧布局，不动
     private static final int CATALYST_Y = 4;
     private static final int ITEM_IN_Y = 25;
     private static final int FLUID_IN_Y = 47;
     private static final int FLUID_IN2_Y = 69;
 
-    // 机器与加热器（垂直位置）
-    private static final int MACHINE_Y = 14;
-    private static final int HEATER_Y = 48;
-    private static final int SHADOW_Y = 46;
+    /**
+     * 投影（有热源画光晕、无热源画阴影）的 Y。与电解类目统一取 68：
+     * 投影精灵占 y∈[68,79]，距底部热度条（y=88）留 9px 间距。
+     */
+    private static final int SHADOW_Y = 68;
 
-    // 右列产物槽（最多 3 个）
+    /**
+     * 机器动画锚点 Y。约定：方块底面 = {@code yOffset + k*BLOCK_STEP}（k 为动画内部
+     * {@code atLocal} 的下移格数）。反应釜是单方块（k=0），所以锚点直接等于投影位置，
+     * 机壳底面正好落在投影中心线上（不再像旧版那样悬在画布顶部）。
+     */
+    private static final int MACHINE_Y = SHADOW_Y;
+
+    // 右列产物槽（最多 3 个）—— 坐标沿用旧布局，不动
     private static final int[] OUT_Y = {18, 42, 66};
 
     private final AnimatedReactor reactor = new AnimatedReactor();
-    private final AnimatedBlazeBurner heater = new AnimatedBlazeBurner();
 
     public ReactorRecipeCategory(IGuiHelper guiHelper) {
         super(SynthesisRecipeTypes.REACTOR,
@@ -98,12 +130,12 @@ public class ReactorRecipeCategory extends SynthesisRecipeCategory<ReactorRecipe
 
         drawArrow(guiGraphics);
 
-        // 机器 + 可选加热器（光影画在机器正下方）
+        // 投影 + 唯一一台机器模型（实验室反应釜 + 顶部 Create 轴）。
+        // ★ 不再额外绘制烈焰人加热器：旧版把它画在 y=48（屏幕范围 y≈60..90），
+        //   落在投影下方，用户看到的就是「投影底下一台小方块机器」，与上方的反应釜重复。
         if (noHeat) drawShadow(guiGraphics, SHADOW_Y);
         else drawLight(guiGraphics, SHADOW_Y);
         reactor.draw(guiGraphics, MACHINE_X, MACHINE_Y);
-        if (!noHeat)
-            heater.withHeat(heat).draw(guiGraphics, MACHINE_X, HEATER_Y);
 
         // 底部条件条：左「热度要求」右「压力要求」（右对齐，不再写死 x=112）
         drawHeatBar(guiGraphics, noHeat);

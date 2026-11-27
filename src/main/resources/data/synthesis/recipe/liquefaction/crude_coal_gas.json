@@ -1,0 +1,6 @@
+{
+  "type": "synthesis:liquefaction",
+  "input": { "fluid": "synthesis:crude_coal_gas", "amount": 50 },
+  "output": { "fluid": "synthesis:liquefied_crude_coal_gas", "amount": 5 },
+  "processing_time": 10
+}

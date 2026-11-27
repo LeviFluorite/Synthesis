@@ -1,0 +1,6 @@
+{
+  "type": "synthesis:liquefaction",
+  "input": { "fluid": "synthesis:mixed_c4", "amount": 50 },
+  "output": { "fluid": "synthesis:liquefied_mixed_c4", "amount": 5 },
+  "processing_time": 10
+}

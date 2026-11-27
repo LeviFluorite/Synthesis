@@ -68,7 +68,9 @@ public class GasCollectorRenderer extends BlockEntityWithoutLevelRenderer {
         BakedModel model = itemRenderer.getModel(stack, mc.level, mc.player, 0);
 
         // 1) 瓶内流体（先提交先画，不写深度）
-        FluidStack fluid = GasCollectorItem.getFluid(stack);
+        // 完整 FluidStack（含药水组件）反序列化需要注册表访问；渲染时客户端 level 一般存在，缺失时退回旧格式。
+        FluidStack fluid = GasCollectorItem.getFluid(stack,
+                mc.level != null ? mc.level.registryAccess() : null);
         if (!fluid.isEmpty()) {
             renderGas(fluid, pose, buffer, light, overlay);
         }

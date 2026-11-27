@@ -37,18 +37,17 @@ public class SynthesisClientEvents {
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.REACTOR.get(), ReactorRenderer::new);
         // 加压阀：机壳 + FACING 面凹槽在模型里，轴由渲染器按 FACING 动态绘制并随自身网络转速旋转
-        // （1.0.87 起轴长压缩到 12px、轴端与方块外表面齐平，整根轴不超出 16³）。
+        // （1.0.89 修正变换顺序：轴经 12px 压缩 + 2px 外推后占据 [4,16] / [0,12]，
+        //  朝外端面严格落在方块边界 16 / 0 上，与相邻 Create 轴无缝衔接）。
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.PRESSURE_VALVE.get(), PressureValveRenderer::new);
-        // 电解槽：1.0.87 用户要求「顶面四周凸、中间凹，轴端在凹槽里露出且不伸出方块」——
-        // 方块模型（electrolysis_cell.json）已把顶面做成下沉 2px 的凹槽，这里重新注册
-        // ElectrolysisCellRenderer：在凹槽内画一截 Create 轴（12px 长、轴端与顶面齐平），
-        // 旋转角度取正上方电解器的转速（槽体本身不是 kinetic 方块）。
+        // 电解槽：模型已恢复成「敞口槽 + 两根电极板」的上一版结构（外壳安山机壳、电极银灰），
+        // 这里注册 ElectrolysisCellRenderer：在槽里竖画一截 Create 轴（14px 长，底端坐槽底 y2、
+        // 顶端与方块顶面 y16 齐平），旋转角度取正上方电解器的转速（槽体本身不是 kinetic 方块）。
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.ELECTROLYSIS_CELL.get(), ElectrolysisCellRenderer::new);
-        // 电解器：顶面传动杆（Create 轴模型，沿 UP 伸出 4px，随自身网络转速旋转）。
-        // 1.0.83 用户反馈「顶面看不到轴」—— 旧版本渲染器画的是朝下伸进放电格的轴且未注册；
-        // 现在电解器统一在顶面出轴，必须注册才会出现在实机里。
+        // 电解器：顶面凹槽内的传动杆（Create 轴模型，12px 压缩 + 2px 上推后占据 y[4,16]，
+        // 轴端与方块顶面齐平），随自身网络转速旋转。
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.ELECTROLYZER.get(), ElectrolyzerRenderer::new);
         // 工业反应釜（就地激活的 Create 流体储罐）：代理 Create 原生 FluidTankRenderer（保留液面/窗户），
@@ -147,6 +146,14 @@ public class SynthesisClientEvents {
         setTranslucent(SynthesisFluids.LIQUEFIED_CARBON_DIOXIDE, SynthesisFluids.LIQUEFIED_CARBON_DIOXIDE_FLOWING, SynthesisBlocks.LIQUEFIED_CARBON_DIOXIDE_BLOCK);
         setTranslucent(SynthesisFluids.AMMONIA, SynthesisFluids.AMMONIA_FLOWING, SynthesisBlocks.AMMONIA_BLOCK);
         setTranslucent(SynthesisFluids.LIQUEFIED_AMMONIA, SynthesisFluids.LIQUEFIED_AMMONIA_FLOWING, SynthesisBlocks.LIQUEFIED_AMMONIA_BLOCK);
+
+        // 补充液化气体（原本没有液化态的气体 → 液化产物）
+        setTranslucent(SynthesisFluids.LIQUEFIED_HYDROGEN, SynthesisFluids.LIQUEFIED_HYDROGEN_FLOWING, SynthesisBlocks.LIQUEFIED_HYDROGEN_BLOCK);
+        setTranslucent(SynthesisFluids.LIQUEFIED_CHLORINE, SynthesisFluids.LIQUEFIED_CHLORINE_FLOWING, SynthesisBlocks.LIQUEFIED_CHLORINE_BLOCK);
+        setTranslucent(SynthesisFluids.LIQUEFIED_WATER_GAS, SynthesisFluids.LIQUEFIED_WATER_GAS_FLOWING, SynthesisBlocks.LIQUEFIED_WATER_GAS_BLOCK);
+        setTranslucent(SynthesisFluids.LIQUEFIED_CRUDE_COAL_GAS, SynthesisFluids.LIQUEFIED_CRUDE_COAL_GAS_FLOWING, SynthesisBlocks.LIQUEFIED_CRUDE_COAL_GAS_BLOCK);
+        setTranslucent(SynthesisFluids.LIQUEFIED_MIXED_C3, SynthesisFluids.LIQUEFIED_MIXED_C3_FLOWING, SynthesisBlocks.LIQUEFIED_MIXED_C3_BLOCK);
+        setTranslucent(SynthesisFluids.LIQUEFIED_MIXED_C4, SynthesisFluids.LIQUEFIED_MIXED_C4_FLOWING, SynthesisBlocks.LIQUEFIED_MIXED_C4_BLOCK);
 
         // 氯碱工业流体
         setTranslucent(SynthesisFluids.BRINE, SynthesisFluids.BRINE_FLOWING, SynthesisBlocks.BRINE_BLOCK);

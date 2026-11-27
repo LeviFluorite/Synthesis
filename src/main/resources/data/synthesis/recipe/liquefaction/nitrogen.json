@@ -2,5 +2,5 @@
   "type": "synthesis:liquefaction",
   "input": { "fluid": "synthesis:nitrogen", "amount": 50 },
   "output": { "fluid": "synthesis:liquefied_nitrogen", "amount": 5 },
-  "processing_time": 20
+  "processing_time": 10
 }
