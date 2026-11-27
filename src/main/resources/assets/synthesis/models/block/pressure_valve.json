@@ -1,9 +1,9 @@
 {
-  "credit": "synthesis pressure valve — brass casing + protruding shaft on the outward face",
+  "credit": "synthesis pressure valve — brass casing + encased-shaft style port (axis UVs copied from create:block/shaft)",
   "textures": {
     "particle": "create:block/brass_casing",
     "casing": "create:block/brass_casing",
-    "flange": "create:block/brass_block",
+    "ring": "create:block/brass_block",
     "shaft": "create:block/axis",
     "shaft_top": "create:block/axis_top"
   },
@@ -21,25 +21,25 @@
       }
     },
     {
-      "from": [3, 3, -1],
-      "to": [13, 13, 0],
+      "from": [2, 2, -1],
+      "to": [14, 14, 0],
       "faces": {
-        "north": { "texture": "#flange" },
-        "east": { "texture": "#flange" },
-        "west": { "texture": "#flange" },
-        "up": { "texture": "#flange" },
-        "down": { "texture": "#flange" }
+        "north": { "uv": [2, 2, 14, 14], "texture": "#ring" },
+        "east": { "uv": [2, 2, 3, 14], "texture": "#ring" },
+        "west": { "uv": [13, 2, 14, 14], "texture": "#ring" },
+        "up": { "uv": [2, 2, 14, 3], "texture": "#ring" },
+        "down": { "uv": [2, 13, 14, 14], "texture": "#ring" }
       }
     },
     {
-      "from": [6, 6, -5],
+      "from": [6, 6, -4],
       "to": [10, 10, 0],
       "faces": {
-        "north": { "uv": [0, 0, 4, 4], "texture": "#shaft_top" },
-        "east": { "uv": [0, 4, 5, 8], "texture": "#shaft" },
-        "west": { "uv": [0, 4, 5, 8], "texture": "#shaft" },
-        "up": { "uv": [0, 4, 5, 8], "texture": "#shaft" },
-        "down": { "uv": [0, 4, 5, 8], "texture": "#shaft" }
+        "north": { "uv": [6, 6, 10, 10], "texture": "#shaft_top" },
+        "east": { "uv": [6, 0, 10, 16], "texture": "#shaft" },
+        "west": { "uv": [6, 0, 10, 16], "texture": "#shaft" },
+        "up": { "uv": [6, 0, 10, 16], "texture": "#shaft" },
+        "down": { "uv": [6, 0, 10, 16], "texture": "#shaft" }
       }
     }
   ]
