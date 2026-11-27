@@ -31,8 +31,7 @@ public class DistillationRecipeCategory extends SynthesisRecipeCategory<Distilla
     // 输入槽（左侧，流体或物品）
     private static final int INPUT_Y = 38;
 
-    // 分馏塔动画
-    private static final int MACHINE_Y = 12;
+    // 分馏塔动画（塔底锚点由 draw() 按层数反推，不再用固定 MACHINE_Y）
     private static final int SHADOW_Y = 56;
 
     // 输出槽（右侧，从上到下最多 3 个：顶层/中层/底层）
@@ -86,8 +85,13 @@ public class DistillationRecipeCategory extends SynthesisRecipeCategory<Distilla
         if (noHeat) drawShadow(guiGraphics, SHADOW_Y);
         else drawLight(guiGraphics, SHADOW_Y);
 
-        // 塔层数 = 非空输出数（1~3），动画高度随之变化
-        tower.draw(guiGraphics, MACHINE_X, MACHINE_Y, towerHeight(recipe), noHeat ? null : recipe.minHeat());
+        // 塔层数 = 非空输出数（1~3），动画高度随之变化。
+        // ★ 锚点必须钉在「塔底」：动画内部是按 y = height-1-j 向下堆的，直接传固定 MACHINE_Y
+        //   会让少层配方（1~2 层）的塔底悬空、投影留在下方。这里按层数反推 y，保证塔底始终落在
+        //   投影/光晕上；有加热器时塔底再抬高 1 格给烈焰人让位。
+        int height = towerHeight(recipe);
+        int towerY = SHADOW_Y - (noHeat ? 0 : BLOCK_STEP) - (height - 1) * BLOCK_STEP;
+        tower.draw(guiGraphics, MACHINE_X, towerY, height, noHeat ? null : recipe.minHeat());
 
         // 进料位置标注：放在箭头下方的自由标注带（不再挂在塔身旁边，层数变化也不会错位）
         drawText(guiGraphics, Component.translatable("jei.synthesis.feed_bottom"), ARROW_X, LABEL_ZONE_Y, COLOR_IN);

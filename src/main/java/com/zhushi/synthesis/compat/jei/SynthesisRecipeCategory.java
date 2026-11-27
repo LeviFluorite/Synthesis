@@ -46,6 +46,11 @@ public abstract class SynthesisRecipeCategory<T> implements IRecipeCategory<T> {
 
     /** 中央机器动画的水平中心（各类别机器都以它对齐） */
     protected static final int MACHINE_X = 90;
+    /**
+     * 3D 动画里「每层方块」在屏幕 Y 方向的间距（与 {@code AnimatedKinetics#blockElement().scale(23)} 对应）。
+     * 多层的塔类动画要用它把「塔底」锚到投影上：{@code y = shadowY - (height-1) * BLOCK_STEP}。
+     */
+    protected static final int BLOCK_STEP = 23;
     /** 机器动画的实际渲染区间（含等轴测倾斜的外扩），文字不得进入 */
     protected static final int MACHINE_LEFT = 76;
     protected static final int MACHINE_RIGHT = 104;

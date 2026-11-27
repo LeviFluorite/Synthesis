@@ -17,8 +17,8 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class AnimatedLiquefier extends AnimatedKinetics {
 
-    /** 液化器最小高度 2 层（控制器转换要求 getMinHeight()=2） */
-    private static final int HEIGHT = 2;
+    /** 液化器最小高度 2 层（控制器转换要求 getMinHeight()=2）；JEI 类目用它把塔底锚到投影上 */
+    public static final int HEIGHT = 2;
 
     @Override
     public void draw(GuiGraphics graphics, int xOffset, int yOffset) {

@@ -30,8 +30,7 @@ public class LiquefactionRecipeCategory extends SynthesisRecipeCategory<Liquefac
     private static final int INPUT_Y = 24;
     // 输出槽（右下：液体下沉）
     private static final int OUTPUT_Y = 62;
-    // 液化器动画
-    private static final int MACHINE_Y = 14;
+    // 液化器动画（塔底锚点由 draw() 按层数反推，不再用固定 MACHINE_Y）
     private static final int SHADOW_Y = 56;
 
     private final AnimatedLiquefier liquefier = new AnimatedLiquefier();
@@ -54,7 +53,10 @@ public class LiquefactionRecipeCategory extends SynthesisRecipeCategory<Liquefac
                      net.minecraft.client.gui.GuiGraphics guiGraphics, double mouseX, double mouseY) {
         drawArrow(guiGraphics);
         drawShadow(guiGraphics, SHADOW_Y);
-        liquefier.draw(guiGraphics, MACHINE_X, MACHINE_Y);
+        // ★ 与分馏塔同理：液化器固定 2 层，但动画是按 y = HEIGHT-1-j 向下堆的，
+        //   传固定 MACHINE_Y 会让塔底悬空。这里按层数反推，让塔底落在投影上。
+        int liquefierY = SHADOW_Y - (AnimatedLiquefier.HEIGHT - 1) * BLOCK_STEP;
+        liquefier.draw(guiGraphics, MACHINE_X, liquefierY);
 
         // 进出料标注：贴机器左侧，随文本宽度自适应（气体从顶部进、液体从底部出）
         drawLabelLeftOfMachine(guiGraphics, Component.translatable("jei.synthesis.gas_in"), 8, COLOR_IN);
