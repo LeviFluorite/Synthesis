@@ -16,7 +16,10 @@ public class SynthesisConfig {
     public static final ModConfigSpec.BooleanValue ELECTROLYSIS_LIGHTNING;
 
     // ========== 反应器配置 ==========
-    public static final ModConfigSpec.ConfigValue<Integer> REACTOR_TANK_CAPACITY;
+    /** 反应器每块方块提供的单罐容量（mB） */
+    public static final ModConfigSpec.ConfigValue<Integer> REACTOR_TANK_CAPACITY_PER_BLOCK;
+    /** 反应器单罐容量上限（mB） */
+    public static final ModConfigSpec.ConfigValue<Integer> REACTOR_TANK_CAPACITY_MAX;
     public static final ModConfigSpec.ConfigValue<Integer> REACTOR_STRESS;
 
     static {
@@ -46,9 +49,15 @@ public class SynthesisConfig {
 
         BUILDER.push("reactor");
 
-        REACTOR_TANK_CAPACITY = BUILDER
-                .comment("反应器每个内部储罐的容量（mB，2 输入 + 2 产物）")
-                .defineInRange("reactorTankCapacity", 4000, 100, 32000);
+        REACTOR_TANK_CAPACITY_PER_BLOCK = BUILDER
+                .comment("反应器每块方块提供的单罐容量（mB，2 输入 + 2 产物各一份）",
+                        "单罐容量 = min(上限, 本值 × 结构方块数)，结构方块数 = 宽² × 高",
+                        "1×1×1 实验室级 = 4000 mB；3×3×4（36 块）= 144000 → 按上限封顶 64000 mB")
+                .defineInRange("reactorTankCapacityPerBlock", 4000, 100, 32000);
+
+        REACTOR_TANK_CAPACITY_MAX = BUILDER
+                .comment("反应器单罐容量上限（mB），结构再大也不会超过它")
+                .defineInRange("reactorTankCapacityMax", 64000, 1000, 256000);
 
         REACTOR_STRESS = BUILDER
                 .comment("反应器占用的应力影响值")

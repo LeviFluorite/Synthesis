@@ -26,8 +26,10 @@
 - 盐酸、漂白液、盐 → 延伸出聚乙烯片、超级胶水等
 
 ### 反应釜
-- **单方块反应釜**：内置 2 个输入罐 + 2 个产物罐 + 3 个物品槽（输入 / 输入 / 催化剂）
-- 反应条件：**转速**（接入传动轴）、**热源**（普通加热 / 超级加热）、**压力**（加压 / 高压）
+- **多方块**：同一方块堆成同质方柱（宽 1..3 × 高 1..4，最多 36 格）；**1×1×1 = 实验室级**，**2×2×2 起 = 工业级**
+- **同配方**、**容量随结构放大**：内置 2 个输入罐 + 2 个产物罐 + 3 个物品槽，每罐容量 = `min(64000 mB, 4000 × 方块数)`
+- **任意面可输入输出**：整结构任意一格 / 任意一面都等价于控制器（controller 由结构自动推导）
+- 反应条件：**转速**（结构内最快转速决定压力等级与处理时长）、**热源**（支持 Create 热源：`BoilerHeater` 被动 / 主动，底面每列叠加，如烈焰人燃烧室）、**压力**（加压 / 高压）
 - 配方由转速决定处理速度，支持催化剂（如搅拌子，有耐久）
 - 已有配方：盐、糖、碘粒、氨、水煤气、盐酸、漂白、中和、尿素等
 
@@ -88,7 +90,7 @@
 
 - [x] 石油化工（液化 / 分馏 / 煤化工 / 空分）
 - [x] 氯碱工业（电解槽 + 电解器）
-- [x] 反应釜（单方块，热源 + 压力 + 催化剂）
+- [x] 反应釜（多方块，热源 + 压力 + 催化剂）
 - [x] 粘胶纤维与传送带配方（聚乙烯片 + 粘胶 → Create 传送带）
 - [ ] 有机合成与仪器系统（样品瓶、质谱仪、核磁共振氢谱仪、研究日志）
 
@@ -97,6 +99,6 @@
 ## English
 
 **Create: Synthesis** is a chemistry-industry addon for [Create](https://github.com/Creators-of-Create/Create) on Minecraft 1.21.1 (NeoForge).
-It adds petrochemistry (liquefier, multi-layer distillation column, coal chemistry, air separation), the chlor-alkali industry (electrolysis cell + electrolyzer), a single-block reactor driven by rotation speed, heat and pressure, and a viscose chain with a sticky conveyor belt.
+It adds petrochemistry (liquefier, multi-layer distillation column, coal chemistry, air separation), the chlor-alkali industry (electrolysis cell + electrolyzer), a multiblock reactor (1×1×1 lab-scale up to 3×3×4 industrial) driven by rotation speed, heat and pressure, and a viscose chain with a sticky conveyor belt.
 
 Code is MIT-licensed; assets are CC BY-NC 4.0. Build with JDK 21 via `./gradlew build`.

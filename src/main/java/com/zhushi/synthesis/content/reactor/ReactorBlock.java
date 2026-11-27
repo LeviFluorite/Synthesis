@@ -1,6 +1,7 @@
 package com.zhushi.synthesis.content.reactor;
 
 import com.mojang.serialization.MapCodec;
+import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
 import com.zhushi.synthesis.SynthesisBlockEntities;
@@ -11,9 +12,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -28,11 +31,17 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * 反应器 — 一个 Create 动能方块
+ * 反应器 — 一个 Create 动能方块，同时是 <b>Create 式同质多方块</b>的构成方块。
  *
- * 外观：安山机壳，上表面有传动杆接口（传动杆 = 应力输入）
- * 下部：直接放在 Create Fluid Tank 上方
- * 原理：通过传动杆输入旋转应力（RPM），驱动下方储罐中的流体反应
+ * <p>外观：安山机壳，上表面有传动杆接口（传动杆 = 应力输入）
+ * <p>下部：直接放在 Create Fluid Tank 上方
+ * <p>原理：通过传动杆输入旋转应力（RPM），驱动下方储罐中的流体反应
+ *
+ * <p>多方块（m1 节点接入）：同一 {@code synthesis:reactor} 方块堆成正方截面方柱
+ * （宽 1..3 × 高 1..4），控制器由 {@code ConnectivityHandler} 自动推导（最小 X/Z 列的最底层），
+ * 没有独立的控制器方块。1×1×1 = 旧版单方块反应器，旧存档天然兼容。
+ * 放置 / 邻块变化只给 BE 打「结构脏」标记（{@code ReactorBlockEntity#updateConnectivity}），
+ * 破坏时立刻 {@code ConnectivityHandler.splitMulti}。
  *
  * 方块状态属性：
  * - {@code FACING}（继承自 DirectionalKineticBlock）：朝向，默认 UP
@@ -147,6 +156,61 @@ public class ReactorBlock extends DirectionalKineticBlock implements IBE<Reactor
         player.getInventory().placeItemBackInInventory(taken);
         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.3f, 1.0f);
         return ItemInteractionResult.SUCCESS;
+    }
+
+    // ========== 多方块容器：成形 / 拆分（照抄 Create 储罐的生命周期） ==========
+    //
+    // 放置 / 邻块变化：只调用 be.updateConnectivity() 打「结构脏」标记，真正的成形
+    // （ConnectivityHandler.formMulti）由 BE 在下一 tick 统一执行（企划 v2 §6）。
+    // 破坏：立刻 ConnectivityHandler.splitMulti(be)，把结构拆回单块并让剩余部件重新成形。
+
+    @Override
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
+        // 先走 KineticBlock 的放置流程（动能网络相关）
+        super.onPlace(state, level, pos, oldState, isMoving);
+        // 同种方块之间的状态替换（例如被自己替换）不需要重新连接
+        if (oldState.getBlock() == state.getBlock()) return;
+        // 活塞推动等「移动」不算真正放置（与储罐一致）
+        if (isMoving) return;
+        withBlockEntityDo(level, pos, ReactorBlockEntity::updateConnectivity);
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        boolean broken = state.hasBlockEntity()
+                && (state.getBlock() != newState.getBlock() || !newState.hasBlockEntity());
+        if (broken) {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof ReactorBlockEntity reactor) {
+                // 1) 先走 KineticBlock / IBE 的标准移除流程：解绑动能网络并移除 BE
+                //    （BE 的 level 引用不会被清空，随后仍可参与 splitMulti 的查找）
+                super.onRemove(state, level, pos, newState, isMoving);
+                // 2) 再拆多方块：ConnectivityHandler 会逐个拆回 1×1×1 并让剩余部件重新成形
+                ConnectivityHandler.splitMulti(reactor);
+                return;
+            }
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
+    }
+
+    @Override
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock,
+                                BlockPos neighborPos, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+        if (level.isClientSide) return;
+        // 结构是否有效只取决于相邻的同型反应器方块；管道/红石等变化不影响连通性。
+        if (!(neighborBlock instanceof ReactorBlock)) return;
+        withBlockEntityDo(level, pos, ReactorBlockEntity::updateConnectivity);
+    }
+
+    @Override
+    public BlockState updateShape(BlockState state, Direction direction, BlockState neighborState,
+                                  LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        // 主生长轴为 Y：下方方块不再是自己时结构边界失效（储罐用的是同样的 DOWN 判断）
+        if (direction == Direction.DOWN && neighborState.getBlock() != this) {
+            withBlockEntityDo(level, pos, ReactorBlockEntity::updateConnectivity);
+        }
+        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
     }
 
     // ========== IBE ==========
