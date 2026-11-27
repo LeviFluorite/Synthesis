@@ -28,9 +28,20 @@ import java.util.List;
  *
  * <p>持有 3 个流体储罐：1 个电解液输入槽（槽 0）+ 2 个产物槽（槽 1、槽 2）。
  * 对外暴露的流体能力做了方向限制：<b>只能向槽 0 注入</b>，<b>只能从槽 1/2 抽取</b>，
- * 避免管道把未反应的电解液或错误产物抽走。
+ * 避免管道把未反应的电解液或错误产物抽走。</p>
  *
- * <p>本方块自身不处理配方——由正上方的 {@link ElectrolyzerBlockEntity} 驱动。
+ * <p><b>输出方向绑定（1.0.83 用户反馈）</b>：同一个产物<b>只能从同一个方向输出</b>，
+ * 不能同时向各个方向输出。规则与输入面同源、按「第一次使用」固化：</p>
+ * <ul>
+ *   <li>输入面：第一次从某个面灌入原料 → 该面成为原料面，只有它能抽回原料；</li>
+ *   <li>产物 A / B：各自<b>第一个成功抽走它的面</b>成为该产物的唯一输出面，
+ *       之后其它面的管道抽不到它（返回空）。两个产物槽独立绑定，所以两根接在不同面的
+ *       输出管会自然各拿一种产物。</li>
+ *   <li>玩家手动交互（倒桶 / 取液，无面上下文）不受方向限制 —— 与输入面规则一致。</li>
+ * </ul>
+ * <p>想换输出方向：拆掉电解槽重新放置（掉落物正常，绑定只存在 BE 的 NBT 里，不放方块状态）。</p>
+ *
+ * <p>本方块自身不处理配方——由正上方的 {@link ElectrolyzerBlockEntity} 驱动。</p>
  */
 public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
 
@@ -51,6 +62,20 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
      */
     @Nullable
     private Direction lastInputSide;
+
+    /**
+     * 产物槽 A / B 各自绑定的输出面（1.0.83 用户反馈）：
+     * <b>同一个产物只能从同一个方向输出，不能同时向各个方向输出。</b>
+     *
+     * <p>绑定规则与输入面同源 —— <b>第一个成功抽走该产物槽的面</b>即成为它的唯一输出面；
+     * 之后其它面的管道无论怎么抽都只能得到空（该槽的产物只能从绑定面抽出）。
+     * 两个产物槽各自独立绑定，所以两根分别接在不同面的输出管会自然各拿到一种产物。
+     * {@code null} = 尚未绑定（任意面第一次抽取时绑定）。</p>
+     */
+    @Nullable
+    private Direction outputSideA;
+    @Nullable
+    private Direction outputSideB;
 
     public ElectrolysisCellBlockEntity(BlockPos pos, BlockState state) {
         super(SynthesisBlockEntities.ELECTROLYSIS_CELL.get(), pos, state);
@@ -137,6 +162,39 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
         return tanks[INPUT_TANK].drain(maxAmount, IFluidHandler.FluidAction.EXECUTE);
     }
 
+    // ========== 产物输出方向绑定 ==========
+
+    /** 该产物槽绑定的输出面；{@code null} = 尚未绑定（任意面都能成为第一个输出面） */
+    @Nullable
+    private Direction getOutputSide(int tank) {
+        if (tank == OUTPUT_A_TANK) return outputSideA;
+        if (tank == OUTPUT_B_TANK) return outputSideB;
+        return null;
+    }
+
+    /** 该面能否抽这个产物槽（未绑定 → 可以；已绑定 → 只有绑定面可以） */
+    private boolean canOutputFrom(int tank, Direction side) {
+        Direction bound = getOutputSide(tank);
+        return bound == null || bound == side;
+    }
+
+    /**
+     * 第一次成功抽走某种产物时，把「抽取面」固化为该产物槽的唯一输出方向。
+     * 只在 {@link IFluidHandler.FluidAction#EXECUTE} 时调用（模拟抽取不该改状态）。
+     */
+    private void bindOutputSideIfNeeded(int tank, Direction side) {
+        if (getOutputSide(tank) != null) return;
+        if (tank == OUTPUT_A_TANK) {
+            outputSideA = side;
+        } else if (tank == OUTPUT_B_TANK) {
+            outputSideB = side;
+        } else {
+            return;
+        }
+        setChanged();
+        if (hasLevel() && !level.isClientSide) sendData();
+    }
+
     // ========== 受限流体能力 ==========
 
     private class CellFluidHandler implements IFluidHandler {
@@ -196,9 +254,14 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
             if (side.equals(lastInputSide)) {
                 return tanks[INPUT_TANK].drain(resource, action);
             }
+            // 产物：只能从「本槽绑定的唯一输出面」抽；未绑定的槽在被抽走时绑定到当前面
             for (int i = OUTPUT_A_TANK; i < TANK_COUNT; i++) {
+                if (!canOutputFrom(i, side)) continue;
                 FluidStack drained = tanks[i].drain(resource, action);
-                if (!drained.isEmpty()) return drained;
+                if (!drained.isEmpty()) {
+                    if (action.execute()) bindOutputSideIfNeeded(i, side);
+                    return drained;
+                }
             }
             return FluidStack.EMPTY;
         }
@@ -217,8 +280,12 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
                 return tanks[INPUT_TANK].drain(maxDrain, action);
             }
             for (int i = OUTPUT_A_TANK; i < TANK_COUNT; i++) {
+                if (!canOutputFrom(i, side)) continue;
                 FluidStack drained = tanks[i].drain(maxDrain, action);
-                if (!drained.isEmpty()) return drained;
+                if (!drained.isEmpty()) {
+                    if (action.execute()) bindOutputSideIfNeeded(i, side);
+                    return drained;
+                }
             }
             return FluidStack.EMPTY;
         }
@@ -243,6 +310,23 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
                 // 非法/旧数据：视为尚未绑定输入面
             }
         }
+        // 产物输出方向绑定
+        outputSideA = null;
+        outputSideB = null;
+        if (tag.contains("OutputSideA")) {
+            try {
+                outputSideA = Direction.byName(tag.getString("OutputSideA"));
+            } catch (Exception ignored) {
+                // 非法/旧数据：视为尚未绑定
+            }
+        }
+        if (tag.contains("OutputSideB")) {
+            try {
+                outputSideB = Direction.byName(tag.getString("OutputSideB"));
+            } catch (Exception ignored) {
+                // 非法/旧数据：视为尚未绑定
+            }
+        }
         refreshCapability();
     }
 
@@ -256,6 +340,12 @@ public class ElectrolysisCellBlockEntity extends SmartBlockEntity implements IHa
         }
         if (lastInputSide != null) {
             tag.putString("LastInputSide", lastInputSide.getName());
+        }
+        if (outputSideA != null) {
+            tag.putString("OutputSideA", outputSideA.getName());
+        }
+        if (outputSideB != null) {
+            tag.putString("OutputSideB", outputSideB.getName());
         }
     }
 
