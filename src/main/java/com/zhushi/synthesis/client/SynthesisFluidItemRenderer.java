@@ -42,7 +42,6 @@ public class SynthesisFluidItemRenderer extends BlockEntityWithoutLevelRenderer 
     private static final float[] BOX_SCRATCH = new float[6];
     /** 烧瓶的第二段内腔（球腹），见 {@link FluidRenderUtil#vesselFluidBoxesInto}。 */
     private static final float[] BOX_SCRATCH_B = new float[6];
-    private static final float[] QUAD_SCRATCH = new float[5];
 
     public SynthesisFluidItemRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(),
@@ -69,8 +68,8 @@ public class SynthesisFluidItemRenderer extends BlockEntityWithoutLevelRenderer 
                 FluidStack fluid = SampleVialItem.getFluid(stack, registries);
                 if (!fluid.isEmpty()) {
                     float fill = Math.min(1f, (float) fluid.getAmount() / SampleVialItem.CAPACITY);
-                    // #24：平铺物品只画一个平面四边形，3D 盒会从 1px 厚的贴图边上穿出来
-                    drawFlatFluid(fluid, fill, pose, consumer, light);
+                    // #24 重写：照注射器的做法逐像素画在瓶身透明空腔里（前后各一层）
+                    drawVialFluid(fluid, fill, pose, consumer, light);
                 }
             } else if (stack.getItem() instanceof FluidVesselItem vessel) {
                 FluidStack fluid = FluidVesselItem.getFluid(stack, registries);
@@ -103,16 +102,15 @@ public class SynthesisFluidItemRenderer extends BlockEntityWithoutLevelRenderer 
         }
     }
 
-    /** #24：平铺模型（样品瓶）只画一个平面四边形，不画 6 面盒。 */
-    private static void drawFlatFluid(FluidStack fluid, float fill, PoseStack pose,
-                                      VertexConsumer consumer, int light) {
+    /** #24 重写：平铺模型（样品瓶）逐像素画在透明空腔里，前、后各一层（蓝本 = 注射器）。 */
+    private static void drawVialFluid(FluidStack fluid, float fill, PoseStack pose,
+                                     VertexConsumer consumer, int light) {
         TextureAtlasSprite sprite = FluidRenderUtil.stillSprite(fluid);
         if (sprite == null) {
             return;
         }
         FluidRenderUtil.unpackTint(FluidRenderUtil.tintColor(fluid), 0.8f, TINT_SCRATCH);
-        FluidRenderUtil.vialFluidQuadInto(fill, QUAD_SCRATCH);
-        FluidRenderUtil.drawFluidQuad(consumer, pose.last().pose(), QUAD_SCRATCH, sprite,
-                TINT_SCRATCH[0], TINT_SCRATCH[1], TINT_SCRATCH[2], TINT_SCRATCH[3], light);
+        FluidRenderUtil.drawVialFluid(consumer, pose.last().pose(), sprite,
+                TINT_SCRATCH[0], TINT_SCRATCH[1], TINT_SCRATCH[2], TINT_SCRATCH[3], light, fill);
     }
 }

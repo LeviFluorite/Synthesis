@@ -60,38 +60,122 @@ public final class FluidRenderUtil {
      */
     public static final RenderType WORLD_FLUID_RENDER_TYPE = RenderType.translucent();
 
-    // ==================== 几何区域 ====================
+    // ==================== 样品瓶（平铺物品）的流体 ====================
 
     /**
-     * 样品瓶（平铺 {@code item/generated} 模型）的透明窗口（#24）。
+     * 样品瓶内腔掩码（#24 重写）—— 位顺序与注射器的 {@code SyringeRenderer#FLUID_MASK} 一致：
+     * 第 x 位 = 贴图第 x 列（0 在最低位），数组下标 = 贴图行（0 在最上）。
      *
-     * <p>贴图 {@code textures/item/sample_vial.png} 的瓶身内腔是第 5..12 行、第 5..10 列的
-     * <b>完全透明</b>像素；映射到物品模型空间就是 x ∈ [5/16, 11/16]、y ∈ [3/16, 11/16]
-     * （y 轴向上，行号从上往下）。流体<b>只画成这个窗口里的一整块平面四边形</b>（不再画 3D
-     * 长方体）：平铺物品只有 1px 厚，画 3D 盒会在斜视角度露出顶/底/侧面，正是 #24 里
-     * 「流体从瓶子边上穿出来」的来源。</p>
-     *
-     * @param fill 0..1 充盈率，液面从窗口底部（3/16）往上抬，满液正好到 11/16
-     * @return {x0, yTop, z, x1, yBottom}（z 取物品平面中心 8/16）
+     * <p>贴图 {@code textures/item/sample_vial.png}（16×16）是竖直瓶身：瓶盖 0..2 行、瓶颈 3 行、
+     * 瓶身 4..13 行；瓶身内部「从边界洪水填充后仍然封闭的透明像素」= <b>第 4..12 行的第 5..10 列</b>
+     * （6×9 像素），就是这个掩码。换贴图时必须重新算（和注射器同一条硬性约定）。</p>
      */
-    public static float[] vialFluidQuad(float fill) {
-        float[] quad = new float[5];
-        vialFluidQuadInto(fill, quad);
-        return quad;
-    }
+    private static final int[] VIAL_CAVITY_MASK = {
+            0b0000000000000000,   // row 0  瓶盖
+            0b0000000000000000,   // row 1
+            0b0000000000000000,   // row 2
+            0b0000000000000000,   // row 3  瓶颈（半透明，不算空腔）
+            0b0000011111100000,   // row 4  第 5..10 列
+            0b0000011111100000,   // row 5
+            0b0000011111100000,   // row 6
+            0b0000011111100000,   // row 7
+            0b0000011111100000,   // row 8
+            0b0000011111100000,   // row 9
+            0b0000011111100000,   // row 10
+            0b0000011111100000,   // row 11
+            0b0000011111100000,   // row 12
+            0b0000000000000000,   // row 13 瓶底
+            0b0000000000000000,   // row 14
+            0b0000000000000000,   // row 15
+    };
+
+    /** 空腔在模型 y 方向的底 / 顶：行 12 的底 = 3/16，行 4 的顶 = 12/16。 */
+    private static final float VIAL_CAVITY_BOTTOM = 3f / 16f;
+    private static final float VIAL_CAVITY_TOP = 12f / 16f;
 
     /**
-     * {@link #vialFluidQuad} 的<b>零分配</b>版本：结果写进调用方复用的数组（长度 &gt;= 5）。
-     * 物品渲染每帧都跑，热路径请用这个，别每帧 {@code new float[]}。
+     * {@code item/generated} 的模型平面：{@code ItemModelGenerator} 的 {@code MIN_Z = 7.5F} /
+     * {@code MAX_Z = 8.5F}（单位 1/16 方块）。流体四边形各外推 0.001，避免和瓶身平面 z-fighting。
      */
-    public static void vialFluidQuadInto(float fill, float[] out) {
-        float bottom = 3 / 16f;
-        float top = bottom + Math.min(1f, Math.max(0f, fill)) * (8f / 16f);
-        out[0] = 5 / 16f;
-        out[1] = top;
-        out[2] = 8 / 16f;
-        out[3] = 11 / 16f;
-        out[4] = bottom;
+    private static final float VIAL_Z_FRONT = 8.5f / 16f + 0.001f;
+    private static final float VIAL_Z_BACK = 7.5f / 16f - 0.001f;
+
+    /**
+     * 样品瓶流体：<b>逐像素</b>画在瓶身透明空腔里（蓝本 = {@code SyringeRenderer#drawFluid}）。
+     *
+     * <p>为什么不用「一整块矩形四边形」（#24 的旧做法，1.1.15 废弃）：</p>
+     * <ul>
+     *   <li>矩形会盖到瓶身的半透明描边上，口径一变就显得「流体糊在瓶壁外」；</li>
+     *   <li>z 取平面中心（8/16）时，在掉落物/展示框/斜视角度下会和瓶身正面抢排序，出现拉丝、
+     *       花纹糊成一片的观感——注射器那边就是因为这个改成「前、后各一层 + 外推 0.001」；</li>
+     *   <li>逐像素画才能让<b>液面停在一个像素边界上</b>（最后一行按高度截断），而不是一个粗矩形。</li>
+     * </ul>
+     *
+     * <p>每个被掩码选中的像素：先画背面（−Z，x 方向 UV 镜像，从背后看才是正的），再画正面（+Z）。
+     * 两者都带 {@code NO_CULL} 的 RenderType，所以手里/地上怎么转都能看到正确朝向的液体。</p>
+     *
+     * @param fill 0..1 充盈率（液面从空腔底部 3/16 往上抬到 12/16）
+     */
+    public static void drawVialFluid(VertexConsumer consumer, Matrix4f matrix, TextureAtlasSprite sprite,
+                                     float r, float g, float b, float a, int light, float fill) {
+        if (sprite == null) {
+            return;
+        }
+        float clamped = Math.min(1f, Math.max(0f, fill));
+        if (clamped <= 0f) {
+            return;
+        }
+        float level = VIAL_CAVITY_BOTTOM + clamped * (VIAL_CAVITY_TOP - VIAL_CAVITY_BOTTOM);
+
+        float u0 = sprite.getU0(), u1 = sprite.getU1();
+        float v0 = sprite.getV0(), v1 = sprite.getV1();
+        float du = (u1 - u0) / 16f;
+        float dv = (v1 - v0) / 16f;
+        int lu = light & 0xFFFF;
+        int lv = (light >>> 16) & 0xFFFF;
+
+        for (int row = 0; row < 16; row++) {
+            int bits = VIAL_CAVITY_MASK[row];
+            if (bits == 0) {
+                continue;
+            }
+            float rowTop = 1f - row / 16f;             // 该像素行的上边（模型 y）
+            float rowBottom = 1f - (row + 1) / 16f;    // 下边
+            float yHi = Math.min(rowTop, level);
+            float yLo = Math.max(rowBottom, VIAL_CAVITY_BOTTOM);
+            if (yHi <= yLo + 1e-5f) {
+                continue;
+            }
+            // 贴图 v 向下增大：行 r 的上边 = v0 + dv*r，越往下越 +
+            float vTop = v0 + dv * row + dv * ((rowTop - yHi) * 16f);
+            float vBottom = v0 + dv * row + dv * ((rowTop - yLo) * 16f);
+
+            for (int col = 0; col < 16; col++) {
+                if ((bits & (1 << col)) == 0) {
+                    continue;
+                }
+                float xLeft = col / 16f;
+                float xRight = (col + 1) / 16f;
+                float uLeft = u0 + du * col;
+                float uRight = u0 + du * (col + 1);
+
+                // 背面（先画）：x 方向 UV 镜像
+                quad(consumer, matrix,
+                        xRight, yLo, VIAL_Z_BACK, uRight, vBottom,
+                        xLeft, yLo, VIAL_Z_BACK, uLeft, vBottom,
+                        xLeft, yHi, VIAL_Z_BACK, uLeft, vTop,
+                        xRight, yHi, VIAL_Z_BACK, uRight, vTop,
+                        r, g, b, a, lu, lv, 0f, 0f, 1f);
+
+                // 正面（后画）：正常 UV
+                quad(consumer, matrix,
+                        xLeft, yLo, VIAL_Z_FRONT, uLeft, vBottom,
+                        xRight, yLo, VIAL_Z_FRONT, uRight, vBottom,
+                        xRight, yHi, VIAL_Z_FRONT, uRight, vTop,
+                        xLeft, yHi, VIAL_Z_FRONT, uLeft, vTop,
+                        r, g, b, a, lu, lv, 0f, 0f, 1f);
+            }
+        }
     }
 
     /**
@@ -244,29 +328,6 @@ public final class FluidRenderUtil {
         // 西（−X）
         quad(consumer, matrix, x0, yBottom, z1, x0, yTop, z1, x0, yTop, z0, x0, yBottom, z0,
                 u0, v0, u0, v0, u1, v0, u1, v1, r, g, b, a, lu, lv, -1, 0, 0);
-    }
-
-    /**
-     * 画一个<b>平铺</b>的流体四边形（#24 样品瓶）：只占一个竖直平面，不画顶/底/侧面，
-     * 因此在物品平面（{@code item/generated} 只有 1px 厚）里不会露出任何侧边。
-     *
-     * @param quad {@link #vialFluidQuad} 返回的 {@code {x0, yTop, z, x1, yBottom}}
-     */
-    public static void drawFluidQuad(VertexConsumer consumer, Matrix4f matrix, float[] quad,
-                                     TextureAtlasSprite sprite, float r, float g, float b, float a,
-                                     int light) {
-        if (sprite == null || quad == null || quad[1] <= quad[4] + 0.0001f) {
-            return;
-        }
-        float x0 = quad[0], yTop = quad[1], z = quad[2];
-        float x1 = quad[3], yBottom = quad[4];
-        int lu = light & 0xFFFF;
-        int lv = (light >>> 16) & 0xFFFF;
-        float u0 = sprite.getU0(), u1 = sprite.getU1();
-        float v0 = sprite.getV0(), v1 = sprite.getV1();
-        // 单面即可：ITEM_RENDER_TYPE 是 NO_CULL，正反都可见（不写深度，也不会和玻璃抢排序）
-        quad(consumer, matrix, x0, yBottom, z, x0, yTop, z, x1, yTop, z, x1, yBottom, z,
-                u0, v1, u0, v0, u1, v0, u1, v1, r, g, b, a, lu, lv, 0, 0, 1);
     }
 
     /** 一个四边形；顶点格式 {@link DefaultVertexFormat#BLOCK}（pos / color / uv0 / uv2 / normal）。 */
