@@ -5,6 +5,8 @@
     "synthesis:kerosene_lamp",
     "synthesis:coke_block",
     "synthesis:mass_spectrometer",
-    "synthesis:nmr_spectrometer"
+    "synthesis:nmr_spectrometer",
+    "synthesis:round_bottom_flask",
+    "synthesis:beaker"
   ]
 }

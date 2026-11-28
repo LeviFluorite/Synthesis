@@ -1,13 +1,13 @@
 {
   "type": "synthesis:reactor",
-  "input_fluids": [
-    { "fluid": "synthesis:ethanol", "amount": 116 }
+  "input_mols": [
+    { "fluid": "synthesis:ethanol", "mol": 2 }
   ],
   "catalyst": { "item": "synthesis:iron_dust" },
   "min_heat": "kindled",
   "min_pressure": "pressurized",
-  "output_fluids": [
-    { "fluid": "synthesis:ethyl_acetate", "amount": 98 }
+  "output_mols": [
+    { "fluid": "synthesis:ethyl_acetate", "mol": 1 }
   ],
   "processing_time": 100
 }

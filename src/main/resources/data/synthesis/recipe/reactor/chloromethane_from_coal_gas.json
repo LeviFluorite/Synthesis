@@ -1,13 +1,13 @@
 {
   "type": "synthesis:reactor",
-  "input_fluids": [
-    { "fluid": "synthesis:coal_gas", "amount": 22400 },
-    { "fluid": "synthesis:chlorine", "amount": 22400 }
+  "input_mols": [
+    { "fluid": "synthesis:coal_gas", "mol": 1 },
+    { "fluid": "synthesis:chlorine", "mol": 1 }
   ],
   "min_heat": "kindled",
-  "output_fluids": [
-    { "fluid": "synthesis:chloromethane", "amount": 22400 },
-    { "fluid": "synthesis:hydrochloric_acid", "amount": 83 }
+  "output_mols": [
+    { "fluid": "synthesis:chloromethane", "mol": 1 },
+    { "fluid": "synthesis:hydrochloric_acid", "mol": 1 }
   ],
   "processing_time": 80
 }

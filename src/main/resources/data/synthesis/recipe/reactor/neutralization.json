@@ -1,23 +1,23 @@
 {
   "type": "synthesis:reactor",
-  "input_fluids": [
+  "input_mols": [
     {
       "fluid": "synthesis:hydrochloric_acid",
-      "amount": 42
+      "mol": 0.5
     },
     {
       "fluid": "synthesis:naoh_solution",
-      "amount": 56
+      "mol": 0.5
     }
   ],
-  "output_fluids": [
+  "output_mols": [
     {
       "fluid": "synthesis:brine",
-      "amount": 93
+      "mol": 0.5
     },
     {
       "fluid": "minecraft:water",
-      "amount": 9
+      "mol": 0.5
     }
   ],
   "processing_time": 40

@@ -1201,25 +1201,24 @@ public class ReactorBlockEntity extends KineticBlockEntity
         return null;
     }
 
-    /** 流体匹配：与罐位顺序无关，只要某个输入罐含有足量所需流体 */
+    /**
+     * 流体匹配：与罐位顺序无关。
+     *
+     * <p>v2（mol 配方）由 {@link ReactorRecipe#matchFluidInputs(List)} 统一处理：
+     * 接受配方声明物质的<b>任一物态变体</b>（气体 / 液化气），按罐里实际物态把 mol 折算成 mB；
+     * 旧 mB 配方退化为「同种流体 + 足量」。匹配逻辑只此一份，实验室与工业反应釜共用。</p>
+     */
     private boolean inputFluidsMatch(ReactorRecipe recipe) {
-        List<FluidStack> required = recipe.inputFluids();
-        if (required.size() > INPUT_TANKS) return false;
-        boolean[] used = new boolean[INPUT_TANKS];
-        for (FluidStack need : required) {
-            boolean found = false;
-            for (int i = 0; i < INPUT_TANKS; i++) {
-                if (used[i]) continue;
-                FluidStack inTank = inputTanks[i].getFluid();
-                if (!inTank.isEmpty() && FluidStack.isSameFluid(inTank, need) && inTank.getAmount() >= need.getAmount()) {
-                    used[i] = true;
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) return false;
+        return recipe.matchFluidInputs(inputTankContents()) != null;
+    }
+
+    /** 输入罐内容快照（匹配 / 消耗共用；调用方只读不写）。 */
+    private List<FluidStack> inputTankContents() {
+        List<FluidStack> contents = new ArrayList<>(INPUT_TANKS);
+        for (SmartFluidTank tank : inputTanks) {
+            contents.add(tank.getFluid());
         }
-        return true;
+        return contents;
     }
 
     private boolean inputItemMatches(ReactorRecipe recipe) {
@@ -1357,18 +1356,18 @@ public class ReactorBlockEntity extends KineticBlockEntity
             }
         }
 
-        // 消耗输入流体（按配方需求逐种扣除）
-        for (FluidStack need : recipe.inputFluids()) {
-            int remaining = need.getAmount();
-            for (SmartFluidTank tank : inputTanks) {
-                if (remaining <= 0) break;
-                FluidStack inTank = tank.getFluid();
-                if (!inTank.isEmpty() && FluidStack.isSameFluid(inTank, need)) {
-                    FluidStack drained = tank.drain(Math.min(remaining, inTank.getAmount()),
-                            IFluidHandler.FluidAction.EXECUTE);
-                    remaining -= drained.getAmount();
-                }
-            }
+        // 消耗输入流体：按「实际物态」匹配（mol 配方喂气体 / 液化气消耗的物质的量相同，
+        // 抽取的 mB 按罐里那股流体自己的 mol/桶 折算；旧 mB 配方抽原值）。
+        // 完成瞬间重算一次抽取方案：tick 里 currentRecipeValid() 刚校验过，正常不会为 null；
+        // 真有竞态则整批作废（不消耗、不产出），比「扣一半输入」安全。
+        List<ReactorRecipe.FluidDraw> draws = recipe.matchFluidInputs(inputTankContents());
+        if (draws == null) {
+            resetProcessing();
+            return;
+        }
+        for (ReactorRecipe.FluidDraw draw : draws) {
+            SmartFluidTank tank = inputTanks[draw.tank()];
+            tank.drain(draw.amountMb(), IFluidHandler.FluidAction.EXECUTE);
         }
 
         // 物品产物

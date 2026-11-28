@@ -1,9 +1,14 @@
 package com.zhushi.synthesis;
 
+import com.zhushi.synthesis.client.FluidItemModel;
+import com.zhushi.synthesis.client.FluidRendererItemExtensions;
+import com.zhushi.synthesis.client.FluidVesselBlockEntityRenderer;
 import com.zhushi.synthesis.client.IndustrialTankShellRenderer;
 import com.zhushi.synthesis.client.SyringeItemExtensions;
 import com.zhushi.synthesis.client.SyringeItemModel;
 import com.zhushi.synthesis.content.detection.client.AcademicJournalScreen;
+import com.zhushi.synthesis.content.detection.client.MassSpectrometerRenderer;
+import com.zhushi.synthesis.content.detection.client.NmrSpectrometerRenderer;
 import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellRenderer;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
@@ -52,11 +57,27 @@ public class SynthesisClientEvents {
         // 轴端与方块顶面齐平），随自身网络转速旋转。
         event.registerBlockEntityRenderer(
                 SynthesisBlockEntities.ELECTROLYZER.get(), ElectrolyzerRenderer::new);
+        // 质谱仪 / 氢谱仪：接轴面（FACING 的反面）在方块模型里做成与电解器同款 socket 凹槽
+        // （四周凸起 3px、中心 10x10 下沉 2px、槽底 socket 贴图），轴由渲染器画在凹槽里 ——
+        // Create shaft 模型 12px 压缩 + 2px 沿「朝外」方向外推后轴端面严格落在方块边界上，
+        // 凹槽里露出 2px 轴段，并随自身动能网络转速旋转（与 ElectrolyzerRenderer 同一套做法）。
+        event.registerBlockEntityRenderer(
+                SynthesisBlockEntities.MASS_SPECTROMETER.get(), MassSpectrometerRenderer::new);
+        event.registerBlockEntityRenderer(
+                SynthesisBlockEntities.NMR_SPECTROMETER.get(), NmrSpectrometerRenderer::new);
         // 工业反应釜（就地激活的 Create 流体储罐）：代理 Create 原生 FluidTankRenderer（保留液面/窗户），
         // 仅对挂有已激活 ReactorData 的整座储罐结构额外叠加一层银灰工业外壳（见类注释）。
         event.registerBlockEntityRenderer(
                 com.simibubi.create.AllBlockEntityTypes.FLUID_TANK.get(),
                 com.zhushi.synthesis.client.IndustrialTankShellRenderer::new);
+        // 双形态实验容器（圆底烧瓶 / 烧杯）：方块形态玻璃内腔的液面渲染
+        event.registerBlockEntityRenderer(
+                SynthesisBlockEntities.FLUID_VESSEL.get(), FluidVesselBlockEntityRenderer::new);
+        // 煤油灯（#21）：玻璃筒里的油量显示。灯本体只是动态光源 + 一个 2000mB 煤油槽，
+        // 这个 BER 只读 tankInventory 按液面高度画油，与 KeroseneLampHeldLight（手持发光）互不影响。
+        event.registerBlockEntityRenderer(
+                SynthesisBlockEntities.KEROSENE_LAMP.get(),
+                com.zhushi.synthesis.content.kerosene_lamp.client.KeroseneLampContentsRenderer::new);
     }
 
     /** 实体渲染器：投掷物用原版抛射物渲染器（按实体携带物品渲染） */
@@ -94,6 +115,11 @@ public class SynthesisClientEvents {
 
         // 注射器自定义渲染（筒身窗口里画该流体自己的 still 贴图 + tint 色，见 docs/syringe-fluid.md §8）
         event.registerItem(new SyringeItemExtensions(), SynthesisItems.SYRINGE.get());
+
+        // 样品瓶（#12）与两个双形态容器（#13）：先画内藏流体、再画玻璃外壳
+        event.registerItem(new FluidRendererItemExtensions(), SynthesisItems.SAMPLE_VIAL.get());
+        event.registerItem(new FluidRendererItemExtensions(), SynthesisItems.ROUND_BOTTOM_FLASK.get());
+        event.registerItem(new FluidRendererItemExtensions(), SynthesisItems.BEAKER.get());
     }
 
     /**
@@ -116,6 +142,17 @@ public class SynthesisClientEvents {
         BakedModel original = event.getModels().get(location);
         if (original != null && !(original instanceof SyringeItemModel)) {
             event.getModels().put(location, new SyringeItemModel(original));
+        }
+
+        // 样品瓶（#12）/ 圆底烧瓶 / 烧杯（#13）：同样必须包一层，否则 isCustomRenderer 恒 false、
+        // FluidRendererItemExtensions 挂的自定义渲染器永远不执行。
+        for (String id : new String[]{"sample_vial", "round_bottom_flask", "beaker"}) {
+            ModelResourceLocation loc = ModelResourceLocation.inventory(
+                    ResourceLocation.fromNamespaceAndPath(SynthesisMod.MOD_ID, id));
+            BakedModel baked = event.getModels().get(loc);
+            if (baked != null && !(baked instanceof FluidItemModel)) {
+                event.getModels().put(loc, new FluidItemModel(baked));
+            }
         }
     }
 
@@ -196,6 +233,9 @@ public class SynthesisClientEvents {
 
         // 煤油灯渲染层
         ItemBlockRenderTypes.setRenderLayer(SynthesisBlocks.KEROSENE_LAMP.get(), RenderType.cutout());
+        // 双形态实验容器：玻璃需要半透明渲染层（模型 JSON 里同时也写了 "render_type": "translucent"）
+        ItemBlockRenderTypes.setRenderLayer(SynthesisBlocks.ROUND_BOTTOM_FLASK.get(), RenderType.translucent());
+        ItemBlockRenderTypes.setRenderLayer(SynthesisBlocks.BEAKER.get(), RenderType.translucent());
     }
 
     private static void setTranslucent(net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.level.material.Fluid, ?> still,

@@ -1,12 +1,80 @@
 {
-  "parent": "minecraft:block/cube",
+  "parent": "minecraft:block/block",
+  "credit": "Made with Blockbench / synthesis 1.1.5 - mass spectrometer (idle). Casing = full housing; the BACK face (opposite FACING = the Create shaft face, authored on the model's south face z=14..16) is the same socket groove as the electrolyzer top: a raised 3px frame (z14..16) on all four sides with a 10x10 centre recessed 2px (floor z=14, socket plate electrolyzer_off_top). MassSpectrometerRenderer draws the create:block/shaft inside that recess with its end face flush with the block boundary (z=16). Front face (model north, z=0) is the screen texture electrolyzer_front. Recess inner walls use electrolysis_cell_side as a dark socket interior. All elements stay inside the 16^3 cube.",
   "textures": {
     "particle": "synthesis:block/industrial_tank_side",
-    "down": "synthesis:block/industrial_tank_side",
-    "up": "synthesis:block/industrial_tank_top",
-    "north": "synthesis:block/electrolyzer_front",
-    "south": "synthesis:block/industrial_tank_side",
-    "east": "synthesis:block/industrial_tank_side",
-    "west": "synthesis:block/industrial_tank_side"
-  }
+    "shell": "synthesis:block/industrial_tank_side",
+    "top": "synthesis:block/industrial_tank_top",
+    "bottom": "synthesis:block/industrial_tank_side",
+    "front": "synthesis:block/electrolyzer_front",
+    "inner": "synthesis:block/electrolysis_cell_side",
+    "socket": "synthesis:block/electrolyzer_off_top"
+  },
+  "elements": [
+    {
+      "name": "Casing",
+      "from": [0, 0, 0],
+      "to": [16, 16, 14],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 16], "texture": "#front" },
+        "east": { "uv": [0, 0, 16, 14], "texture": "#shell" },
+        "south": { "uv": [0, 0, 16, 16], "texture": "#socket" },
+        "west": { "uv": [0, 0, 16, 14], "texture": "#shell" },
+        "up": { "uv": [0, 0, 16, 14], "texture": "#top" },
+        "down": { "uv": [0, 0, 16, 14], "texture": "#bottom" }
+      }
+    },
+    {
+      "name": "RimTop",
+      "from": [0, 13, 14],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 3], "texture": "#inner" },
+        "east": { "uv": [0, 0, 2, 3], "texture": "#shell" },
+        "south": { "uv": [0, 0, 16, 3], "texture": "#shell" },
+        "west": { "uv": [0, 0, 2, 3], "texture": "#shell" },
+        "up": { "uv": [0, 14, 16, 16], "texture": "#top" },
+        "down": { "uv": [0, 0, 16, 2], "texture": "#inner" }
+      }
+    },
+    {
+      "name": "RimBottom",
+      "from": [0, 0, 14],
+      "to": [16, 3, 16],
+      "faces": {
+        "north": { "uv": [0, 0, 16, 3], "texture": "#inner" },
+        "east": { "uv": [0, 0, 2, 3], "texture": "#shell" },
+        "south": { "uv": [0, 13, 16, 16], "texture": "#shell" },
+        "west": { "uv": [0, 0, 2, 3], "texture": "#shell" },
+        "up": { "uv": [0, 0, 16, 3], "texture": "#inner" },
+        "down": { "uv": [0, 14, 16, 16], "texture": "#bottom" }
+      }
+    },
+    {
+      "name": "RimWest",
+      "from": [0, 3, 14],
+      "to": [3, 13, 16],
+      "faces": {
+        "north": { "uv": [0, 3, 3, 13], "texture": "#inner" },
+        "east": { "uv": [0, 3, 2, 13], "texture": "#inner" },
+        "south": { "uv": [0, 3, 3, 13], "texture": "#shell" },
+        "west": { "uv": [0, 3, 2, 13], "texture": "#shell" },
+        "up": { "uv": [0, 0, 3, 2], "texture": "#inner" },
+        "down": { "uv": [0, 0, 3, 2], "texture": "#inner" }
+      }
+    },
+    {
+      "name": "RimEast",
+      "from": [13, 3, 14],
+      "to": [16, 13, 16],
+      "faces": {
+        "north": { "uv": [13, 3, 16, 13], "texture": "#inner" },
+        "east": { "uv": [14, 3, 16, 13], "texture": "#shell" },
+        "south": { "uv": [13, 3, 16, 13], "texture": "#shell" },
+        "west": { "uv": [14, 3, 16, 13], "texture": "#inner" },
+        "up": { "uv": [0, 0, 3, 2], "texture": "#inner" },
+        "down": { "uv": [0, 0, 3, 2], "texture": "#inner" }
+      }
+    }
+  ]
 }

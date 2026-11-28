@@ -1,13 +1,13 @@
 {
   "type": "synthesis:reactor",
-  "input_fluids": [
-    { "fluid": "synthesis:benzene", "amount": 89 },
-    { "fluid": "synthesis:oxygen", "amount": 11200 }
+  "input_mols": [
+    { "fluid": "synthesis:benzene", "mol": 1 },
+    { "fluid": "synthesis:oxygen", "mol": 0.5 }
   ],
   "min_heat": "kindled",
   "min_pressure": "pressurized",
-  "output_fluids": [
-    { "fluid": "synthesis:phenol", "amount": 88 }
+  "output_mols": [
+    { "fluid": "synthesis:phenol", "mol": 1 }
   ],
   "processing_time": 100
 }

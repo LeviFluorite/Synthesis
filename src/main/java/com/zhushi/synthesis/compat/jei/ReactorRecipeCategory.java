@@ -4,14 +4,19 @@ import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.zhushi.synthesis.SynthesisBlocks;
 import com.zhushi.synthesis.recipe.ReactorRecipe;
 import com.zhushi.synthesis.recipe.SynthesisRecipeTypes;
+import com.zhushi.synthesis.util.ChemUnits;
+import com.zhushi.synthesis.util.FluidEquivalence;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -102,24 +107,64 @@ public class ReactorRecipeCategory extends SynthesisRecipeCategory<ReactorRecipe
         }
 
         // 流体输入（内部储罐按种类自动分罐，最多 2 种）
-        // 槽位悬浮提示带「X mB ≈ Y mol」（docs/流体摩尔表.md → ChemUnits）
-        List<FluidStack> inputs = recipe.inputFluids();
+        // v2：mol 配方 → 每个槽显示「X mol」（主）+「各物态 ≈ Y mB」（副，标注气体/液体），
+        // 顺带把另一物态（气体 ↔ 液化气）的体积也列出来 —— 解决「气体/液化气比例看不懂」（#4）
+        List<ReactorRecipe.FluidDisplay> inputs = recipe.displayInputs();
         if (!inputs.isEmpty()) {
-            addFluidSlotWithMol(builder, RecipeIngredientRole.INPUT, INPUT_X, FLUID_IN_Y, inputs.get(0));
+            addMolFluidSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, FLUID_IN_Y, inputs.get(0));
         }
         if (inputs.size() > 1) {
-            addFluidSlotWithMol(builder, RecipeIngredientRole.INPUT, INPUT_X, FLUID_IN2_Y, inputs.get(1));
+            addMolFluidSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, FLUID_IN2_Y, inputs.get(1));
         }
 
         // 产物：流体按序占行，物品产物接在最后一个流体之后
-        List<FluidStack> outputs = recipe.outputFluids();
+        List<ReactorRecipe.FluidDisplay> outputs = recipe.displayOutputs();
         int row = 0;
         for (int i = 0; i < outputs.size() && row < OUT_Y.length; i++, row++) {
-            addFluidSlotWithMol(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUT_Y[row], outputs.get(i));
+            addMolFluidSlot(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUT_Y[row], outputs.get(i));
         }
         if (!recipe.outputItem().isEmpty() && row < OUT_Y.length) {
             addItemSlot(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUT_Y[row], recipe.outputItem());
         }
+    }
+
+    /**
+     * 流体槽 + mol 悬浮提示（v2 核心展示）。
+     *
+     * <p>槽位沿用 {@code addFluidSlot}（画「配方声明物态」的流体 + 该物态下折算的 mB），
+     * 悬浮提示按三行展开：</p>
+     * <ol>
+     *   <li>{@code X mol} —— <b>主信息</b>：配方声明的物质的量（与物态无关）；</li>
+     *   <li>{@code 氮气：≈ 2,240 mB（气体）} —— 配方声明物态下的体积；</li>
+     *   <li>{@code 液氮：≈ 3 mB（液体）} —— 另一物态（液化气 ↔ 气体）下同 mol 数的体积。</li>
+     * </ol>
+     * <p>没有物态变体的流体（水 / 酸 / 碱 / 有机液体）只有前两行。</p>
+     */
+    private static void addMolFluidSlot(IRecipeLayoutBuilder builder, RecipeIngredientRole role, int x, int y,
+                                        ReactorRecipe.FluidDisplay display) {
+        IRecipeSlotBuilder slot = addFluidSlot(builder, role, x, y, display.fluid(), display.amountMb());
+        List<Component> lines = new ArrayList<>(3);
+        lines.add(Component.translatable("jei.synthesis.mol_primary", ChemUnits.formatMol(display.mol())));
+        lines.add(molMbLine(display.fluid(), display.mol()));
+        Fluid variant = FluidEquivalence.phaseVariant(display.fluid());
+        if (variant != null && variant != display.fluid()) {
+            lines.add(molMbLine(variant, display.mol()));
+        }
+        slot.addRichTooltipCallback((slotView, tooltip) -> tooltip.addAll(lines));
+    }
+
+    /**
+     * 「流体名：≈ Y mB（物态）」一行。
+     *
+     * <p>mB 一律按该流体<b>自己的物态</b>用 {@link ChemUnits#mBForMol} 重算
+     * （气体 22,400 mB/mol；液化气按各自每桶 mol），所以同一行 mol 在两个物态下会得到不同体积。</p>
+     */
+    private static Component molMbLine(Fluid fluid, double mol) {
+        Component phase = Component.translatable(FluidEquivalence.isGaseous(fluid)
+                ? "jei.synthesis.phase.gas" : "jei.synthesis.phase.liquid");
+        Component name = Component.translatable(fluid.getFluidType().getDescriptionId(new FluidStack(fluid, 1)));
+        return Component.translatable("jei.synthesis.mol_mb_line",
+                name, ChemUnits.formatMb(ChemUnits.mBForMol(fluid, mol)), phase);
     }
 
     @Override

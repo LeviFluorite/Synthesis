@@ -1,13 +1,13 @@
 {
   "type": "synthesis:reactor",
-  "input_fluids": [
+  "input_mols": [
     {
       "fluid": "synthesis:nitrogen",
-      "amount": 2240
+      "mol": 0.1
     },
     {
       "fluid": "synthesis:hydrogen",
-      "amount": 6720
+      "mol": 0.3
     }
   ],
   "catalyst": {
@@ -15,10 +15,10 @@
   },
   "min_heat": "seething",
   "min_pressure": "high_pressure",
-  "output_fluids": [
+  "output_mols": [
     {
       "fluid": "synthesis:ammonia",
-      "amount": 4480
+      "mol": 0.2
     }
   ],
   "processing_time": 60

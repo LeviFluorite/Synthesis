@@ -1,24 +1,24 @@
 {
   "type": "synthesis:reactor",
-  "input_fluids": [
+  "input_mols": [
     {
       "fluid": "synthesis:water_gas",
-      "amount": 9956
+      "mol": 0.2
     },
     {
       "fluid": "minecraft:water",
-      "amount": 4
+      "mol": 0.1
     }
   ],
   "min_heat": "seething",
-  "output_fluids": [
+  "output_mols": [
     {
       "fluid": "synthesis:hydrogen",
-      "amount": 9956
+      "mol": 0.2
     },
     {
       "fluid": "synthesis:carbon_dioxide",
-      "amount": 4978
+      "mol": 0.1
     }
   ],
   "processing_time": 50

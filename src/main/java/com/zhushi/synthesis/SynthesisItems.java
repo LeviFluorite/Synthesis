@@ -9,6 +9,8 @@ import com.zhushi.synthesis.content.kerosene_lamp.KeroseneBucketItem;
 import com.zhushi.synthesis.content.liquefier.LiquefierControllerItem;
 import com.zhushi.synthesis.content.reactor.ReactorControllerItem;
 import com.zhushi.synthesis.content.syringe.SyringeItem;
+import com.zhushi.synthesis.content.vessel.FluidVesselItem;
+import com.zhushi.synthesis.content.vessel.VesselKind;
 import com.zhushi.synthesis.content.viscose.ArtificialSlimeBallItem;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
@@ -53,6 +55,21 @@ public class SynthesisItems {
     /** 样品瓶 — 100 mB 手持采样容器，记录完整 FluidStack + 来源结构方块数 + 批次号 */
     public static final DeferredItem<SampleVialItem> SAMPLE_VIAL =
             ITEMS.register("sample_vial", () -> new SampleVialItem(new Item.Properties().stacksTo(16)));
+
+    // ========== 双形态实验容器（#13：手持是物品、放下是方块）==========
+    // BlockItem 子类（FluidVesselItem）：放置后保留内部流体 + 固体；手持可右键流体容器装/倒液。
+    // 内容物导致每份都不同，必须 stacksTo(1)。
+    /** 圆底烧瓶 — 4000 mB + 8 格固体；手持 / 放下都是同一个容器 */
+    public static final DeferredItem<FluidVesselItem> ROUND_BOTTOM_FLASK =
+            ITEMS.register("round_bottom_flask", () -> new FluidVesselItem(
+                    SynthesisBlocks.ROUND_BOTTOM_FLASK.get(),
+                    new Item.Properties().stacksTo(1), VesselKind.ROUND_BOTTOM_FLASK));
+
+    /** 烧杯 — 2000 mB + 4 格固体；手持 / 放下都是同一个容器 */
+    public static final DeferredItem<FluidVesselItem> BEAKER =
+            ITEMS.register("beaker", () -> new FluidVesselItem(
+                    SynthesisBlocks.BEAKER.get(),
+                    new Item.Properties().stacksTo(1), VesselKind.BEAKER));
 
     /** 质谱笔记 — 记录某物质的质谱碎片数据，学术期刊「确认鉴定」的两种材料之一 */
     public static final DeferredItem<ResearchNoteItem> MASS_SPEC_NOTE =

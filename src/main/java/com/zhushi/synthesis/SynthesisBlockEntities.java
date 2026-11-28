@@ -10,6 +10,7 @@ import com.zhushi.synthesis.content.liquefier.LiquefierTankBlockEntity;
 import com.zhushi.synthesis.content.reactor.PressureValveBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorBlockEntity;
 import com.zhushi.synthesis.content.reactor.ReactorTankBlockEntity;
+import com.zhushi.synthesis.content.vessel.FluidVesselBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -82,6 +83,16 @@ public class SynthesisBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             ElectrolyzerBlockEntity::new,
                             SynthesisBlocks.ELECTROLYZER.get()
+                    ).build(null));
+
+    // ========== 双形态实验容器（#13：圆底烧瓶 + 烧杯共用一个 BE 类型）==========
+    // 两种方块的种类（容量/槽位数）由 FluidVesselBlock#kind 决定，BE 构造时从方块状态里现取。
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FluidVesselBlockEntity>> FLUID_VESSEL =
+            BLOCK_ENTITIES.register("fluid_vessel",
+                    () -> BlockEntityType.Builder.of(
+                            FluidVesselBlockEntity::new,
+                            SynthesisBlocks.ROUND_BOTTOM_FLASK.get(),
+                            SynthesisBlocks.BEAKER.get()
                     ).build(null));
 
     // ========== 有机检测仪器 ==========

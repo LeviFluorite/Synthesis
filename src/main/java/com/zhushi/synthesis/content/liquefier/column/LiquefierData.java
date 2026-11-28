@@ -1,22 +1,28 @@
 package com.zhushi.synthesis.content.liquefier.column;
 
+import com.simibubi.create.content.fluids.tank.FluidTankBlock;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.zhushi.synthesis.recipe.LiquefactionFractionRecipe;
 import com.zhushi.synthesis.recipe.LiquefactionRecipe;
 import com.zhushi.synthesis.recipe.SynthesisRecipes;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -24,81 +30,91 @@ import java.util.Locale;
  * 液化精馏柱数据 —— 挂在 <b>Create 流体储罐 controller</b> 的 {@link FluidTankBlockEntity} 上
  * （见 {@code mixin/FluidTankBlockEntityMixin}），储罐本身<b>一个方块都不替换</b>。
  *
- * <p>与工业反应釜（{@code ReactorData}）同一套挂载方式：控制器物品右键 Create 普通储罐 →
- * 在 controller 的 BE 上挂一份本数据。两种数据<b>互斥</b>（同一座储罐不能同时是反应釜和精馏柱）。
- *
- * <p><b>结构 = 宽 × 宽 × 高 的方柱（controller 是最小角，Create 储罐语义）</b>，
- * 每层（Y 高度）一个独立 {@link FluidTank}：
+ * <h2>2026-11-28 v3 数据结构（#15 容量分层）</h2>
+ * <p>层罐<b>不再</b>是 controller 上的一整个 {@code FluidTank[]}，而是：
  * <ul>
- *   <li>顶层（layer = 高-1，Y 最高）= <b>进气罐</b>，气体从管道打进这一层；</li>
- *   <li>中间层 = 该层的冷凝液罐；</li>
- *   <li>底层（layer = 0，Y 最低）= 产物罐 / 最终储气罐。</li>
+ *   <li>每一格储罐 BE 自己持有一对罐（{@link LiquefierLayerTanks}）：
+ *       <b>气体罐</b> + <b>液体罐</b>，容量都 = Create 单块储罐容量（默认 8000 mB）；</li>
+ *   <li>controller 上的本类只保存：{@code active} / {@code width} / {@code height} /
+ *       结构倍率（由宽高算出）/ 进度 / 每层气液快照（护目镜与客户端显示用）/ 每层换算零头；</li>
+ *   <li>「一层」= 一个 Y 高度的 width×width 格；一层的气罐合计 8000×width²，
+ *       液罐合计 8000×width²（= 旧实现「每层容量」，只是拆分到每格 BE 上）。</li>
  * </ul>
- * 每层容量 = 现有液化器的单罐容量公式 {@code 8000 × 宽² mB}
- * （与 {@code SynthesisTankBlockEntity#getCapacityMultiplier()} 一致；Create 单块储罐也是 8000 mB/块，
- * 所以整柱总容量恰好等于原版同样大小的储罐）。
  *
- * <p><b>逐层向下冷凝（每 tick）</b>：从顶层往底层依次处理，
+ * <h2>#16 流向反转后的处理循环（每 tick，仅 controller 服务端）</h2>
  * <ol>
- *   <li>顶层（进气罐）：只把气体按下一层的单 tick 预算往下放，<b>不冷凝</b>
- *       （见下方「单流体罐限制」）；</li>
- *   <li>取该层气体，匹配 {@code synthesis:liquefaction} 配方；</li>
- *   <li>匹配 → 本层每 tick 最多冷凝 {@code rate} mB 气体，按配方的 投入:产出 比例转成液体写入本层罐；</li>
- *   <li>剩余气体向下一层转移（受下一层剩余空间 / 流体种类限制）；</li>
- *   <li>不匹配 → 整层气体尽量向下一层转移；</li>
- *   <li>底层冷凝不完的气体留在底层罐（背压，等管道抽走 / 上层继续冷凝）。</li>
+ *   <li><b>气体自下而上</b>：从 layer 0（最底层，管道在这里打气）开始逐层向上：
+ *       本层气体按配方冷凝出液体<b>留在本层液罐</b>；没冷凝完的气体整层挪到上一层；</li>
+ *   <li><b>液体自上而下</b>：最顶层进料/回流液 + 各层冷凝液，每层保留
+ *       {@link #LIQUID_KEEP_RATIO} × 层液体容量，超出的部分溢流到下一层；每层都可被管道抽走；</li>
+ *   <li>最顶层冷凝不完的余气留顶层气罐（等管道抽走）。</li>
  * </ol>
+ * <p>每层每 tick 的冷凝预算 = 结构倍率 M × 配方进气量 / 配方时长 / 层数，
+ * 于是整柱总吞吐仍等于 {@code 液化塔产率调整.md} 的「M × 单批产率」表
+ * （M = 宽² ×（高-1），最小塔 1×1×2 = 1 倍，3×3×8 = 63 倍）。
  *
- * <p><b>rate 的换算</b>：设计文档写「rate = 结构倍率 M = 宽²×(高-1)」。这里把 M 保持成旧液化塔的语义
- * ——「每 tick 可推进的配方 tick 数」，于是每层每 tick 可冷凝的气体量
- * = {@code M × 配方进气量 / 配方处理时长}。最小塔 1×1×2（M=1）正好是 5 mB 气体/tick、
- * 0.5 mB 液体/tick，与改造前的液化塔完全一致。
+ * <h2>#15 纹理不跨层合并</h2>
+ * <p>激活 / 结构变化时把整柱每个储罐格写成「每层独立 1 格高储罐段」：
+ * {@code TOP = true 且 BOTTOM = true}（层高恒为 1，所以两者都 true），
+ * 水平 {@code SHAPE} 仍交给 Create 按层内相邻连续性计算 —— 见
+ * {@link #applyLayerBlockStates(Level, BlockPos, int, int)}。
  *
- * <p><b>单流体罐限制（重要）</b>：{@link FluidTank} 一个罐只能装一种流体，
- * 所以「某层既存冷凝液、又要让气体穿过」在物理上不可能。策略：
- * <ul>
- *   <li>顶层只进气不出液（企划的「顶层=进气罐」与「顶层冷凝写入本层罐」在单流体罐上互斥，
- *       取前者；否则顶层一出液，管道对顶层的进气就会被拒绝）；</li>
- *   <li>其余层只有把本层气体「冷凝量 + 剩余下移量」全部结算干净（层罐能被清空）时，
- *       才把冷凝液写进本层罐；下一层接不住（空间不够 / 已经是别的液体）时本 tick 不冷凝，只尽量下移。</li>
- * </ul>
- * 由此带来的已知体验：某一层开始出液后，该层罐变成液体罐，上层气体无法穿过它，
- * 整柱从这一层往上「憋压」，直到用管道把该层液体抽走（这正是「每层独立罐」的用法）。
+ * <h2>#17 护目镜</h2>
+ * <p>本类现在会写进 NBT（旧实现只有 {@code ReactorData} 有 write 注入，LiquefierData 从来没写过，
+ * 导致客户端永远拿到 {@code null} 数据 → 护目镜什么也不显示；这就是 #17 的根因）。
  */
 public class LiquefierData {
 
     // ========== 结构限制 ==========
-    /** 宽上限：Create 储罐本身就是 3 宽（与工业反应釜一致） */
-    public static final int MAX_WIDTH = 3;
-    /** 高上限：与配置 distillationColumnHeight 的默认 8 层一致（企划 §结构限制） */
-    public static final int MAX_HEIGHT = 8;
-    /** 精馏柱最小高度：至少要有「进气层 + 冷凝层」两层 */
-    public static final int MIN_HEIGHT = 2;
 
-    /** 每层每格容量（mB）：与 {@code SynthesisTankBlockEntity.CAPACITY_PER_BLOCK} / Create 储罐每块容量一致 */
-    public static final int CAPACITY_PER_BLOCK = 8000;
+    /** 宽上限：Create 储罐本身就是 3 宽 */
+    public static final int MAX_WIDTH = 3;
+    /** 高上限：与配置 distillationColumnHeight 的默认 8 层一致 */
+    public static final int MAX_HEIGHT = 8;
+    /** 精馏柱最小高度：至少「进气层 + 冷凝层」两层 */
+    public static final int MIN_HEIGHT = 2;
 
     private static final String SPACING = "    ";
     private static final int SYNC_RATE = 8;
     /** 单层单 tick 冷凝量上限（纯防御，正常配方远达不到） */
     private static final int MAX_GAS_PER_TICK = 1_000_000;
+    /**
+     * 每层液体的保留比例（#16 液体自上而下）：一层最多留 50% 液体容量，
+     * 超出部分溢流到下一层。这样冷凝液会「留在本层」等管道抽取，
+     * 同时顶层持续进料时又能逐层往下走。
+     */
+    private static final double LIQUID_KEEP_RATIO = 0.5d;
+
+    private static final String TAG_ACTIVE = "Active";
+    private static final String TAG_WIDTH = "Width";
+    private static final String TAG_HEIGHT = "Height";
+    private static final String TAG_PROGRESS = "Progress";
+    private static final String TAG_CARRY = "Carry";
+    private static final String TAG_GAS = "LayerGas";
+    private static final String TAG_LIQUID = "LayerLiquid";
+    private static final String TAG_FLUID = "Fluid";
 
     // ========== 宿主 ==========
-    /** 宿主储罐 controller（构造 / NBT 反序列化时注入；不写进 NBT） */
-    private final FluidTankBlockEntity owner;
+
+    /** 宿主储罐 controller（构造 / NBT 反序列化 / 结构迁移时更新；不写进 NBT） */
+    private FluidTankBlockEntity owner;
 
     // ========== 状态 ==========
+
     private boolean active;
     private int width = 1;
     private int height = MIN_HEIGHT;
+    /** 处理进度（0..1，仅护目镜显示；按实际冷凝的进气批次累积） */
+    private float progress;
 
-    // ========== 每层存储 ==========
-    /** 层罐，下标 0 = 底层（controller 所在 Y），下标 length-1 = 顶层（进气罐） */
-    private FluidTank[] layerTanks = new FluidTank[0];
-    /** 每层液体小数余量（按配方比例换算时产生的零头，避免 0.5 mB 被反复截断丢掉） */
+    /** 每层液体的比例换算零头（避免 0.5 mB 被反复截断丢掉） */
     private double[] liquidCarry = new double[0];
+    /** 每层气液快照（服务端每 tick 更新，写进 NBT 供客户端护目镜显示） */
+    private LayerSnapshot[] snapshots = new LayerSnapshot[0];
 
     private int syncCooldown;
+    /** 定期补建层罐（读档 / 结构外因丢罐时兜底），每 20 tick 一次 */
+    private int ensureCooldown;
 
     // ========== 构造 ==========
 
@@ -122,13 +138,18 @@ public class LiquefierData {
 
     /** 层数 = 结构高度（激活时确定） */
     public int getLayerCount() {
-        return layerTanks.length;
+        return height;
     }
 
-    /** 每层容量 = 8000 × 宽² mB（沿用现有液化器容量公式） */
+    /** 每格单罐容量（mB） = Create 单块储罐容量（默认 8000，跟配置走）。 */
+    public static int perBlockCapacity() {
+        return Math.max(1, FluidTankBlockEntity.getCapacityMultiplier());
+    }
+
+    /** 每层容量 = 单块容量 × 宽² mB（每层的气罐、液罐各自都是这个容量）。 */
     public int getLayerCapacity() {
         int w = Math.max(1, width);
-        return CAPACITY_PER_BLOCK * w * w;
+        return perBlockCapacity() * w * w;
     }
 
     /**
@@ -142,11 +163,19 @@ public class LiquefierData {
         return Math.max(1, w * w * (h - 1));
     }
 
-    /** 按方块相对 controller 的 Y 偏移取该层罐；越界返回 null。 */
-    @Nullable
-    public FluidTank getLayerTank(int layer) {
-        if (layer < 0 || layer >= layerTanks.length) return null;
-        return layerTanks[layer];
+    /**
+     * 本格是否属于本柱声明的结构（严格校验，避免结构拆分后把相邻储罐/别的柱子当成自己人）。
+     * 供 {@code FluidTankBlockEntityMixin#handlerForCapability} 能力路由使用。
+     */
+    public boolean isPartOfStructure(FluidTankBlockEntity be) {
+        if (owner == null || be == null) return false;
+        BlockPos base = owner.getBlockPos();
+        if (!be.getController().equals(base)) return false;
+        BlockPos pos = be.getBlockPos();
+        int dx = pos.getX() - base.getX();
+        int dy = pos.getY() - base.getY();
+        int dz = pos.getZ() - base.getZ();
+        return dx >= 0 && dx < width && dz >= 0 && dz < width && dy >= 0 && dy < height;
     }
 
     // ========== 激活 / 结构对齐 ==========
@@ -160,76 +189,40 @@ public class LiquefierData {
     public void activate(int newWidth, int newHeight) {
         this.width = Math.max(1, Math.min(MAX_WIDTH, newWidth));
         this.height = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, newHeight));
-        rebuildTanks();
+        this.liquidCarry = new double[height];
+        this.snapshots = new LayerSnapshot[height];
+        this.progress = 0f;
         this.active = true;
         this.syncCooldown = 0;
-    }
+        this.ensureCooldown = 20;
 
-    /**
-     * 结构尺寸对齐：储罐被拆 / 扩之后 controller 的宽高会变，层罐数量与容量随之重建。
-     *
-     * @return 尺寸是否发生变化（由 Mixin 决定要不要刷新整结构的层能力缓存）
-     */
-    public boolean syncStructure(FluidTankBlockEntity tank) {
-        int newWidth = Math.max(1, Math.min(MAX_WIDTH, tank.getWidth()));
-        int newHeight = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, tank.getHeight()));
-        if (newWidth == width && newHeight == height && layerTanks.length == newHeight) return false;
-        this.width = newWidth;
-        this.height = newHeight;
-        rebuildTanks();
+        Level level = owner.getLevel();
+        if (level != null && !level.isClientSide) {
+            ensureStructureTanks(level);
+            applyLayerBlockStates(level, owner.getBlockPos(), width, height);
+            refreshStructureCapabilities(level, 0, 0, width, height);
+            updateSnapshots(level);
+        }
         markDirty();
-        return true;
     }
 
     /**
-     * 按当前宽高重建层罐：重叠的层按原下标保留流体；缩结构时多出来的高层流体尽量并进新顶层，
-     * 放不下的部分按 Create 储罐缩小截断的语义丢弃。
-     */
-    private void rebuildTanks() {
-        int newCount = Math.max(MIN_HEIGHT, height);
-        FluidTank[] oldTanks = layerTanks;
-        double[] oldCarry = liquidCarry;
-
-        int capacity = getLayerCapacity();
-        layerTanks = new FluidTank[newCount];
-        liquidCarry = new double[newCount];
-        for (int i = 0; i < newCount; i++) {
-            layerTanks[i] = new FluidTank(capacity);
-        }
-
-        for (int i = 0; i < oldTanks.length && i < newCount; i++) {
-            FluidStack content = oldTanks[i].getFluid();
-            if (!content.isEmpty()) {
-                layerTanks[i].fill(content.copy(), IFluidHandler.FluidAction.EXECUTE);
-            }
-            if (i < oldCarry.length) {
-                liquidCarry[i] = oldCarry[i];
-            }
-        }
-        // 缩结构：被砍掉的高层流体尽量并进新的顶层（同一流体才装得下，否则丢弃）
-        for (int i = newCount; i < oldTanks.length; i++) {
-            FluidStack content = oldTanks[i].getFluid();
-            if (content.isEmpty()) continue;
-            layerTanks[newCount - 1].fill(content.copy(), IFluidHandler.FluidAction.EXECUTE);
-        }
-    }
-
-    /**
-     * 激活时把储罐原有流体迁进层罐：气体从顶层往下灌，液体从底层往上灌（容量总和与原储罐一致）。
-     * Create 容量配置比 8000 mB/块 更大等极端情况装不下的部分退回 controller 原罐，避免凭空消失。
+     * 激活时把储罐原有流体迁进层罐（#16 流向反转后）：
+     * 气体从<b>最底层</b>往上灌、液体从<b>最顶层</b>往下灌；
+     * 装不下的部分退回 controller 原罐，避免凭空消失。
      */
     public void distributeInitialFluid(FluidStack fluid) {
-        if (fluid.isEmpty() || layerTanks.length == 0) return;
+        if (fluid.isEmpty()) return;
+        Level level = owner.getLevel();
+        if (level == null || level.isClientSide) return;
         FluidStack remaining = fluid.copy();
-        boolean gas = fluid.getFluid().getFluidType().getDensity() < 0;
-        if (gas) {
-            for (int i = layerTanks.length - 1; i >= 0 && !remaining.isEmpty(); i--) {
-                remaining.shrink(layerTanks[i].fill(remaining.copy(), IFluidHandler.FluidAction.EXECUTE));
-            }
-        } else {
-            for (int i = 0; i < layerTanks.length && !remaining.isEmpty(); i++) {
-                remaining.shrink(layerTanks[i].fill(remaining.copy(), IFluidHandler.FluidAction.EXECUTE));
-            }
+        boolean gas = LiquefierLayerFluidHandler.isGas(remaining);
+        for (int i = 0; i < height && !remaining.isEmpty(); i++) {
+            int layer = gas ? i : (height - 1 - i);
+            LiquefierLayerStorage storage = LiquefierLayerStorage.of(level, owner.getBlockPos(), width, layer);
+            if (storage == null) continue;
+            int accepted = gas ? storage.fillGas(remaining) : storage.fillLiquid(remaining);
+            if (accepted > 0) remaining.shrink(accepted);
         }
         if (!remaining.isEmpty()) {
             owner.getTankInventory().fill(remaining, IFluidHandler.FluidAction.EXECUTE);
@@ -241,12 +234,58 @@ public class LiquefierData {
     public void tick(FluidTankBlockEntity tank) {
         Level level = owner.getLevel();
         if (level == null || level.isClientSide) return;
-        if (!active || layerTanks.length < MIN_HEIGHT) return;
-
-        boolean changed = tickCondense(level);
-        if (changed) {
-            markDirty();
+        if (!active) return;
+        // 兜底：数据应该随 controller 迁移（见 Mixin 的 setController 注入），
+        // 若这里发现自己已不是 controller / 已被删除，停止一切世界写入（幽灵方块防护）
+        if (owner.isRemoved() || !owner.isController()) {
+            active = false;
+            return;
         }
+
+        int newWidth = Math.max(1, Math.min(MAX_WIDTH, tank.getWidth()));
+        int newHeight = Math.max(0, Math.min(MAX_HEIGHT, tank.getHeight()));
+        if (newHeight < MIN_HEIGHT) {
+            // 结构已经拆到不足两层：不再是一条精馏柱，回收流体并恢复原版储罐外观。
+            // （旧实现这里会把 height 夹到 2 继续「假装」是两层的柱子，是幽灵状态的来源之一）
+            deactivate();
+            return;
+        }
+
+        boolean changed = false;
+        if (newWidth != width || newHeight != height) {
+            int oldWidth = width;
+            int oldHeight = height;
+            width = newWidth;
+            height = newHeight;
+            resizeLayers(level, oldWidth, oldHeight);
+            applyLayerBlockStates(level, owner.getBlockPos(), width, height);
+            refreshStructureCapabilities(level, oldWidth, oldHeight, width, height);
+            ensureCooldown = 20;
+            changed = true;
+        } else if (ensureCooldown <= 0) {
+            // 兜底：读档后 / 个别格子层罐缺失时周期性补建（不改变已有内容）
+            ensureStructureTanks(level);
+            ensureCooldown = 20;
+        } else {
+            ensureCooldown--;
+        }
+
+        changed |= tickColumn(level);
+        // 快照只服务护目镜显示：每 tick 全量重建 72 格的副本没必要，有变化或每 4 tick 刷一次即可
+        if (changed || level.getGameTime() % 4L == 0L) {
+            updateSnapshots(level);
+        }
+        // 每格层罐的 BE 数据同步（#21 渲染用）：
+        // 层罐挂在**每一格自己的 BE** 上，而 Create 的 sendData() 只发本 BE 的数据，
+        // 非 controller 格不会自己发包 —— 不主动刷的话客户端只有区块首次下发时的旧 NBT，
+        // 每格窗口液面会一直看不到液体（直到区块重载）。
+        // 机器自身有变化时立刻刷；管道 fill/drain 这类绕过 tick 的变化靠每 8 tick 的周期刷兜底。
+        // Create 的 FluidTankBlockEntity#sendData 自带 8 tick 节流（syncCooldown/queuedSync），不会每 tick 都真发。
+        if (changed || level.getGameTime() % 8L == 0L) {
+            syncLayerTankData(level);
+        }
+
+        if (changed) markDirty();
         if (syncCooldown > 0) {
             syncCooldown--;
             return;
@@ -258,171 +297,384 @@ public class LiquefierData {
     }
 
     /**
-     * 逐层向下冷凝：从顶层开始，每层本 tick 最多冷凝 {@code rate} mB 气体写入本层罐，
-     * 剩余气体继续往下一层走（同一 tick 内可以连降多层——企划「从顶层开始」的循环语义）。
-     *
-     * <p>顶层是例外：企划把顶层定义为「进气罐」，同时又说「顶层冷凝写入本层罐」——
-     * 单流体罐做不到两者兼得（顶层一开始出液，顶层的进气就会被拒绝）。这里取「顶层 = 进气罐」：
-     * 顶层只把气体按下一层的单 tick 预算往下放（保证下一层能一次把它全部转成液体），自己不冷凝。
-     *
-     * @return 本 tick 是否有流体变化
+     * 停用本柱：把各格层罐里的流体尽量并回 controller 的 {@code tankInventory}
+     * （恢复成普通 Create 储罐后仍然看得见），清掉层罐，恢复 Create 原版的顶层/底层外观。
      */
-    private boolean tickCondense(Level level) {
+    public void deactivate() {
+        if (!active) return;
+        Level level = owner.getLevel();
+        if (level != null && !level.isClientSide) {
+            recoverLayersIntoInventory(level);
+            restoreTankBlockStates(level, owner.getBlockPos(), width, height);
+            // 层罐已被清空/回收：把「没有层罐」这个结果也推给客户端，
+            // 否则客户端会继续按旧 NBT 渲染窗户液面（直到区块重载）
+            syncLayerTankData(level);
+        }
+        active = false;
+        progress = 0f;
+        liquidCarry = new double[0];
+        snapshots = new LayerSnapshot[0];
+        markDirty();
+        sendData();
+    }
+
+    /** 结构不再成立时，把结构内还存在的层罐流体并回 controller 原罐（best effort，只收一种流体）。 */
+    private void recoverLayersIntoInventory(Level level) {
+        BlockPos base = owner.getBlockPos();
+        for (int y = 0; y < height; y++) {
+            LiquefierLayerStorage storage = LiquefierLayerStorage.of(level, base, width, y);
+            if (storage == null) continue;
+            recoverIntoInventory(owner, storage.drainAllGas());
+            recoverIntoInventory(owner, storage.drainAllLiquid());
+        }
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    BlockPos pos = base.offset(x, y, z);
+                    if (level.getBlockEntity(pos) instanceof LiquefierLayerTanks layerTanks) {
+                        layerTanks.synthesis$clearLayerTanks();
+                    }
+                }
+            }
+        }
+    }
+
+    private void recoverIntoInventory(FluidTankBlockEntity tank, List<FluidStack> fluids) {
+        for (FluidStack fluid : fluids) {
+            if (fluid.isEmpty()) continue;
+            int accepted = tank.getTankInventory().fill(fluid.copy(), IFluidHandler.FluidAction.EXECUTE);
+            if (accepted > 0) fluid.shrink(accepted);
+        }
+    }
+
+    // ========== 每 tick 的柱内循环 ==========
+
+    private boolean tickColumn(Level level) {
+        BlockPos base = owner.getBlockPos();
+        int h = height;
+        LiquefierLayerStorage[] layers = new LiquefierLayerStorage[h];
+        for (int y = 0; y < h; y++) {
+            layers[y] = LiquefierLayerStorage.of(level, base, width, y);
+        }
         boolean changed = false;
-        int top = layerTanks.length - 1;
-        for (int layer = top; layer >= 0; layer--) {
-            FluidTank tank = layerTanks[layer];
-            if (tank.isEmpty()) continue;
-
-            // 注意：FluidTank#getFluid 返回内部对象，drain 会改它，所以先 copy
-            FluidStack gas = tank.getFluid().copy();
-            LiquefactionRecipe recipe = findRecipe(level, gas);
-            LiquefactionFractionRecipe fraction = findFractionRecipe(level, gas);
-
-            if (layer == top) {
-                // 顶层 = 进气罐：只进气、不冷凝。
-                int budget;
-                if (fraction != null) {
-                    budget = Math.min(gas.getAmount(), gasQuotaPerTick(fraction));
-                } else {
-                    budget = recipe == null ? gas.getAmount()
-                            : Math.min(gas.getAmount(), gasQuotaPerTick(recipe));
-                }
-                changed |= forwardDown(layer, budget);
-                continue;
+        // ① 气体自下而上：每层先冷凝，再把没冷凝完的气体整体抬到上一层
+        for (int y = 0; y < h; y++) {
+            LiquefierLayerStorage current = layers[y];
+            if (current == null) continue;
+            changed |= condenseLayer(level, y, current);
+            if (y + 1 < h && layers[y + 1] != null) {
+                changed |= current.moveGasTo(layers[y + 1]) > 0;
             }
-
-            // 分层分离配方优先：只有配方列出的层冷凝，其它层气体穿过继续向下
-            if (fraction != null) {
-                changed |= condenseFraction(layer, gas, fraction);
-                continue;
-            }
-
-            if (recipe == null) {
-                // 不匹配：整层气体尽量向下一层转移
-                changed |= forwardDown(layer, gas.getAmount());
-                continue;
-            }
-
-            int convertGas = Math.min(gas.getAmount(), gasQuotaPerTick(recipe));
-            if (convertGas <= 0) continue;
-            int remainingGas = gas.getAmount() - convertGas;
-
-            // 单流体罐限制：剩余气体必须先全部离开本层罐，冷凝液才能写进本层罐
-            if (layer == 0) {
-                if (remainingGas > 0) {
-                    continue;
-                }
-            } else if (remainingGas > spaceForGas(layer - 1, gas)) {
-                int movable = Math.min(gas.getAmount(), spaceForGas(layer - 1, gas));
-                if (movable > 0) changed |= forwardDown(layer, movable);
-                continue;
-            }
-
-            // 按配方 投入:产出 比例换算液体量，零头存进本层余量，避免 0.5 mB 被反复截断丢掉
-            double exact = (double) convertGas * recipe.output().getAmount()
-                    / Math.max(1, recipe.input().getAmount()) + liquidCarry[layer];
-            int liquidAmount = (int) Math.floor(exact + 1e-6d);
-            liquidCarry[layer] = Math.max(0d, Math.min(1d, exact - liquidAmount));
-
-            FluidStack drained = tank.drain(gas.getAmount(), IFluidHandler.FluidAction.EXECUTE);
-            if (drained.isEmpty()) continue;
-            changed = true;
-
-            if (liquidAmount > 0) {
-                tank.fill(new FluidStack(recipe.output().getFluid(), liquidAmount),
-                        IFluidHandler.FluidAction.EXECUTE);
-            }
-            if (remainingGas > 0 && layer > 0) {
-                changed |= forwardGas(layer - 1, new FluidStack(drained.getFluid(), remainingGas)) > 0;
-            }
+        }
+        // ② 液体自上而下：每层只保留 LIQUID_KEEP_RATIO 的液体容量，超出溢流到下一层
+        for (int y = h - 1; y > 0; y--) {
+            if (layers[y] == null || layers[y - 1] == null) continue;
+            int keep = Math.max(1, (int) (layers[y].liquidCapacity() * LIQUID_KEEP_RATIO));
+            changed |= layers[y].moveLiquidExcessTo(layers[y - 1], keep) > 0;
         }
         return changed;
     }
 
     /**
-     * 分层分离配方的单层冷凝：本层有产物时冷凝，产物写本层罐，未冷凝的气体继续向下。
-     * 与单流体配方共用「气体/液体不能同罐」的约束；零头进本层 {@code liquidCarry}。
+     * 某一层的冷凝结算：按本层第一种气体找配方（分层分离配方优先），
+     * 本 tick 最多冷凝 {@code 每层预算} 的进气，按配方比例把液体写进本层液罐。
+     * 冷凝液「留在本层」——这是 #16 的核心语义。
      */
-    private boolean condenseFraction(int layer, FluidStack gas, LiquefactionFractionRecipe fraction) {
-        if (!fraction.hasOutputAtLayer(layer)) {
-            // 该层不是冷凝层：气体穿过
-            return forwardDown(layer, gas.getAmount());
-        }
-        int convertGas = Math.min(gas.getAmount(), gasQuotaPerTick(fraction));
-        if (convertGas <= 0) return false;
-        int remainingGas = gas.getAmount() - convertGas;
-
-        if (layer == 0) {
-            if (remainingGas > 0) return false;
-        } else if (remainingGas > spaceForGas(layer - 1, gas)) {
-            int movable = Math.min(gas.getAmount(), spaceForGas(layer - 1, gas));
-            return movable > 0 && forwardDown(layer, movable);
-        }
-
-        FluidStack liquid = fraction.outputForLayer(layer);
-        if (liquid.isEmpty()) return forwardDown(layer, gas.getAmount());
-
-        double exact = (double) convertGas * liquid.getAmount()
-                / Math.max(1, fraction.inputAmount()) + liquidCarry[layer];
-        int liquidAmount = (int) Math.floor(exact + 1e-6d);
-        liquidCarry[layer] = Math.max(0d, Math.min(1d, exact - liquidAmount));
-
-        FluidStack drained = layerTanks[layer].drain(gas.getAmount(), IFluidHandler.FluidAction.EXECUTE);
-        if (drained.isEmpty()) return false;
-        boolean changed = true;
-        if (liquidAmount > 0) {
-            layerTanks[layer].fill(new FluidStack(liquid.getFluid(), liquidAmount),
-                    IFluidHandler.FluidAction.EXECUTE);
-        }
-        if (remainingGas > 0 && layer > 0) {
-            changed |= forwardGas(layer - 1, new FluidStack(drained.getFluid(), remainingGas)) > 0;
-        }
-        return changed;
-    }
-
-    /**
-     * 单层每 tick 的冷凝量（mB 气体）= 结构倍率 M × 配方进气量 / 配方处理时长。
-     * 最小塔 1×1×2（M=1、50 mB/10 tick）正好 5 mB 气体/tick，与旧液化塔一致。
-     */
-    private int gasQuotaPerTick(LiquefactionRecipe recipe) {
-        long quota = (long) getStructureMultiplier() * Math.max(1, recipe.input().getAmount())
-                / Math.max(1, recipe.processingTime());
-        return (int) Math.max(1L, Math.min(MAX_GAS_PER_TICK, quota));
-    }
-
-    /** 把某层的气体尽量下移到下一层（受下一层剩余空间 / 流体种类限制），返回是否有移动。 */
-    private boolean forwardDown(int layer, int amount) {
-        if (layer < 1 || amount <= 0) return false;
-        FluidTank from = layerTanks[layer];
-        FluidStack gas = from.getFluid();
+    private boolean condenseLayer(Level level, int layer, LiquefierLayerStorage storage) {
+        // FluidTank#getFluid 返回内部对象、drain 会原地 shrink，先 copy 再用于匹配/计量
+        FluidStack gas = storage.firstGas().copy();
         if (gas.isEmpty()) return false;
-        int moved = Math.min(amount, Math.min(gas.getAmount(), spaceForGas(layer - 1, gas)));
-        if (moved <= 0) return false;
-        FluidStack drained = from.drain(new FluidStack(gas.getFluid(), moved), IFluidHandler.FluidAction.EXECUTE);
-        if (drained.isEmpty()) return false;
-        return forwardGas(layer - 1, drained) > 0;
+
+        FluidStack product;
+        int inputAmount;
+        int processingTime;
+        LiquefactionFractionRecipe fraction = findFractionRecipe(level, gas);
+        if (fraction != null) {
+            // 分层分离：只有配方列出的层出液，其余层气体原样穿过（继续向上）
+            product = fraction.outputForLayer(layer);
+            inputAmount = fraction.inputAmount();
+            processingTime = fraction.processingTime();
+        } else {
+            LiquefactionRecipe recipe = findRecipe(level, gas);
+            if (recipe == null) return false;
+            product = recipe.output();
+            inputAmount = recipe.input().getAmount();
+            processingTime = recipe.processingTime();
+        }
+        if (product.isEmpty() || inputAmount <= 0 || product.getAmount() <= 0) return false;
+
+        double carry = layer < liquidCarry.length ? liquidCarry[layer] : 0d;
+        int budget = perLayerGasBudget(inputAmount, processingTime, layer);
+        // 液罐空间能容纳的进气上限（不含零头，保证 floor(进气×产出/进气 + carry) <= 可填空间，
+        // 不会出现「吞了气却没地方出液」把气体凭空消耗掉）
+        int liquidSpace = storage.liquidSpaceFor(product);
+        int maxBySpace = (int) Math.floor((double) liquidSpace * inputAmount / product.getAmount());
+        int convert = Math.min(Math.min(storage.gasAmountOf(gas), budget), Math.max(0, maxBySpace));
+        if (convert <= 0) return false;
+
+        int drained = storage.drainGas(gas, convert);
+        if (drained <= 0) return false;
+
+        double exact = (double) drained * product.getAmount() / inputAmount + carry;
+        int liquidAmount = (int) Math.floor(exact + 1e-9d);
+        if (layer < liquidCarry.length) {
+            liquidCarry[layer] = Math.max(0d, Math.min(1d, exact - liquidAmount));
+        }
+        if (liquidAmount > 0) {
+            int accepted = storage.fillLiquid(new FluidStack(product.getFluid(), liquidAmount));
+            if (accepted < liquidAmount) {
+                // 兜底（理论上 maxBySpace 已保证放得下）：放不下的部分折回气体，不凭空吞料
+                int refund = (int) Math.ceil((double) (liquidAmount - accepted)
+                        * inputAmount / product.getAmount());
+                if (refund > 0) {
+                    storage.fillGas(new FluidStack(gas.getFluid(), Math.min(refund, drained)));
+                }
+            }
+        }
+        progress += (float) drained / inputAmount;
+        if (progress >= 1f) progress -= (float) Math.floor(progress);
+        return true;
     }
 
-    private int forwardGas(int targetLayer, FluidStack stack) {
-        if (stack.isEmpty() || targetLayer < 0 || targetLayer >= layerTanks.length) return 0;
-        return layerTanks[targetLayer].fill(stack, IFluidHandler.FluidAction.EXECUTE);
+    /**
+     * 整柱每 tick 可冷凝的进气量（mB）= 结构倍率 M × 配方进气量 / 配方时长。
+     * 与 {@code 液化塔产率调整.md} 的产率表一致（1×1×2 = 1 倍，3×3×8 = 63 倍）。
+     */
+    private int columnGasBudget(int inputAmount, int processingTime) {
+        long total = (long) getStructureMultiplier() * Math.max(1, inputAmount)
+                / Math.max(1, processingTime);
+        return (int) Math.max(1L, Math.min(MAX_GAS_PER_TICK, total));
     }
 
-    /** 下一层还能接多少这种气体：空罐 = 容量，同种流体 = 剩余空间，其它流体 = 0。 */
-    private int spaceForGas(int layer, FluidStack gas) {
-        if (layer < 0 || layer >= layerTanks.length || gas.isEmpty()) return 0;
-        FluidTank tank = layerTanks[layer];
-        if (tank.isEmpty()) return tank.getCapacity();
-        if (FluidStack.isSameFluidSameComponents(tank.getFluid(), gas)) return tank.getSpace();
-        return 0;
+    /**
+     * 某一层每 tick 可冷凝的进气量：把整柱预算按层数均分，余数给下面几层
+     * （这样「整柱合计」严格等于 {@link #columnGasBudget}，不会因为层层 max(1) 而翻倍）。
+     */
+    private int perLayerGasBudget(int inputAmount, int processingTime, int layer) {
+        long total = (long) getStructureMultiplier() * Math.max(1, inputAmount)
+                / Math.max(1, processingTime);
+        if (total <= 0) return layer == 0 ? 1 : 0;
+        long base = total / Math.max(1, height);
+        long remainder = total % Math.max(1, height);
+        long quota = base + (layer < remainder ? 1L : 0L);
+        return (int) Math.max(0L, Math.min(MAX_GAS_PER_TICK, quota));
     }
 
-    /** 分层分离配方的单层每 tick 进气预算（口径同 {@link #gasQuotaPerTick(LiquefactionRecipe)}）。 */
-    private int gasQuotaPerTick(LiquefactionFractionRecipe recipe) {
-        long quota = (long) getStructureMultiplier() * Math.max(1, recipe.inputAmount())
-                / Math.max(1, recipe.processingTime());
-        return (int) Math.max(1L, Math.min(MAX_GAS_PER_TICK, quota));
+    // ========== 结构变化：按 Y 重新分配层罐内容 ==========
+
+    /**
+     * 结构宽高变化后把层罐内容「按 Y 重新分配」：
+     * 先把新结构里仍然存在的每一层内容抽干汇总，再按层号回填到新结构；
+     * 高出来（层数变少）的部分并进新的顶层（气体）/ 顶层液罐（液体，之后自然向下溢流）；
+     * 实在装不下的并回 controller 原罐，不凭空消失。
+     */
+    private void resizeLayers(Level level, int oldWidth, int oldHeight) {
+        BlockPos base = owner.getBlockPos();
+        int scanHeight = Math.max(oldHeight, height);
+        List<List<FluidStack>> gasByLayer = new ArrayList<>(scanHeight);
+        List<List<FluidStack>> liquidByLayer = new ArrayList<>(scanHeight);
+        for (int y = 0; y < scanHeight; y++) {
+            LiquefierLayerStorage storage = LiquefierLayerStorage.of(level, base, width, y);
+            gasByLayer.add(storage == null ? List.of() : storage.drainAllGas());
+            liquidByLayer.add(storage == null ? List.of() : storage.drainAllLiquid());
+        }
+        liquidCarry = Arrays.copyOf(liquidCarry, height);
+        ensureStructureTanks(level);
+
+        for (int y = 0; y < height; y++) {
+            for (FluidStack gas : gasByLayer.get(y)) fillLayerGas(level, y, gas);
+            for (FluidStack liquid : liquidByLayer.get(y)) fillLayerLiquid(level, y, liquid);
+        }
+        // 层数变少：多出来的高层并进新的顶层（气体向上、液体下溢都会自然继续走）
+        for (int y = height; y < scanHeight; y++) {
+            for (FluidStack gas : gasByLayer.get(y)) fillLayerGas(level, height - 1, gas);
+            for (FluidStack liquid : liquidByLayer.get(y)) fillLayerLiquid(level, height - 1, liquid);
+        }
+        updateSnapshots(level);
+    }
+
+    /** 从第 {@code startLayer} 层开始往上填气体，超出柱顶的并回 controller 原罐。 */
+    private void fillLayerGas(Level level, int startLayer, FluidStack stack) {
+        if (stack.isEmpty()) return;
+        FluidStack remaining = stack.copy();
+        BlockPos base = owner.getBlockPos();
+        for (int y = Math.max(0, startLayer); y < height && !remaining.isEmpty(); y++) {
+            LiquefierLayerStorage storage = LiquefierLayerStorage.of(level, base, width, y);
+            if (storage == null) continue;
+            remaining.shrink(storage.fillGas(remaining));
+        }
+        if (!remaining.isEmpty()) recoverIntoInventory(owner, List.of(remaining));
+    }
+
+    /** 从第 {@code startLayer} 层开始往下填液体，超出柱底的并回 controller 原罐。 */
+    private void fillLayerLiquid(Level level, int startLayer, FluidStack stack) {
+        if (stack.isEmpty()) return;
+        FluidStack remaining = stack.copy();
+        BlockPos base = owner.getBlockPos();
+        for (int y = Math.min(height - 1, startLayer); y >= 0 && !remaining.isEmpty(); y--) {
+            LiquefierLayerStorage storage = LiquefierLayerStorage.of(level, base, width, y);
+            if (storage == null) continue;
+            remaining.shrink(storage.fillLiquid(remaining));
+        }
+        if (!remaining.isEmpty()) recoverIntoInventory(owner, List.of(remaining));
+    }
+
+    /** 给当前结构每一格 BE 建层罐（新加入结构的格子）。 */
+    private void ensureStructureTanks(Level level) {
+        BlockPos base = owner.getBlockPos();
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    BlockEntity be = level.getBlockEntity(base.offset(x, y, z));
+                    if (be instanceof LiquefierLayerTanks layerTanks) {
+                        layerTanks.synthesis$ensureLayerTanks();
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 把本柱每一格层罐的 BE 数据同步给客户端（#21「每格窗口液面」渲染依赖它）。
+     *
+     * <p>层罐按 #15 挂在<b>每一格自己的 BE</b> 上，而 Create 的 {@code sendData()} 只发本 BE 的数据；
+     * 非 controller 格平时没有发包时机，客户端上它们的层罐会停留在「区块首次下发时的旧 NBT」，
+     * 表现就是窗户里看不到液体（直到区块重载）。这里由 controller 统一替结构内每一格发包，
+     * Create 自带的 8 tick 节流（{@code syncCooldown}/{@code queuedSync}）会合并重复请求。
+     * controller 自己那格不在这里发 —— 由 tick 末尾的 {@link #sendData()} 统一处理。
+     */
+    private void syncLayerTankData(Level level) {
+        BlockPos base = owner.getBlockPos();
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    BlockEntity be = level.getBlockEntity(base.offset(x, y, z));
+                    if (!(be instanceof FluidTankBlockEntity tankBE) || tankBE == owner) continue;
+                    if (!tankBE.getController().equals(base)) continue;
+                    tankBE.sendData();
+                }
+            }
+        }
+    }
+
+    /**
+     * 刷新结构内每一格的层能力缓存（并 invalidation 对外能力缓存）。
+     * 结构变化后必须立刻做：管道/漏斗/机械臂可能贴在任意一格，且缓存了旧的能力视图。
+     */
+    private void refreshStructureCapabilities(Level level, int oldWidth, int oldHeight,
+                                              int newWidth, int newHeight) {
+        BlockPos base = owner.getBlockPos();
+        int scanWidth = Math.max(Math.max(1, oldWidth), Math.max(1, newWidth));
+        int scanHeight = Math.max(Math.max(1, oldHeight), Math.max(1, newHeight));
+        for (int y = 0; y < scanHeight; y++) {
+            for (int x = 0; x < scanWidth; x++) {
+                for (int z = 0; z < scanWidth; z++) {
+                    BlockPos pos = base.offset(x, y, z);
+                    if (level.getBlockEntity(pos) instanceof LiquefierLayerRefresher refresher) {
+                        refresher.synthesis$refreshLayerCapability();
+                    }
+                    level.invalidateCapabilities(pos);
+                }
+            }
+        }
+    }
+
+    // ========== 方块状态（#15 每层独立纹理） ==========
+
+    /**
+     * 把整柱每个 Create 储罐格写成「每层是一段独立的 1 格高储罐」：
+     * 每格都 {@code TOP = true、BOTTOM = true}（层高恒为 1，所以上下都要封口），
+     * 水平 {@code SHAPE}（窗户/实心）保持 Create 自己按层内相邻连续性算出的值不动。
+     *
+     * <p><b>安全约束（#18 幽灵方块）</b>：只在服务端跑；只改「当前方块仍是 Create 储罐、
+     * 且 BE 属于本 controller 结构、且坐标在声明尺寸内」的格子；用 flag 2（只发客户端、
+     * 不触发邻居 updateShape），因此<b>不可能</b>在空气位置写出方块。
+     */
+    public static void applyLayerBlockStates(Level level, BlockPos base, int width, int height) {
+        if (level == null || level.isClientSide || base == null) return;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    setTankCaps(level, base, base.offset(x, y, z), true, true);
+                }
+            }
+        }
+    }
+
+    /** 停用后恢复 Create 原版整列外观：只有最顶一格 TOP=true、最底一格 BOTTOM=true。 */
+    public static void restoreTankBlockStates(Level level, BlockPos base, int width, int height) {
+        if (level == null || level.isClientSide || base == null) return;
+        for (int y = 0; y < height; y++) {
+            boolean top = y == height - 1;
+            boolean bottom = y == 0;
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < width; z++) {
+                    setTankCaps(level, base, base.offset(x, y, z), top, bottom);
+                }
+            }
+        }
+    }
+
+    private static void setTankCaps(Level level, BlockPos controllerPos, BlockPos pos,
+                                    boolean top, boolean bottom) {
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof FluidTankBlock)) return;
+        if (!(level.getBlockEntity(pos) instanceof FluidTankBlockEntity tank)) return;
+        if (!tank.getController().equals(controllerPos)) return;
+        BlockState newState = state
+                .setValue(FluidTankBlock.TOP, top)
+                .setValue(FluidTankBlock.BOTTOM, bottom);
+        if (!newState.equals(state)) {
+            // flag 2 = 只同步客户端，不做邻居形状更新：不会触发 updateShape 连锁，也不会重建方块
+            level.setBlock(pos, newState, 2);
+        }
+    }
+
+    // ========== 每层快照（护目镜 / 客户端同步） ==========
+
+    private void updateSnapshots(Level level) {
+        if (level == null) return;
+        LayerSnapshot[] next = new LayerSnapshot[height];
+        BlockPos base = owner.getBlockPos();
+        for (int y = 0; y < height; y++) {
+            LiquefierLayerStorage storage = LiquefierLayerStorage.of(level, base, width, y);
+            if (storage == null) {
+                next[y] = LayerSnapshot.EMPTY;
+            } else {
+                next[y] = new LayerSnapshot(storage.snapshotGas().copy(), storage.snapshotLiquid().copy());
+            }
+        }
+        snapshots = next;
+    }
+
+    /** 单层气液快照（护目镜用；空栈表示该层没有该相）。 */
+    public record LayerSnapshot(FluidStack gas, FluidStack liquid) {
+        public static final LayerSnapshot EMPTY = new LayerSnapshot(FluidStack.EMPTY, FluidStack.EMPTY);
+
+        public boolean isEmpty() {
+            return gas.isEmpty() && liquid.isEmpty();
+        }
+    }
+
+    /**
+     * 单层气液快照只读访问器（越界/未初始化返回 {@link LayerSnapshot#EMPTY}）。
+     * 玻璃窗口渲染 / 调试可用；机器逻辑请用 {@link LiquefierLayerStorage} 直接读每格层罐。
+     */
+    public LayerSnapshot getLayerSnapshot(int layer) {
+        if (layer < 0 || layer >= snapshots.length || snapshots[layer] == null) {
+            return LayerSnapshot.EMPTY;
+        }
+        return snapshots[layer];
+    }
+
+    /**
+     * 强制把结构内每格的层罐数据推给客户端（激活灌流 / 结构迁移 / 停用回收后调用）。
+     * tick 里还有「有变化 + 每 8 tick」的周期同步；这里用于那些不等周期、需要立刻刷新客户端的时机。
+     */
+    public void syncLayerTanksToClients() {
+        Level level = owner.getLevel();
+        if (level == null || level.isClientSide) return;
+        syncLayerTankData(level);
     }
 
     // ========== 配方查找（数据包驱动，RecipeManager 统一查询） ==========
@@ -453,12 +705,14 @@ public class LiquefierData {
         return null;
     }
 
-    /** 护目镜「当前配方」：从上往下找第一层能匹配配方的不空气体。 */
+    /** 护目镜「当前配方」：从下往上找第一层能匹配配方的不空气体。 */
     @Nullable
     private LiquefactionRecipe findCurrentRecipe(Level level) {
         if (level == null) return null;
-        for (int layer = layerTanks.length - 1; layer >= 0; layer--) {
-            FluidStack fluid = layerTanks[layer].getFluid();
+        for (int layer = 0; layer < snapshots.length; layer++) {
+            LayerSnapshot snapshot = snapshots[layer];
+            if (snapshot == null) continue;
+            FluidStack fluid = snapshot.gas();
             if (fluid.isEmpty()) continue;
             LiquefactionRecipe recipe = findRecipe(level, fluid);
             if (recipe != null) return recipe;
@@ -466,72 +720,125 @@ public class LiquefierData {
         return null;
     }
 
-    // ========== 护目镜 ==========
+    @Nullable
+    private LiquefactionFractionRecipe findCurrentFractionRecipe(Level level) {
+        if (level == null) return null;
+        for (int layer = 0; layer < snapshots.length; layer++) {
+            LayerSnapshot snapshot = snapshots[layer];
+            if (snapshot == null) continue;
+            FluidStack fluid = snapshot.gas();
+            if (fluid.isEmpty()) continue;
+            LiquefactionFractionRecipe recipe = findFractionRecipe(level, fluid);
+            if (recipe != null) return recipe;
+        }
+        return null;
+    }
 
-    /** 护目镜追加信息（层数 / 结构倍率 / 每层容量 / 每层流体 / 当前配方）。Mixin 的 RETURN 处调用。 */
+    // ========== 护目镜（#17） ==========
+
+    /**
+     * 护目镜追加信息（结构 / 结构倍率 / 每层气液量 / 当前配方）。
+     * Mixin 的 {@code addToGoggleTooltip} RETURN 处调用；数据来自 NBT 同步来的快照，
+     * 所以客户端也能正确显示（旧实现缺 write 注入 → 客户端永远是 null → 什么都不显示）。
+     */
     public void addToGoggleTooltip(List<Component> tooltip) {
         if (!active) return;
         Level level = owner.getLevel();
+        int w = Math.max(1, width);
+        int h = Math.max(MIN_HEIGHT, height);
+        int perLayerCapacity = getLayerCapacity();
 
-        tooltip.add(Component.literal(SPACING + "液化精馏柱")
-                .withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.literal(SPACING + "结构: " + width + "×" + width + "×" + height
-                        + "（" + (width * width * height) + " 格 / " + layerTanks.length + " 层）")
+        tooltip.add(Component.literal(SPACING + "液化精馏柱").withStyle(ChatFormatting.AQUA));
+        tooltip.add(Component.literal(SPACING + "结构: " + w + "×" + w + "×" + h
+                        + "（" + (w * w * h) + " 格 / " + h + " 层）")
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.literal(SPACING + "结构倍率: ×" + getStructureMultiplier())
                 .withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.literal(SPACING + "每层容量: " + getLayerCapacity() + " mB")
+        tooltip.add(Component.literal(SPACING + "每层容量: 气 " + perLayerCapacity
+                        + " mB + 液 " + perLayerCapacity + " mB")
                 .withStyle(ChatFormatting.GRAY));
 
-        int top = layerTanks.length - 1;
-        for (int layer = top; layer >= 0; layer--) {
-            String role = layer == top ? "进气层" : layer == 0 ? "产物层" : "冷凝层";
-            FluidStack fluid = layerTanks[layer].getFluid();
-            String content;
-            ChatFormatting color;
-            if (fluid.isEmpty()) {
-                content = "空";
-                color = ChatFormatting.DARK_GRAY;
-            } else {
-                content = Component.translatable(fluid.getFluid().getFluidType().getDescriptionId(fluid))
-                        .getString() + " " + fluid.getAmount() + "/" + layerTanks[layer].getCapacity() + " mB";
-                color = ChatFormatting.GOLD;
-            }
-            tooltip.add(Component.literal(SPACING + "第" + (layer + 1) + "层（" + role + "）: " + content)
-                    .withStyle(color));
+        for (int layer = h - 1; layer >= 0; layer--) {
+            String role = layer == 0 ? "进气层" : layer == h - 1 ? "排气层" : "冷凝层";
+            LayerSnapshot snapshot = layer < snapshots.length && snapshots[layer] != null
+                    ? snapshots[layer] : LayerSnapshot.EMPTY;
+            tooltip.add(Component.literal(SPACING + "第" + (layer + 1) + "层（" + role + "）")
+                    .withStyle(ChatFormatting.AQUA));
+            tooltip.add(Component.literal(SPACING + SPACING + "气: "
+                            + fluidLine(snapshot.gas(), perLayerCapacity))
+                    .withStyle(snapshot.gas().isEmpty() ? ChatFormatting.DARK_GRAY : ChatFormatting.GOLD));
+            tooltip.add(Component.literal(SPACING + SPACING + "液: "
+                            + fluidLine(snapshot.liquid(), perLayerCapacity))
+                    .withStyle(snapshot.liquid().isEmpty() ? ChatFormatting.DARK_GRAY : ChatFormatting.GOLD));
         }
 
-        LiquefactionRecipe recipe = findCurrentRecipe(level);
-        if (recipe != null) {
-            // 单层每 tick 可冷凝的进气量 = 结构倍率 × 每批进气量 / 每批时长（顶层不冷凝，其余层各一份预算）
-            double gasPerTick = (double) recipe.input().getAmount() * getStructureMultiplier()
-                    / Math.max(1, recipe.processingTime());
-            String outputName = Component.translatable(
-                    recipe.output().getFluid().getFluidType().getDescriptionId(recipe.output())).getString();
-            tooltip.add(Component.literal(SPACING + "当前配方: " + outputName + "（单层预算 "
-                            + String.format(Locale.ROOT, "%.1f", gasPerTick) + " mB/t 进气）")
+        if (level != null) {
+            addRecipeTooltip(tooltip, level);
+        }
+    }
+
+    private void addRecipeTooltip(List<Component> tooltip, Level level) {
+        LiquefactionFractionRecipe fraction = findCurrentFractionRecipe(level);
+        if (fraction != null) {
+            tooltip.add(Component.literal(SPACING + "当前配方: 分层分离（" + fraction.layers().size()
+                            + " 层产物，整柱预算 "
+                            + String.format(Locale.ROOT, "%.1f",
+                            (double) columnGasBudget(fraction.inputAmount(), fraction.processingTime()))
+                            + " mB/t 进气）")
                     .withStyle(ChatFormatting.GRAY));
-        } else if (level != null) {
+            return;
+        }
+        LiquefactionRecipe recipe = findCurrentRecipe(level);
+        if (recipe == null) {
             tooltip.add(Component.literal(SPACING + "当前配方: 无（层内气体不匹配液化配方）")
                     .withStyle(ChatFormatting.RED));
+            return;
         }
+        String inputName = Component.translatable(recipe.input().getFluid().getFluidType()
+                .getDescriptionId(recipe.input())).getString();
+        String outputName = Component.translatable(recipe.output().getFluid().getFluidType()
+                .getDescriptionId(recipe.output())).getString();
+        double gasPerTick = (double) columnGasBudget(recipe.input().getAmount(), recipe.processingTime());
+        tooltip.add(Component.literal(SPACING + "当前配方: " + inputName + " → " + outputName
+                        + "（整柱预算 " + String.format(Locale.ROOT, "%.1f", gasPerTick) + " mB/t 进气）")
+                .withStyle(ChatFormatting.GRAY));
+    }
+
+    private static String fluidLine(FluidStack fluid, int capacity) {
+        if (fluid.isEmpty()) return "空";
+        String name = Component.translatable(fluid.getFluid().getFluidType().getDescriptionId(fluid))
+                .getString();
+        return name + " " + fluid.getAmount() + "/" + capacity + " mB";
     }
 
     // ========== NBT ==========
 
+    /** 序列化（controller 专有；层罐内容由每格 BE 各自写，见 Mixin）。 */
     public CompoundTag write(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
-        tag.putBoolean("Active", active);
-        tag.putInt("Width", width);
-        tag.putInt("Height", height);
-        ListTag layers = new ListTag();
-        for (int i = 0; i < layerTanks.length; i++) {
-            CompoundTag layerTag = new CompoundTag();
-            layerTag.put("Tank", layerTanks[i].writeToNBT(registries, new CompoundTag()));
-            layerTag.putDouble("Carry", liquidCarry.length > i ? liquidCarry[i] : 0d);
-            layers.add(layerTag);
+        tag.putBoolean(TAG_ACTIVE, active);
+        tag.putInt(TAG_WIDTH, width);
+        tag.putInt(TAG_HEIGHT, height);
+        tag.putFloat(TAG_PROGRESS, progress);
+        ListTag carryTag = new ListTag();
+        for (double carry : liquidCarry) {
+            carryTag.add(DoubleTag.valueOf(carry));
         }
-        tag.put("Layers", layers);
+        tag.put(TAG_CARRY, carryTag);
+        ListTag gasLayers = new ListTag();
+        ListTag liquidLayers = new ListTag();
+        for (int i = 0; i < height; i++) {
+            LayerSnapshot snapshot = i < snapshots.length && snapshots[i] != null
+                    ? snapshots[i] : LayerSnapshot.EMPTY;
+            CompoundTag gasTag = new CompoundTag();
+            if (!snapshot.gas().isEmpty()) gasTag.put(TAG_FLUID, snapshot.gas().save(registries));
+            gasLayers.add(gasTag);
+            CompoundTag liquidTag = new CompoundTag();
+            if (!snapshot.liquid().isEmpty()) liquidTag.put(TAG_FLUID, snapshot.liquid().save(registries));
+            liquidLayers.add(liquidTag);
+        }
+        tag.put(TAG_GAS, gasLayers);
+        tag.put(TAG_LIQUID, liquidLayers);
         return tag;
     }
 
@@ -539,21 +846,32 @@ public class LiquefierData {
     public static LiquefierData read(HolderLookup.Provider registries, CompoundTag tag,
                                      FluidTankBlockEntity owner) {
         LiquefierData data = new LiquefierData(owner);
-        data.active = tag.getBoolean("Active");
-        data.width = Math.max(1, Math.min(MAX_WIDTH, tag.getInt("Width")));
-        data.height = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, tag.getInt("Height")));
-        // FluidTank#readFromNBT 不恢复容量：必须先按当前结构建好层罐，再读内容
-        data.rebuildTanks();
-        ListTag layers = tag.getList("Layers", Tag.TAG_COMPOUND);
-        int count = Math.min(layers.size(), data.layerTanks.length);
-        for (int i = 0; i < count; i++) {
-            CompoundTag layerTag = layers.getCompound(i);
-            if (layerTag.contains("Tank")) {
-                data.layerTanks[i].readFromNBT(registries, layerTag.getCompound("Tank"));
-            }
-            data.liquidCarry[i] = Math.max(0d, Math.min(1d, layerTag.getDouble("Carry")));
+        data.active = tag.getBoolean(TAG_ACTIVE);
+        data.width = Math.max(1, Math.min(MAX_WIDTH, tag.getInt(TAG_WIDTH)));
+        data.height = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, tag.getInt(TAG_HEIGHT)));
+        data.progress = tag.getFloat(TAG_PROGRESS);
+        ListTag carryTag = tag.getList(TAG_CARRY, Tag.TAG_DOUBLE);
+        data.liquidCarry = new double[data.height];
+        for (int i = 0; i < Math.min(carryTag.size(), data.liquidCarry.length); i++) {
+            data.liquidCarry[i] = Math.max(0d, Math.min(1d, carryTag.getDouble(i)));
         }
+        LayerSnapshot[] snapshots = new LayerSnapshot[data.height];
+        ListTag gasLayers = tag.getList(TAG_GAS, Tag.TAG_COMPOUND);
+        ListTag liquidLayers = tag.getList(TAG_LIQUID, Tag.TAG_COMPOUND);
+        for (int i = 0; i < data.height; i++) {
+            FluidStack gas = readFluid(registries, gasLayers, i);
+            FluidStack liquid = readFluid(registries, liquidLayers, i);
+            snapshots[i] = new LayerSnapshot(gas, liquid);
+        }
+        data.snapshots = snapshots;
         return data;
+    }
+
+    private static FluidStack readFluid(HolderLookup.Provider registries, ListTag list, int index) {
+        if (index < 0 || index >= list.size()) return FluidStack.EMPTY;
+        CompoundTag entry = list.getCompound(index);
+        if (!entry.contains(TAG_FLUID)) return FluidStack.EMPTY;
+        return FluidStack.parseOptional(registries, entry.getCompound(TAG_FLUID));
     }
 
     // ========== 内部工具 ==========
@@ -568,9 +886,8 @@ public class LiquefierData {
         if (level != null && !level.isClientSide) owner.sendData();
     }
 
-    /** 供 Mixin / 调试用：某层现在是什么（空则返回空栈）。 */
-    public FluidStack getLayerFluid(int layer) {
-        FluidTank tank = getLayerTank(layer);
-        return tank == null ? FluidStack.EMPTY : tank.getFluid();
+    /** 把数据迁到新的 controller（储罐结构在最低角增删方块时 Create 会换 controller）。 */
+    public void rebind(FluidTankBlockEntity newOwner) {
+        this.owner = newOwner;
     }
 }

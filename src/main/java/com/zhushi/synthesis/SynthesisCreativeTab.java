@@ -28,6 +28,9 @@ public class SynthesisCreativeTab {
                         // 手持工具
                         output.accept(SynthesisItems.GAS_COLLECTOR.get());
                         output.accept(SynthesisItems.SYRINGE.get());
+                        // 双形态实验容器（手持是容器，潜行放置成方块）
+                        output.accept(SynthesisItems.ROUND_BOTTOM_FLASK.get());
+                        output.accept(SynthesisItems.BEAKER.get());
 
                         // 原油
                         output.accept(SynthesisItems.CRUDE_OIL_BUCKET.get());

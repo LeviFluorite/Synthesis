@@ -1,21 +1,21 @@
 {
   "type": "synthesis:reactor",
-  "input_fluids": [
+  "input_mols": [
     {
       "fluid": "synthesis:hydrogen",
-      "amount": 3360
+      "mol": 0.1
     },
     {
       "fluid": "synthesis:chlorine",
-      "amount": 3360
+      "mol": 0.1
     }
   ],
   "min_heat": "kindled",
   "min_pressure": "pressurized",
-  "output_fluids": [
+  "output_mols": [
     {
       "fluid": "synthesis:hydrochloric_acid",
-      "amount": 25
+      "mol": 0.2
     }
   ],
   "processing_time": 40

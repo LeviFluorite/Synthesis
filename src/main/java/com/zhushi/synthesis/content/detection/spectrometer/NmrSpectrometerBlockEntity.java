@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  * 核磁共振氢谱仪方块实体 —— 单方块动能检测机。
  *
  * <p>与质谱仪同流程，但额外要求<b>正下方有热源</b>（{@code BoilerHeater.findHeat > 0}，
- * 模拟超导磁体需要冷却）；基础处理时间更长（300 tick）。处理后消耗 1 个样品瓶，
+ * 模拟超导磁体需要冷却）；基础处理时间更长（300 tick）。处理后消耗 1 瓶样品并回收空瓶，
  * 产出带 {@code substanceId} 的 {@code synthesis:nmr_note}。
  */
 public class NmrSpectrometerBlockEntity extends AbstractSpectrometerBlockEntity {

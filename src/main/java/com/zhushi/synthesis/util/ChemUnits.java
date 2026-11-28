@@ -137,6 +137,25 @@ public final class ChemUnits {
         return molOf(stack.getFluid(), stack.getAmount());
     }
 
+    /**
+     * mol → mB（按<b>实际流体物态</b>换算）。
+     *
+     * <p>mol 配方（{@code synthesis:reactor} 的 {@code input_mols} / {@code output_mols}）
+     * 声明的量是物质的量；机器在匹配 / 消耗 / 产出时用本方法折算成实际要搬运的 mB。
+     * 同一种物质在气体态与液化态下折算出的 mB 相差 2~3 个数量级
+     * （例：0.1 mol 氮气 = 2,240 mB，0.1 mol 液氮 ≈ 3 mB）——这正是「按 mol 声明、物态无关」
+     * 方案要的效果。</p>
+     *
+     * <p>取整：四舍五入到最近 mB；任何 {@code mol > 0} 的条目至少取 <b>1 mB</b>，
+     * 避免「需求被舍成 0 mB → 白嫖反应」。</p>
+     */
+    public static int mBForMol(Fluid fluid, double mol) {
+        if (!(mol > 0.0) || !Double.isFinite(mol)) return 0;
+        double perBucket = molPerBucket(fluid);
+        if (!(perBucket > 0.0)) return 0;
+        return Math.max(1, (int) Math.round(mol * MB_PER_BUCKET / perBucket));
+    }
+
     // ================= 物品 =================
 
     /**

@@ -53,7 +53,7 @@ public class SynthesisFluids {
 
     // ===================== 石油气（气体，负密度） =====================
     public static final DeferredHolder<FluidType, FluidType> PETROLEUM_GAS_FLUID_TYPE = FLUID_TYPES.register("petroleum_gas",
-            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.petroleum_gas").density(-100).viscosity(100).temperature(220).lightLevel(8),
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.petroleum_gas").density(-100).viscosity(100).temperature(220),
                     tex("petroleum_gas_still"), tex("petroleum_gas_flow"), 0xF080B0D0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> PETROLEUM_GAS = FLUIDS.register("petroleum_gas",
@@ -141,7 +141,7 @@ public class SynthesisFluids {
 
     // ===================== 乙烯（气体） =====================
     public static final DeferredHolder<FluidType, FluidType> ETHYLENE_FLUID_TYPE = FLUID_TYPES.register("ethylene",
-            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.ethylene").density(-120).viscosity(80).temperature(150).lightLevel(12),
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.ethylene").density(-120).viscosity(80).temperature(150),
                     tex("ethylene_still"), tex("ethylene_flow"), 0xF0C8E0D0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> ETHYLENE = FLUIDS.register("ethylene",
@@ -196,7 +196,7 @@ public class SynthesisFluids {
 
     // ===================== 粗煤气（气体） =====================
     public static final DeferredHolder<FluidType, FluidType> CRUDE_COAL_GAS_FLUID_TYPE = FLUID_TYPES.register("crude_coal_gas",
-            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.crude_coal_gas").density(-120).viscosity(80).temperature(200).lightLevel(10),
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.crude_coal_gas").density(-120).viscosity(80).temperature(200),
                     tex("crude_coal_gas_still"), tex("crude_coal_gas_flow"), 0xF0C0A080, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> CRUDE_COAL_GAS = FLUIDS.register("crude_coal_gas",
@@ -218,7 +218,7 @@ public class SynthesisFluids {
 
     // ===================== 煤气（气体） =====================
     public static final DeferredHolder<FluidType, FluidType> COAL_GAS_FLUID_TYPE = FLUID_TYPES.register("coal_gas",
-            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.coal_gas").density(-110).viscosity(70).temperature(180).lightLevel(12),
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.coal_gas").density(-110).viscosity(70).temperature(180),
                     tex("coal_gas_still"), tex("coal_gas_flow"), 0xF0E0E8F0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> COAL_GAS = FLUIDS.register("coal_gas",
@@ -240,7 +240,7 @@ public class SynthesisFluids {
 
     // ===================== 水煤气（合成气） =====================
     public static final DeferredHolder<FluidType, FluidType> WATER_GAS_FLUID_TYPE = FLUID_TYPES.register("water_gas",
-            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.water_gas").density(-110).viscosity(70).temperature(250).lightLevel(10),
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.water_gas").density(-110).viscosity(70).temperature(250),
                     tex("water_gas_still"), tex("water_gas_flow"), 0xF0C8E0D8, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> WATER_GAS = FLUIDS.register("water_gas",
@@ -395,7 +395,7 @@ public class SynthesisFluids {
 
     // ===================== 氯气（气体） =====================
     public static final DeferredHolder<FluidType, FluidType> CHLORINE_FLUID_TYPE = FLUID_TYPES.register("chlorine",
-            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.chlorine").density(-80).viscosity(60).temperature(250).lightLevel(4),
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.chlorine").density(-80).viscosity(60).temperature(250),
                     tex("chlorine_still"), tex("chlorine_flow"), 0xF0D2D96B, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> CHLORINE = FLUIDS.register("chlorine",

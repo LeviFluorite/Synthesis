@@ -1,0 +1,374 @@
+package com.zhushi.synthesis.client.contents;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.zhushi.synthesis.client.FluidRenderUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.fluids.FluidStack;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix4f;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/**
+ * 通用「玻璃容器 / 观察窗内容物」渲染工具（#21）。
+ *
+ * <h2>能画什么</h2>
+ * <ul>
+ *   <li><b>流体分层</b>：一个内腔里可以同时有多层流体。排序规则严格按需求：
+ *       <b>液体总在气体之下</b>；液体内部按密度<b>重的在下</b>；气体内部按密度
+ *       <b>密度大的靠下、密度小的靠上</b>（{@link net.neoforged.neoforge.fluids.FluidType#getDensity()}，
+ *       本模组约定「气体 = 密度 &lt; 0」，见 {@code util/FluidEquivalence#isGas}）。</li>
+ *   <li><b>高度分配</b>：每层高度 = {@code fraction × 内腔高度}，{@code fraction} 由调用方按
+ *       {@code mB / 容量} 算好传进来（{@link #layer(FluidStack, int, int)} 代劳）。
+ *       若所有层加起来超过 1（例如液化塔里同一格气罐、液罐各自满载），按比例整体压缩到 1，
+ *       保证流体永远不会溢出到方块外。</li>
+ *   <li><b>固体物品</b>：以缩小模型的形式沉在内腔底部（3×3 网格排列、最多 9 个），
+ *       方块物品显示成小方块、普通物品显示成小卡面（{@link ItemDisplayContext#NONE}，
+ *       即不套用任何物品模型 display 变换，尺寸完全由这里控制）。</li>
+ * </ul>
+ *
+ * <h2>几何约定</h2>
+ * <p>所有坐标都是<b>方块局部坐标</b>（0..1，BER 的 PoseStack 原点已经在方块角上）。
+ * 调用方给内腔 AABB（x0/y0/z0 为最小角、x1/y1/z1 为最大角），流体从 y0 往上堆。</p>
+ *
+ * <h2>绘制顺序 / 深度</h2>
+ * <p>先用物品自己的 RenderType 画固体，再用 {@link RenderType#translucent()} 画流体：
+ * 流体面会写深度，因此「固体被不透明液体挡住」是正常物理表现（液面下降后自然露出来）。
+ * 同一叠流体的相邻层之间不画封口面（只画最底层的底面和最顶层的顶面），避免共面 z-fighting。</p>
+ *
+ * <p>本类只做绘制，不做任何状态判断：调用方负责「没有内容就直接 return」的性能优化。</p>
+ */
+public final class GlassContentsRenderer {
+
+    private GlassContentsRenderer() {
+    }
+
+    /** 低于这个比例的层视为「空」，跳过（避免 0 高度面片产生 NaN 法线 / 无意义顶点）。 */
+    private static final float MIN_FRACTION = 1.0e-4f;
+
+    /** 内腔里最多同时展示的固体物品数量（3×3 网格）。 */
+    private static final int MAX_SOLIDS = 9;
+
+    /**
+     * 一层流体。
+     *
+     * @param stack    流体栈（只读，渲染不修改）
+     * @param fraction 占内腔高度的比例（0..1）。1 = 这一层独自填满整个内腔高度
+     */
+    public record FluidLayer(FluidStack stack, float fraction) {
+    }
+
+    // ==================== 数据构造 ====================
+
+    /**
+     * 由「流体栈 + 当前量 + 该罐容量」构造一层；空栈 / 量为 0 / 容量非法时返回 {@code null}。
+     *
+     * @param amount   当前流体量（mB）
+     * @param capacity 该罐容量（mB），&lt;= 0 时返回 {@code null}
+     */
+    @Nullable
+    public static FluidLayer layer(FluidStack stack, int amount, int capacity) {
+        if (stack == null || stack.isEmpty() || amount <= 0 || capacity <= 0) {
+            return null;
+        }
+        float fraction = (float) amount / (float) capacity;
+        if (fraction <= MIN_FRACTION) {
+            return null;
+        }
+        return new FluidLayer(stack, Math.min(1f, fraction));
+    }
+
+    /**
+     * 把 {@link net.neoforged.neoforge.fluids.capability.IFluidHandler} 的若干槽位转成层列表
+     * （常用便捷方法；空槽自动跳过，容量用 handler 自己报的值）。
+     */
+    public static List<FluidLayer> layersOf(net.neoforged.neoforge.fluids.capability.IFluidHandler handler) {
+        if (handler == null) {
+            return List.of();
+        }
+        int tanks = handler.getTanks();
+        List<FluidLayer> layers = new ArrayList<>(Math.max(0, tanks));
+        for (int i = 0; i < tanks; i++) {
+            FluidStack stack = handler.getFluidInTank(i);
+            FluidLayer layer = layer(stack, stack.getAmount(), handler.getTankCapacity(i));
+            if (layer != null) {
+                layers.add(layer);
+            }
+        }
+        return layers;
+    }
+
+    /**
+     * 同上，但每层的分母统一换成 {@code sharedCapacity} —— 用于「多个罐共享同一块物理内腔」的
+     * 结构（实验室反应釜 / 工业反应釜的 2 进 2 出罐）：总容量 = 各罐容量之和，流体按各自
+     * 体积占比分配高度，四罐全满时正好填满内腔。
+     */
+    public static List<FluidLayer> layersOf(net.neoforged.neoforge.fluids.capability.IFluidHandler handler,
+                                            int sharedCapacity) {
+        if (handler == null || sharedCapacity <= 0) {
+            return List.of();
+        }
+        int tanks = handler.getTanks();
+        List<FluidLayer> layers = new ArrayList<>(Math.max(0, tanks));
+        for (int i = 0; i < tanks; i++) {
+            FluidStack stack = handler.getFluidInTank(i);
+            FluidLayer layer = layer(stack, stack.getAmount(), sharedCapacity);
+            if (layer != null) {
+                layers.add(layer);
+            }
+        }
+        return layers;
+    }
+
+    // ==================== 总入口 ====================
+
+    /** 同时画固体 + 流体分层（先固体、后流体；两者共用同一个内腔 AABB）。 */
+    public static void render(PoseStack pose, MultiBufferSource buffer, int packedLight, int packedOverlay,
+                              @Nullable Level level,
+                              float x0, float y0, float z0, float x1, float y1, float z1,
+                              List<FluidLayer> fluids, List<ItemStack> solids) {
+        renderSolids(pose, buffer, packedLight, packedOverlay, level, x0, y0, z0, x1, y1, z1, solids);
+        renderFluidLayers(pose, buffer, packedLight, x0, y0, z0, x1, y1, z1, fluids);
+    }
+
+    // ==================== 流体分层 ====================
+
+    /**
+     * 画流体分层。
+     *
+     * <p><b>堆叠规则（#21 的验收核心）</b>：</p>
+     * <ul>
+     *   <li><b>液体</b>从内腔<b>底部</b>（{@code y0}）往上堆，组内密度大的在下面；</li>
+     *   <li><b>气体</b>从内腔<b>顶部</b>（{@code y1}）往下堆，组内密度大的在下面（也就是轻的浮在最高处）；</li>
+     *   <li>两组各自按体积占比分配高度；如果两组加起来超过内腔高度（例如液化塔同一格气罐 +
+     *       液罐都接近满），按比例整体压缩到 1，保证液体永远在气体之下、不会溢出方块。</li>
+     * </ul>
+     * <p>「气体锚在顶部」是为了满足「轻的气浮在上」：容器里只有气体时也能看出它浮在顶部，
+     * 而不是像液体一样沉在底部。</p>
+     *
+     * @param fluids 调用方给的流体层（顺序无所谓，本方法自己按密度排）
+     */
+    public static void renderFluidLayers(PoseStack pose, MultiBufferSource buffer, int packedLight,
+                                         float x0, float y0, float z0, float x1, float y1, float z1,
+                                         List<FluidLayer> fluids) {
+        if (fluids == null || fluids.isEmpty()) {
+            return;
+        }
+        float height = y1 - y0;
+        if (height <= MIN_FRACTION || x1 - x0 <= MIN_FRACTION || z1 - z0 <= MIN_FRACTION) {
+            return;
+        }
+
+        // 过滤空层，拆成「液体 / 气体」两组
+        List<FluidLayer> liquids = new ArrayList<>(fluids.size());
+        List<FluidLayer> gases = new ArrayList<>(fluids.size());
+        float liquidTotal = 0f;
+        float gasTotal = 0f;
+        for (FluidLayer layer : fluids) {
+            if (layer == null || layer.stack() == null || layer.stack().isEmpty()
+                    || layer.fraction() <= MIN_FRACTION) {
+                continue;
+            }
+            if (densityOf(layer.stack()) < 0f) {
+                gases.add(layer);
+                gasTotal += layer.fraction();
+            } else {
+                liquids.add(layer);
+                liquidTotal += layer.fraction();
+            }
+        }
+        if (liquids.isEmpty() && gases.isEmpty()) {
+            return;
+        }
+        liquids.sort(LAYER_ORDER);
+        gases.sort(LAYER_ORDER);
+
+        // 两组加起来超过内腔时按比例压缩（保持两组的相对体积）
+        float scale = (liquidTotal + gasTotal) > 1f ? 1f / (liquidTotal + gasTotal) : 1f;
+        float liquidHeight = liquidTotal * scale * height;
+        float gasHeight = gasTotal * scale * height;
+
+        float liquidTop = y0 + liquidHeight;
+        float gasBottom = y1 - gasHeight;
+        // 两组之间是否有空隙：有缝隙时两组的水平封口面都要画；正好接上时不画（避免共面 z-fighting）
+        boolean gap = gasBottom > liquidTop + 0.001f;
+
+        VertexConsumer consumer = buffer.getBuffer(RenderType.translucent());
+        Matrix4f mat = pose.last().pose();
+
+        // ① 液体：从底往上
+        float cursor = y0;
+        for (int i = 0; i < liquids.size(); i++) {
+            FluidLayer layer = liquids.get(i);
+            float top = Math.min(liquidTop, cursor + layer.fraction() * scale * height);
+            if (top > cursor + MIN_FRACTION) {
+                drawFluidSlice(consumer, mat, x0, cursor, z0, x1, top, z1, layer.stack(),
+                        packedLight, i == liquids.size() - 1 && (gap || gases.isEmpty()), i == 0);
+            }
+            cursor = top;
+        }
+
+        // ② 气体：从顶往下（gasBottom 起往上画，最上面一层是密度最小的）
+        cursor = gasBottom;
+        for (int i = 0; i < gases.size(); i++) {
+            FluidLayer layer = gases.get(i);
+            float top = Math.min(y1, cursor + layer.fraction() * scale * height);
+            if (top > cursor + MIN_FRACTION) {
+                drawFluidSlice(consumer, mat, x0, cursor, z0, x1, top, z1, layer.stack(),
+                        packedLight, i == gases.size() - 1, i == 0 && (gap || liquids.isEmpty()));
+            }
+            cursor = top;
+        }
+    }
+
+    /** 取贴图 + tint 后画一层（贴图缺失时静默跳过，不让渲染崩）。 */
+    private static void drawFluidSlice(VertexConsumer consumer, Matrix4f mat,
+                                       float x0, float yBottom, float z0, float x1, float yTop, float z1,
+                                       FluidStack stack, int light, boolean drawTop, boolean drawBottom) {
+        TextureAtlasSprite sprite = FluidRenderUtil.stillSprite(stack);
+        if (sprite == null) {
+            return;
+        }
+        float[] tint = FluidRenderUtil.tint(stack, 0.8f);
+        drawLayerBox(consumer, mat, x0, yBottom, z0, x1, yTop, z1, sprite,
+                tint[0], tint[1], tint[2], tint[3], light, drawTop, drawBottom);
+    }
+
+    /**
+     * 层排序：液体（密度 &gt;= 0）在前（=在下面），气体在后（=在上面）；
+     * 组内按密度降序 —— 密度大的先被画在下面。
+     */
+    private static final Comparator<FluidLayer> LAYER_ORDER = (a, b) -> {
+        float da = densityOf(a.stack());
+        float db = densityOf(b.stack());
+        boolean gasA = da < 0f;
+        boolean gasB = db < 0f;
+        if (gasA != gasB) {
+            // 液体在下（gas=false 排前），气体在上
+            return gasA ? 1 : -1;
+        }
+        // 两组内部：密度大的靠下
+        return Float.compare(db, da);
+    };
+
+    private static float densityOf(FluidStack stack) {
+        if (stack == null || stack.isEmpty() || stack.getFluid() == null) {
+            return 0f;
+        }
+        return stack.getFluid().getFluidType().getDensity();
+    }
+
+    /**
+     * 画一层流体长方体（4 个侧面 + 可选顶面 / 底面）。
+     * 顶点顺序与 {@link FluidRenderUtil#drawFluidBox} 完全一致，只是把顶/底面做成可选项，
+     * 免得相邻层共面闪烁。
+     */
+    private static void drawLayerBox(VertexConsumer c, Matrix4f mat,
+                                     float x0, float yBottom, float z0, float x1, float yTop, float z1,
+                                     TextureAtlasSprite sprite,
+                                     float r, float g, float b, float a, int light,
+                                     boolean drawTop, boolean drawBottom) {
+        if (sprite == null || yTop <= yBottom + MIN_FRACTION) {
+            return;
+        }
+        float u0 = sprite.getU0(), u1 = sprite.getU1();
+        float v0 = sprite.getV0(), v1 = sprite.getV1();
+        int lu = light & 0xFFFF;
+        int lv = (light >>> 16) & 0xFFFF;
+
+        if (drawTop) {
+            // 顶面（液面）
+            FluidRenderUtil.quad(c, mat, x0, yTop, z0, u0, v0, x0, yTop, z1, u0, v1,
+                    x1, yTop, z1, u1, v1, x1, yTop, z0, u1, v0, r, g, b, a, lu, lv, 0, 1, 0);
+        }
+        if (drawBottom) {
+            // 底面
+            FluidRenderUtil.quad(c, mat, x0, yBottom, z1, u0, v0, x0, yBottom, z0, u0, v1,
+                    x1, yBottom, z0, u1, v1, x1, yBottom, z1, u1, v0, r, g, b, a, lu, lv, 0, -1, 0);
+        }
+        // 北（−Z）
+        FluidRenderUtil.quad(c, mat, x0, yBottom, z0, u0, v1, x0, yTop, z0, u0, v1,
+                x1, yTop, z0, u1, v1, x1, yBottom, z0, u1, v0, r, g, b, a, lu, lv, 0, 0, -1);
+        // 南（+Z）
+        FluidRenderUtil.quad(c, mat, x1, yBottom, z1, u0, v0, x1, yTop, z1, u0, v0,
+                x0, yTop, z1, u1, v0, x0, yBottom, z1, u1, v1, r, g, b, a, lu, lv, 0, 0, 1);
+        // 东（+X）
+        FluidRenderUtil.quad(c, mat, x1, yBottom, z0, u0, v1, x1, yTop, z0, u0, v1,
+                x1, yTop, z1, u1, v1, x1, yBottom, z1, u1, v0, r, g, b, a, lu, lv, 1, 0, 0);
+        // 西（−X）
+        FluidRenderUtil.quad(c, mat, x0, yBottom, z1, u0, v0, x0, yTop, z1, u0, v0,
+                x0, yTop, z0, u1, v0, x0, yBottom, z0, u1, v1, r, g, b, a, lu, lv, -1, 0, 0);
+    }
+
+    // ==================== 固体物品 ====================
+
+    /**
+     * 把固体物品以缩小模型沉在内腔底部（最多 3×3 网格）。
+     *
+     * <p>物品用 {@link ItemDisplayContext#NONE} 渲染 —— 该上下文不套用物品模型自带的
+     * display 变换，模型空间就是 0..1 的立方体（方块）或 0..1 的卡面（普通物品），
+     * 最终尺寸完全由这里给的 {@code scale} 决定，便于精确放进内腔。</p>
+     */
+    public static void renderSolids(PoseStack pose, MultiBufferSource buffer, int packedLight, int packedOverlay,
+                                    @Nullable Level level,
+                                    float x0, float y0, float z0, float x1, float y1, float z1,
+                                    List<ItemStack> solids) {
+        if (solids == null || solids.isEmpty()) {
+            return;
+        }
+        List<ItemStack> visible = new ArrayList<>(Math.min(solids.size(), MAX_SOLIDS));
+        for (ItemStack stack : solids) {
+            if (stack == null || stack.isEmpty()) {
+                continue;
+            }
+            visible.add(stack);
+            if (visible.size() >= MAX_SOLIDS) {
+                break;
+            }
+        }
+        if (visible.isEmpty()) {
+            return;
+        }
+
+        float spanX = x1 - x0;
+        float spanZ = z1 - z0;
+        if (spanX <= MIN_FRACTION || spanZ <= MIN_FRACTION) {
+            return;
+        }
+
+        int count = visible.size();
+        int cols = Math.min(count, 3);
+        int rows = (count + cols - 1) / cols;
+        float cellX = spanX / cols;
+        float cellZ = spanZ / rows;
+        float size = Math.min(0.22f, Math.min(cellX, cellZ) * 0.8f);
+        if (size <= 1e-3f) {
+            return;
+        }
+        // 沉到内腔底部，额外抬 0.002 与底面脱开、防止共面闪烁
+        float baseY = y0 + 0.002f;
+
+        var itemRenderer = Minecraft.getInstance().getItemRenderer();
+        for (int i = 0; i < count; i++) {
+            int col = i % cols;
+            int row = i / cols;
+            float centerX = x0 + cellX * (col + 0.5f);
+            float centerZ = z0 + cellZ * (row + 0.5f);
+            pose.pushPose();
+            pose.translate(centerX - size * 0.5f, baseY, centerZ - size * 0.5f);
+            pose.scale(size, size, size);
+            itemRenderer.renderStatic(visible.get(i), ItemDisplayContext.NONE,
+                    packedLight, packedOverlay, pose, buffer, level, i);
+            pose.popPose();
+        }
+    }
+}

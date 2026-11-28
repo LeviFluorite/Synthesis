@@ -4,7 +4,9 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.zhushi.synthesis.content.liquefier.column.LiquefierData;
 import com.zhushi.synthesis.content.liquefier.column.LiquefierDataHolder;
+import com.zhushi.synthesis.content.liquefier.column.LiquefierLayerFluidHandler;
 import com.zhushi.synthesis.content.liquefier.column.LiquefierLayerRefresher;
+import com.zhushi.synthesis.content.liquefier.column.LiquefierLayerTanks;
 import com.zhushi.synthesis.content.reactor.industrial.ReactorData;
 import com.zhushi.synthesis.content.reactor.industrial.ReactorDataHolder;
 import net.minecraft.core.BlockPos;
@@ -27,24 +29,25 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.List;
 
 /**
- * 工业反应釜 —— 把 {@link ReactorData} 挂到 <b>Create 流体储罐的 controller</b> 上。
+ * 工业反应釜 + 液化精馏柱 —— 把 {@link ReactorData} / {@link LiquefierData} 挂到
+ * <b>Create 流体储罐的 controller</b> 上，并把「每格储罐自己的层罐」能力路由暴露出去。
  *
  * <p><b>不替换任何方块</b>：储罐保持 Create 原样（连续纹理 / 窗户 / 流体能力全部原生），
- * 手持 {@code synthesis:reactor_controller} 右键任意一格储罐 → 该结构 controller 的 BE 上
- * 多挂一份 {@link ReactorData}（2 输入 + 2 产物罐 + 3 物品槽），结构本身一个 blockstate 都不改。
+ * 手持控制器右键任意一格储罐 → 该结构 controller 的 BE 上多挂一份数据，结构本身一个 blockstate 都不改。
  *
- * <p>注入点（全部 javap 6.0.10-280 取证）：
+ * <h2>2026-11-28 v3 变化（#15 / #16 / #17 / #18）</h2>
  * <ul>
- *   <li>{@code tick()V} TAIL —— 仅 controller 且已激活时驱动 {@link ReactorData#tick}；
- *       方法里有「位置漂移提前 return」的分支，但最后一个 RETURN 就是主路径末尾，TAIL 安全。</li>
- *   <li>{@code write(CompoundTag, Provider, boolean)} —— <b>@At("RETURN")</b>：
- *       该方法有 2 个 return（磁盘写会在中途提前 return），用 TAIL 会漏掉存档。</li>
- *   <li>{@code read(CompoundTag, Provider, boolean)} TAIL —— 反序列化 ReactorData。</li>
- *   <li>{@code handlerForCapability()} —— <b>private</b> 方法：用 MixinExtras
- *       {@code @ModifyReturnValue} 在返回处把原版储罐 handler 换成 4 罐包装视图。
- *       注意能力注册 lambda 读的是 {@code fluidCapability} 字段而不是直接调本方法，
- *       所以激活 / 读档后还要走一遍 {@code refreshCapability()} 把字段换掉。</li>
- *   <li>{@code addToGoggleTooltip(List, boolean)} RETURN —— 追加工业反应釜信息。</li>
+ *   <li><b>#15 容量分层</b>：新增 {@code @Unique FluidTank synthesis$layerGasTank /
+ *       synthesis$layerLiquidTank}（每格 BE 自己的气罐 + 液罐），
+ *       {@code handlerForCapability} 返回本格的两个罐（{@link LiquefierLayerFluidHandler}，
+ *       0 = 气、1 = 液），controller 只持有层数/倍率/进度/快照。</li>
+ *   <li><b>#15 纹理分层</b>：{@code notifyMultiUpdated} TAIL 把整柱每格改成
+ *       {@code TOP = BOTTOM = true}（每层独立 1 格高储罐段）。</li>
+ *   <li><b>#17 护目镜</b>：补上 {@code write} 注入 —— 旧代码只读了 {@code "Liquefier"} 标签却
+ *       从来没写过，客户端永远是 null 数据，护目镜自然什么都不显示。</li>
+ *   <li><b>#18 幽灵方块 / 拆除残留</b>：结构拆分时 {@code setController} TAIL 把数据从旧 controller
+ *       迁到新 controller；{@code tick} TAIL 清掉「已不属于任何激活精馏柱」的残留层罐；
+ *       所有 blockstate 写入都只发生在服务端、且只改「仍是同一座柱的储罐格」，不可能在空气处写出方块。</li>
  * </ul>
  *
  * <p>Remap：Create 6.0.10 使用官方映射（方法名可读），且我们注入的是 Create 自己的类
@@ -52,18 +55,29 @@ import java.util.List;
  */
 @Mixin(value = FluidTankBlockEntity.class, remap = false)
 public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, LiquefierDataHolder,
-        LiquefierLayerRefresher {
+        LiquefierLayerRefresher, LiquefierLayerTanks {
+
+    // ========== 装置数据 ==========
 
     /** 工业反应数据：只有「被控制器激活过的储罐 controller」才有；普通储罐为 null。 */
     @Unique
     private ReactorData synthesis$reactorData;
 
-    /**
-     * 液化精馏柱数据：同样只有「被控制器激活过的储罐 controller」才有；普通储罐为 null。
-     * 与 {@link #synthesis$reactorData} <b>互斥</b>（同一座储罐不能同时是反应釜和精馏柱）。
-     */
+    /** 液化精馏柱数据：只有「被控制器激活过的储罐 controller」才有；普通储罐为 null。与反应釜互斥。 */
     @Unique
     private LiquefierData synthesis$liquefierData;
+
+    // ========== 分层层罐（#15：挂到每一格方块自己的 BE 上） ==========
+
+    /** 本格的气体层罐（容量 = Create 单块储罐容量）；本格不属于激活中的精馏柱时为 null。 */
+    @Unique
+    private FluidTank synthesis$layerGasTank;
+
+    /** 本格的液体层罐（同上）。 */
+    @Unique
+    private FluidTank synthesis$layerLiquidTank;
+
+    // ========== Shadow ==========
 
     /** Create 自己的「下一次 tick 刷新能力缓存」标记（read 之后延迟刷新用）。 */
     @Shadow
@@ -71,7 +85,7 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
 
     /**
      * Create 的能力缓存刷新（包私有）：{@code fluidCapability = handlerForCapability(); invalidateCapabilities();}。
-     * 激活时直接调用它，把 {@code fluidCapability} 字段换成包装后的 4 罐视图。
+     * 激活 / 结构变化时直接调用它，把 {@code fluidCapability} 字段换成层罐视图。
      */
     @Shadow
     abstract void refreshCapability();
@@ -117,6 +131,11 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
         return synthesis$liquefierData;
     }
 
+    @Override
+    public void synthesis$setLiquefierData(@Nullable LiquefierData data) {
+        synthesis$liquefierData = data;
+    }
+
     /**
      * 把储罐 controller 激活为液化精馏柱（只写数据，<b>不替换任何方块</b>）。
      *
@@ -126,17 +145,18 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
     @Override
     public void synthesis$activateLiquefier(int width, int height) {
         FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
+        Level level = self.getLevel();
+        if (level == null || level.isClientSide) return;
         // 结构数据只挂在 controller 上；部件不承载任何逻辑
         if (!self.isController()) return;
         if (synthesis$reactorData != null && synthesis$reactorData.isActive()) return;
-        // 尺寸按 data 内部上限夹取（控制器物品已做用户提示）
         LiquefierData data = synthesis$liquefierData;
         if (data == null) {
             data = new LiquefierData(self);
             synthesis$liquefierData = data;
         }
-        // 储罐原有流体按气体/液体分灌进顶层/底层，并把储罐本体清空：
-        // ① 包装后的能力只暴露各层的层罐，不清空的话这部分流体会变成「看不见也拿不到」；
+        // 储罐原有流体按「气体进底层、液体进顶层」分灌进层罐，并把储罐本体清空：
+        // ① 层能力只暴露各格的层罐，不清空的话这部分流体会变成「看不见也拿不到」；
         // ② 结构被拆时 Create 会按 tankInventory 内容给各格分流体，留着会凭空复制。
         FluidTank inventory = self.getTankInventory();
         FluidStack preserved = inventory.getFluid().copy();
@@ -145,66 +165,65 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
         if (!preserved.isEmpty()) {
             data.distributeInitialFluid(preserved);
         }
+        // 层罐（每格自存）建立/灌流后立刻推给客户端，否则客户端窗户渲染要等区块重载
+        data.syncLayerTanksToClients();
         self.setChanged();
-        // 能力 lambda 读的是 fluidCapability 字段：controller 与**整结构每一格**都要重算，
-        // 否则贴着结构部件的管道会继续用激活前的原版储罐 handler（全结构共用一个罐）
-        synthesis$refreshLiquefierCapabilities(data.getWidth(), data.getHeight());
+        // data.activate 已经刷新过整结构的层能力；这里再补一次 controller 自己的能力缓存，
+        // 保证 controller 自己那格的 fluidCapability 也是层罐视图。
+        refreshCapability();
         self.sendData();
-    }
-
-    /**
-     * 刷新整结构每一格的层能力缓存：先把每格 BE 的 {@code fluidCapability} 重算成它所在层的层罐
-     * （{@code refreshCapability()} → {@code handlerForCapability()} → HEAD 注入），
-     * 再作废该位置对外暴露的能力缓存（管道 / 漏斗 / 溜槽 / 机械臂可能贴在任意一格上）。
-     */
-    @Unique
-    private void synthesis$refreshLiquefierCapabilities(int width, int height) {
-        FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
-        Level level = self.getLevel();
-        if (level == null) return;
-        BlockPos base = self.getBlockPos();
-        int w = Math.max(1, width);
-        int h = Math.max(1, height);
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                for (int z = 0; z < w; z++) {
-                    BlockPos pos = base.offset(x, y, z);
-                    if (level.getBlockEntity(pos) instanceof LiquefierLayerRefresher refresher) {
-                        refresher.synthesis$refreshLayerCapability();
-                    }
-                    level.invalidateCapabilities(pos);
-                }
-            }
-        }
     }
 
     @Override
     public void synthesis$refreshLayerCapability() {
         // 走 Create 自己的 refreshCapability：它会重新调用 handlerForCapability()，
-        // 而 HEAD 注入会按本格相对 controller 的 Y 偏移返回对应层的层罐
+        // 而 handlerForCapability 的 HEAD 注入会按「本格属于激活中的柱」返回本格层罐视图
         refreshCapability();
     }
 
-    /**
-     * 作废整结构（controller 为最小角的 width×width×height 方柱）每一格的能力缓存。
-     * 激活瞬间 / 读档后调用：管道、漏斗、溜槽、机械臂可能贴在任意一格上，且可能缓存过
-     * 激活前的查询结果。
-     */
+    // ========== LiquefierLayerTanks（每格自己的气罐 + 液罐） ==========
+
+    @Override
+    public @Nullable FluidTank synthesis$getLayerGasTank() {
+        return synthesis$layerGasTank;
+    }
+
+    @Override
+    public @Nullable FluidTank synthesis$getLayerLiquidTank() {
+        return synthesis$layerLiquidTank;
+    }
+
+    @Override
+    public void synthesis$ensureLayerTanks() {
+        int capacity = LiquefierData.perBlockCapacity();
+        synthesis$layerGasTank = synthesis$ensureLayerTank(synthesis$layerGasTank, capacity);
+        synthesis$layerLiquidTank = synthesis$ensureLayerTank(synthesis$layerLiquidTank, capacity);
+    }
+
+    /** 建/校正一个层罐的容量；容量变小则截掉装不下的部分（不会溢出到别的格）。 */
     @Unique
-    private void synthesis$invalidateStructureCapabilities(int width, int height) {
-        FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
-        Level level = self.getLevel();
-        if (level == null) return;
-        BlockPos base = self.getBlockPos();
-        int w = Math.max(1, width);
-        int h = Math.max(1, height);
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                for (int z = 0; z < w; z++) {
-                    level.invalidateCapabilities(base.offset(x, y, z));
-                }
+    private static FluidTank synthesis$ensureLayerTank(@Nullable FluidTank tank, int capacity) {
+        if (tank == null) return new FluidTank(capacity);
+        if (tank.getCapacity() != capacity) {
+            tank.setCapacity(capacity);
+            int overflow = tank.getFluidAmount() - capacity;
+            if (overflow > 0) {
+                tank.drain(overflow, IFluidHandler.FluidAction.EXECUTE);
             }
         }
+        return tank;
+    }
+
+    @Override
+    public void synthesis$clearLayerTanks() {
+        synthesis$layerGasTank = null;
+        synthesis$layerLiquidTank = null;
+    }
+
+    @Override
+    public IFluidHandler synthesis$getLayerFluidHandler() {
+        synthesis$ensureLayerTanks();
+        return new LiquefierLayerFluidHandler(synthesis$layerGasTank, synthesis$layerLiquidTank);
     }
 
     // ========== 注入：tick ==========
@@ -222,14 +241,107 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
     private void synthesis$tickLiquefierColumn(CallbackInfo ci) {
         if (synthesis$liquefierData == null || !synthesis$liquefierData.isActive()) return;
         FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
-        // 结构数据只挂在 controller 上：部位 tick 不跑任何冷凝逻辑
+        // 结构数据只挂在 controller 上：部件 tick 不跑任何冷凝逻辑；
+        // LiquefierData#tick 内部还会兜底校验 isRemoved / isController，
+        // 保证「已删除/已迁移走的 controller」绝不会再往世界里写任何东西（幽灵方块防护）。
         if (!self.isController()) return;
-        // 结构被拆 / 扩之后宽高会变：重建层罐，并把整结构的层能力缓存刷新到新尺寸
-        if (synthesis$liquefierData.syncStructure(self)) {
-            synthesis$refreshLiquefierCapabilities(synthesis$liquefierData.getWidth(),
-                    synthesis$liquefierData.getHeight());
-        }
         synthesis$liquefierData.tick(self);
+    }
+
+    /**
+     * 残留层罐清理（#18）：某格 BE 上还有层罐、但它已经不属于任何「激活中的精馏柱」
+     * （controller 被拆掉 / 数据迁走 / 结构拆成别的形状）时，把层罐引用清掉。
+     * 这样离开结构的格子不会再对外暴露旧层罐，也不会被后续存档带成幽灵数据。
+     */
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void synthesis$cleanupOrphanLayerTanks(CallbackInfo ci) {
+        if (synthesis$layerGasTank == null && synthesis$layerLiquidTank == null) return;
+        FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
+        Level level = self.getLevel();
+        if (level == null || level.isClientSide) return;
+        FluidTankBlockEntity controller = self.getControllerBE();
+        // controller 不在（所在区块未加载 / 位置失效）时无法判断本格归属，不能误删层罐
+        if (controller == null) return;
+        LiquefierData data = controller instanceof LiquefierDataHolder holder
+                ? holder.synthesis$getLiquefierData() : null;
+        if (data != null && data.isActive() && data.isPartOfStructure(self)) return;
+        // 本格已经不属于激活中的精馏柱：先把残留流体尽量并回它现在所属储罐的 tankInventory
+        // （拆掉 controller 后剩下的格子还能保住一部分流体，不至于凭空消失），再清引用。
+        if (controller != null && controller != self) {
+            synthesis$recoverLayerTank(synthesis$layerGasTank, controller);
+            synthesis$recoverLayerTank(synthesis$layerLiquidTank, controller);
+        }
+        synthesis$clearLayerTanks();
+        self.setChanged();
+        // 把「本格已经没有层罐」也同步给客户端，否则窗户渲染会留着旧液面直到区块重载
+        self.sendData();
+    }
+
+    /** 把残留层罐里的流体往目标储罐的 tankInventory 里倒（只接受同种流体，装不下的直接丢）。 */
+    @Unique
+    private static void synthesis$recoverLayerTank(@Nullable FluidTank tank, FluidTankBlockEntity target) {
+        if (tank == null || tank.isEmpty()) return;
+        FluidStack fluid = tank.getFluid().copy();
+        int accepted = target.getTankInventory().fill(fluid, IFluidHandler.FluidAction.EXECUTE);
+        if (accepted > 0) {
+            tank.drain(accepted, IFluidHandler.FluidAction.EXECUTE);
+        }
+    }
+
+    // ========== 注入：结构变化 ==========
+
+    /**
+     * 结构拆分/重组时 Create 会重新给每一格 {@code setController(pos)}：
+     * <ul>
+     *   <li>本格仍是 controller → 什么都不用做；</li>
+     *   <li>本格从 controller 降级成部件（例如在最低角新加了储罐格）→ 把精馏柱数据
+     *       <b>迁移</b>到新 controller，避免「结构一改整柱就失活」；</li>
+     *   <li>新 controller 已经另有数据 → 旧数据作废（互斥）。</li>
+     * </ul>
+     */
+    @Inject(method = "setController", at = @At("TAIL"))
+    private void synthesis$migrateLiquefierData(BlockPos newController, CallbackInfo ci) {
+        FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
+        Level level = self.getLevel();
+        if (level == null || level.isClientSide) return;
+        LiquefierData data = synthesis$liquefierData;
+        if (data == null || !data.isActive()) return;
+        if (self.isController()) return;
+        FluidTankBlockEntity controller = self.getControllerBE();
+        if (controller == null || controller == self) return;
+        LiquefierData target = controller instanceof LiquefierDataHolder holder
+                ? holder.synthesis$getLiquefierData() : null;
+        if (controller instanceof LiquefierDataHolder holder && (target == null || !target.isActive())) {
+            data.rebind(controller);
+            holder.synthesis$setLiquefierData(data);
+            synthesis$liquefierData = null;
+            controller.setChanged();
+            controller.sendData();
+            // 迁移后整柱每格的层罐数据都要重发一次（新 controller 换了，客户端不知道）
+            data.syncLayerTanksToClients();
+        } else {
+            synthesis$liquefierData = null;
+            self.setChanged();
+        }
+    }
+
+    /**
+     * #15 纹理不跨层合并：Create 的 {@code notifyMultiUpdated()} 会把整列当成一座大储罐
+     * （只有最顶一格 TOP、最底一格 BOTTOM）。激活中的精馏柱在它之后覆盖成「每层都是独立的
+     * 1 格高储罐段」（{@code TOP = BOTTOM = true}；层高恒为 1）。
+     * 只在服务端改，且只改属于本柱的储罐格（见 {@link LiquefierData#applyLayerBlockStates}）。
+     */
+    @Inject(method = "notifyMultiUpdated", at = @At("TAIL"))
+    private void synthesis$applyLayerTankStates(CallbackInfo ci) {
+        FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
+        Level level = self.getLevel();
+        if (level == null || level.isClientSide) return;
+        FluidTankBlockEntity controller = self.getControllerBE();
+        LiquefierData data = controller instanceof LiquefierDataHolder holder
+                ? holder.synthesis$getLiquefierData() : null;
+        if (data == null || !data.isActive()) return;
+        LiquefierData.applyLayerBlockStates(level, controller.getBlockPos(),
+                data.getWidth(), data.getHeight());
     }
 
     // ========== 注入：NBT ==========
@@ -239,6 +351,25 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
                                                   boolean clientPacket, CallbackInfo ci) {
         if (synthesis$reactorData != null && synthesis$reactorData.isActive()) {
             tag.put("Reactor", synthesis$reactorData.write(registries));
+        }
+    }
+
+    /**
+     * #17 根因修复：旧版只写了 {@code Reactor}，从来没写过 {@code Liquefier}，
+     * 于是客户端（以及读档后的服务端）拿到的 {@code LiquefierData} 永远是 null
+     * → 护目镜注入虽然跑了但没有数据可显示。这里补上 controller 数据 + 本格层罐的写入。
+     */
+    @Inject(method = "write", at = @At("RETURN"))
+    private void synthesis$writeLiquefierColumn(CompoundTag tag, HolderLookup.Provider registries,
+                                                boolean clientPacket, CallbackInfo ci) {
+        if (synthesis$layerGasTank != null) {
+            tag.put("SynthesisGasTank", synthesis$layerGasTank.writeToNBT(registries, new CompoundTag()));
+        }
+        if (synthesis$layerLiquidTank != null) {
+            tag.put("SynthesisLiquidTank", synthesis$layerLiquidTank.writeToNBT(registries, new CompoundTag()));
+        }
+        if (synthesis$liquefierData != null && synthesis$liquefierData.isActive()) {
+            tag.put("Liquefier", synthesis$liquefierData.write(registries));
         }
     }
 
@@ -264,6 +395,21 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
     @Inject(method = "read", at = @At("RETURN"))
     private void synthesis$readLiquefierColumn(CompoundTag tag, HolderLookup.Provider registries,
                                                boolean clientPacket, CallbackInfo ci) {
+        // 本格自己的层罐（每格自存，客户端也会收到，护目镜 / 渲染 / 结构重算用）
+        if (tag.contains("SynthesisGasTank") || tag.contains("SynthesisLiquidTank")) {
+            int capacity = LiquefierData.perBlockCapacity();
+            if (synthesis$layerGasTank == null) synthesis$layerGasTank = new FluidTank(capacity);
+            if (synthesis$layerLiquidTank == null) synthesis$layerLiquidTank = new FluidTank(capacity);
+            synthesis$layerGasTank.setCapacity(capacity)
+                    .readFromNBT(registries, tag.getCompound("SynthesisGasTank"));
+            synthesis$layerLiquidTank.setCapacity(capacity)
+                    .readFromNBT(registries, tag.getCompound("SynthesisLiquidTank"));
+        } else {
+            // 服务端已经没有层罐（停用/清理）时，客户端也必须跟着清掉，
+            // 否则窗户渲染会一直显示旧液面直到区块重载（#18/#21 的客户端残留）
+            synthesis$layerGasTank = null;
+            synthesis$layerLiquidTank = null;
+        }
         if (tag.contains("Liquefier")) {
             synthesis$liquefierData = LiquefierData.read(registries, tag.getCompound("Liquefier"),
                     (FluidTankBlockEntity) (Object) this);
@@ -273,16 +419,15 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
         if (synthesis$liquefierData != null && synthesis$liquefierData.isActive()) {
             // read 期间不直接 refreshCapability（位置/level 未必就绪），交给 Create 自己的
             // updateCapability 标记 → 下一次 tick 统一刷新（服务端与客户端都走这条路）。
-            // Create 的 read 本身也会置 updateCapability，这里显式再置一次只为语义明确。
             updateCapability = true;
         }
     }
 
-    // ========== 注入：流体能力包装 ==========
+    // ========== 注入：流体能力路由 ==========
 
     /**
-     * 液化精馏柱的<b>按层能力</b>：每一格储罐返回「它自己所在层」的层罐
-     * （层号 = 该格 Y − controller Y；controller 是最小角，所以 0 = 底层、height-1 = 顶层）。
+     * 液化精馏柱的<b>按格能力</b>：每一格储罐返回「它自己的气罐 + 液罐」
+     * （{@link LiquefierLayerFluidHandler}：0 = 气体、1 = 液体；fill/drain 也按流体种类路由）。
      *
      * <p>为什么用 HEAD 注入而不是像反应釜那样 {@code @ModifyReturnValue}：
      * 原版 {@code handlerForCapability()} 在<b>部件</b>上会递归调用 controller 的同名方法，
@@ -292,6 +437,7 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
     @Inject(method = "handlerForCapability", at = @At("HEAD"), cancellable = true)
     private void synthesis$serveLiquefierLayer(CallbackInfoReturnable<IFluidHandler> cir) {
         FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
+        if (self.isRemoved()) return;
         FluidTankBlockEntity controller = self.getControllerBE();
         if (controller == null) return;
         if (!(controller instanceof LiquefierDataHolder holder)) return;
@@ -303,10 +449,11 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
                 && reactorHolder.synthesis$getReactorData().isActive()) {
             return;
         }
-        int layer = self.getBlockPos().getY() - controller.getBlockPos().getY();
-        FluidTank layerTank = data.getLayerTank(layer);
-        if (layerTank == null) return;
-        cir.setReturnValue(layerTank);
+        // 严格校验本格是否仍属于本柱声明的结构：
+        // 结构拆分后残留在旧坐标上的 BE 不允许再拿旧层罐（幽灵数据/幽灵能力的来源之一）
+        if (!data.isPartOfStructure(self)) return;
+        synthesis$ensureLayerTanks();
+        cir.setReturnValue(synthesis$getLayerFluidHandler());
     }
 
     @ModifyReturnValue(method = "handlerForCapability", at = @At("RETURN"))
@@ -334,11 +481,35 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
                 data.addToGoggleTooltip(tooltip);
             }
         }
-        // 任意一格储罐被看向时都显示整根精馏柱的每层信息
+        // 任意一格储罐被看向时都显示整根精馏柱的结构/倍率/每层气液量/当前配方
         if (controller instanceof LiquefierDataHolder liquefierHolder) {
             LiquefierData column = liquefierHolder.synthesis$getLiquefierData();
             if (column != null && column.isActive()) {
                 column.addToGoggleTooltip(tooltip);
+            }
+        }
+    }
+
+    // ========== 内部工具 ==========
+
+    /**
+     * 作废整结构（controller 为最小角的 width×width×height 方柱）每一格的能力缓存。
+     * 激活瞬间 / 读档后调用：管道、漏斗、溜槽、机械臂可能贴在任意一格上，且可能缓存过
+     * 激活前的查询结果。
+     */
+    @Unique
+    private void synthesis$invalidateStructureCapabilities(int width, int height) {
+        FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
+        Level level = self.getLevel();
+        if (level == null) return;
+        BlockPos base = self.getBlockPos();
+        int w = Math.max(1, width);
+        int h = Math.max(1, height);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                for (int z = 0; z < w; z++) {
+                    level.invalidateCapabilities(base.offset(x, y, z));
+                }
             }
         }
     }

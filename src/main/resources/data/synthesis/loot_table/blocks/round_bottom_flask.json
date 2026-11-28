@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "synthesis:round_bottom_flask",
+          "functions": [
+            {
+              "function": "minecraft:copy_custom_data",
+              "source": "block_entity",
+              "ops": [
+                { "source": "TankContent", "target": "TankContent", "op": "replace" },
+                { "source": "FluidStack", "target": "FluidStack", "op": "replace" },
+                { "source": "Inventory", "target": "Inventory", "op": "replace" }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        { "condition": "minecraft:survives_explosion" }
+      ]
+    }
+  ]
+}

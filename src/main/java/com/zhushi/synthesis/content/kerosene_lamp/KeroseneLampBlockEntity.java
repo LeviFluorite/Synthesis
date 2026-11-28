@@ -35,12 +35,13 @@ public class KeroseneLampBlockEntity extends SmartBlockEntity implements IHaveGo
     /** 动态光源节流：每 20 tick 校验/刷新一次（液量跨档、外部改方块都会在这时被纠正） */
     private static final int LIGHT_UPDATE_INTERVAL = 20;
 
-    /** 液量分档（mB）→ 光照等级。灯本体只保留 6 的基础微光，9/12/15 由 minecraft:light 提供 */
-    private static final int LIGHT_TIER_HIGH = 1500;   // ≥1500mB → 15
-    private static final int LIGHT_TIER_MID = 1000;    // ≥1000mB → 12
-    private static final int LIGHT_TIER_LOW = 500;     // ≥500mB  → 9
-    // >0mB → 6
+    /** 光源记录最多允许离灯多远：主光源 1 格，满档补偿光源最多 2 格 */
+    private static final int MAX_LIGHT_DISTANCE = 2;
 
+    /** 新格式：光源位置（long[]）+ 各自等级（int[]），支持「主光 + 满油补偿光」两个光源 */
+    private static final String NBT_LIGHT_POSITIONS = "LightPositions";
+    private static final String NBT_LIGHT_LEVELS = "LightLevels";
+    /** 旧版单光源格式（1.1.5 及以前），只读兼容 */
     private static final String NBT_LIGHT_POS = "LightPos";
     private static final String NBT_LIGHT_LEVEL = "LightLevel";
 
@@ -49,11 +50,15 @@ public class KeroseneLampBlockEntity extends SmartBlockEntity implements IHaveGo
     private int burnTickCounter = 0;
     private int lightTickCounter = LIGHT_UPDATE_INTERVAL;  // 首个 tick 立即刷新一次
 
-    /** 我们自己放置的 minecraft:light 位置；null = 当前没有放光 */
-    @Nullable
-    private BlockPos lightPos;
-    /** 放置时光源方块的等级（用于校验“这光确实是我们的”，避免误删别人的光） */
-    private int lightLevel;
+    /** 我们自己放置的 minecraft:light 光源（最多 2 个：主光 + 满油补偿光） */
+    private final List<LightSource> lightSources = new ArrayList<>(2);
+
+    /**
+     * 一条光源记录：位置 + 放置时的等级。
+     * 等级用于校验「这光确实是我们的」，避免误删别人的 / 被改过档位的光。
+     */
+    private record LightSource(BlockPos pos, int level) {
+    }
 
     public KeroseneLampBlockEntity(BlockPos pos, BlockState state) {
         super(SynthesisBlockEntities.KEROSENE_LAMP.get(), pos, state);
@@ -120,8 +125,19 @@ public class KeroseneLampBlockEntity extends SmartBlockEntity implements IHaveGo
     // ========== 动态光源（minecraft:light） ==========
 
     /**
-     * 根据「点亮状态 + 液量」在灯旁边（默认朝口前方一格，退化到上方/侧方）放置/更新
-     * {@code minecraft:light}，等级分档 15 / 12 / 9 / 6。
+     * 按「点亮状态 + 液量」在灯旁边放置/更新 {@code minecraft:light}，等级分档 15 / 12 / 9 / 6。
+     *
+     * <p>放置位置规则（1.1.6 #19：满油照不远、朝墙时被闷在墙洞里）：</p>
+     * <ol>
+     *   <li><b>主光源</b>：优先沿用上次合法的位置；否则按
+     *       「朝口前方（火焰方向）→ 上方 → 背向 → 水平四邻」取第一格
+     *       <b>空气且至少有两个可透光邻居</b>的格子——避免把光放进只有一面开口的
+     *       墙洞/柜角，光既照不远也溢不出来；实在没有这样的格子时才退回「第一格空气」。</li>
+     *   <li><b>满油补偿光</b>（等级 15 时）：再放 1 个光源扩大照亮范围——
+     *       壁挂/吊挂灯沿朝口方向再外推一格（光程往前推约 2 格），
+     *       落地/桌面灯取同层的一个开放邻格（把桌面/地面照亮范围往外推）。
+     *       每盏灯最多 2 个 light，不铺光。</li>
+     * </ol>
      *
      * <p>只在服务端执行；由 tick 节流调用，也可在点亮/熄灭/加燃料后立即调用。</p>
      */
@@ -130,111 +146,238 @@ public class KeroseneLampBlockEntity extends SmartBlockEntity implements IHaveGo
 
         int desired = computeDesiredLightLevel();
         if (desired <= 0) {
-            removeLight();
+            removeAllLights();
             return;
         }
 
-        // 1) 已有记录：先校验这是不是我们放的光（灯方块类型 + 等级一致）
-        if (lightPos != null) {
-            // 记录位置必须还是灯的相邻格（灯被活塞/结构方块搬走后旧记录会失效）
-            if (worldPosition.distManhattan(lightPos) > 1) {
-                clearLightRecord();
-            } else if (!level.isLoaded(lightPos)) {
-                // 目标格所在区块没加载时什么都不做，避免为了刷新光源强制加载区块
-                return;
-            } else {
-                BlockState lightState = level.getBlockState(lightPos);
-                if (lightState.is(Blocks.LIGHT) && lightState.getValue(LightBlock.LEVEL) == lightLevel) {
-                    if (lightLevel == desired) return;  // 档位没变，什么都不用做
-                    level.setBlock(lightPos, lightState.setValue(LightBlock.LEVEL, desired), 3);
-                    lightLevel = desired;
-                    setChanged();
-                    return;
-                }
-                if (lightState.is(Blocks.LIGHT)) {
-                    // 等级被别人改过 → 不认领，放弃这条记录（绝不删别人的光）
-                    clearLightRecord();
-                } else if (!lightState.isAir()) {
-                    // 原位置被别的方块占了 → 放弃记录，另找位置
-                    clearLightRecord();
-                }
-                // 原位置变回空气 → 下面的候选列表会优先放回原位置
+        // 1) 淘汰失效记录（灯被搬走 / 位置被别的方块占 / 区块卸载 / 档位被别人改过）。
+        //    仍合法的旧位置会被优先沿用，避免每 20 tick 换格子闪灯。
+        List<BlockPos> preferred = pruneInvalidSources();
+
+        // 2) 目标位置：主光源 +（满档时）补偿光源
+        List<BlockPos> targets = findLightTargets(desired, preferred);
+
+        // 3) 删掉不在目标列表里的旧光源（例如液量降到 12 档后，补偿光要撤掉）。
+        //    目标格所在区块没加载时先留着记录，等加载后再校验/清理，避免在未加载区块里留下孤儿光源。
+        for (LightSource source : new ArrayList<>(lightSources)) {
+            if (!targets.contains(source.pos()) && level.isLoaded(source.pos())) {
+                removeSource(source);
             }
         }
 
-        BlockPos target = findLightPosition();
-        if (target == null) return;
-
-        level.setBlock(target, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, desired), 3);
-        lightPos = target.immutable();
-        lightLevel = desired;
-        setChanged();
-    }
-
-    /**
-     * 移除我们放置的光源方块。
-     *
-     * <p>只删「位置 = 记录位置 且 仍是 light 方块 且 等级 = 记录等级」的那一个，
-     * 如果位置被别的光源/方块占用则只清掉自己的记录，不动现场。</p>
-     */
-    private void removeLight() {
-        if (lightPos == null && lightLevel == 0) return;
-
-        BlockPos pos = lightPos;
-        int recordedLevel = lightLevel;
-        lightPos = null;
-        lightLevel = 0;
-        setChanged();
-
-        if (pos == null) return;
-        if (!level.isLoaded(pos)) return;  // 区块没加载：只清记录，不为此强制加载区块
-        BlockState state = level.getBlockState(pos);
-        if (state.is(Blocks.LIGHT) && state.getValue(LightBlock.LEVEL) == recordedLevel) {
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        // 4) 补放 / 改档
+        for (BlockPos target : targets) {
+            LightSource existing = findSource(target);
+            if (existing != null) {
+                if (existing.level() == desired) continue;
+                level.setBlock(target, lightState(desired), 3);
+                replaceSource(existing, new LightSource(existing.pos(), desired));
+                continue;
+            }
+            if (!level.isLoaded(target)) continue;
+            if (!level.getBlockState(target).isAir()) continue;
+            level.setBlock(target, lightState(desired), 3);
+            lightSources.add(new LightSource(target.immutable(), desired));
+            setChanged();
         }
     }
 
-    private void clearLightRecord() {
-        lightPos = null;
-        lightLevel = 0;
+    /** 清掉所有记录里的光源（熄灭 / 拆除 / 空灯）。 */
+    private void removeAllLights() {
+        if (lightSources.isEmpty()) return;
+        for (LightSource source : new ArrayList<>(lightSources)) {
+            removeLightBlock(source);
+        }
+        lightSources.clear();
         setChanged();
     }
 
-    /** 液量分档：≥1500 → 15，≥1000 → 12，≥500 → 9，>0 → 6，否则 0（不亮） */
-    private int computeDesiredLightLevel() {
-        if (!getBlockState().getValue(KeroseneLampBlock.LIT)) return 0;
-        FluidStack fluid = tankInventory.getFluid();
-        if (fluid.isEmpty()) return 0;
-
-        int amount = fluid.getAmount();
-        if (amount >= LIGHT_TIER_HIGH) return 15;
-        if (amount >= LIGHT_TIER_MID) return 12;
-        if (amount >= LIGHT_TIER_LOW) return 9;
-        return 6;
+    /**
+     * 校验记录，返回仍然合法（还放着我们的 light 方块、且离灯不远）的位置。
+     * 失效记录顺手清理：如果那一格仍是「我们放的那颗 light」，把它删掉，避免留下永久孤儿光源。
+     */
+    private List<BlockPos> pruneInvalidSources() {
+        List<BlockPos> valid = new ArrayList<>(lightSources.size());
+        for (LightSource source : new ArrayList<>(lightSources)) {
+            BlockPos pos = source.pos();
+            if (pos.distManhattan(worldPosition) > MAX_LIGHT_DISTANCE) {
+                // 灯被活塞/结构方块搬走了：旧光必须清掉，否则会变成永久孤儿光源
+                removeLightBlock(source);
+                lightSources.remove(source);
+                continue;
+            }
+            if (!level.isLoaded(pos)) {
+                // 区块没加载：先留着记录（不能为此强制加载区块，也不能在未加载时丢记录，
+                // 否则重载后那颗 light 会变成没人认领的孤儿光源），等区块加载后再校验
+                continue;
+            }
+            BlockState state = level.getBlockState(pos);
+            if (state.is(Blocks.LIGHT) && state.getValue(LightBlock.LEVEL) == source.level()) {
+                valid.add(pos);
+                continue;
+            }
+            if (state.is(Blocks.LIGHT)) {
+                // 档位被别人改过：不认领（绝不删别人的光），记录作废
+                lightSources.remove(source);
+                continue;
+            }
+            // 位置变回空气或被别的方块占了：记录作废；如果是空气，findLightTargets 会优先把它放回来
+            lightSources.remove(source);
+        }
+        return valid;
     }
 
     /**
-     * 找一格可以安全放光的空气格：
-     * 朝口前方（朝上放置时就是灯上方一格）→ 方块上方 → 朝口背面 → 水平四邻。
-     * 只替换空气，不碰水/植物/别的方块，也绝不占用灯自己的方块位置。
+     * 计算这次要放哪几格：
+     * 主光源（最靠火焰侧、向外、不被闷住的空气格）+ 满档补偿光源（把光程再往外推一格）。
      */
-    @Nullable
-    private BlockPos findLightPosition() {
-        List<BlockPos> candidates = new ArrayList<>(8);
+    private List<BlockPos> findLightTargets(int desired, List<BlockPos> preferred) {
+        List<BlockPos> targets = new ArrayList<>(2);
 
+        BlockPos primary = null;
+        // 优先沿用已有合法位置（不闪灯）
+        for (BlockPos pos : preferred) {
+            if (isOpenEnough(pos)) {
+                primary = pos;
+                break;
+            }
+        }
+        if (primary == null) {
+            for (BlockPos pos : primaryCandidates()) {
+                if (isUsableLightCell(pos)) {
+                    primary = pos;
+                    break;
+                }
+            }
+        }
+        if (primary == null) {
+            // 兜底：哪怕只有一面开口也放（总比只剩 6 级微光强）
+            for (BlockPos pos : primaryCandidates()) {
+                if (isAirCell(pos)) {
+                    primary = pos;
+                    break;
+                }
+            }
+        }
+        if (primary == null) return targets;
+        targets.add(primary);
+
+        // 满油（15 级）：再补 1 个光源，把照亮范围往外推，但不铺光（每盏最多 2 个）
+        if (desired >= KeroseneLampLight.LEVEL_HIGH) {
+            for (BlockPos pos : preferred) {
+                if (!pos.equals(primary) && isOpenEnough(pos)) {
+                    targets.add(pos);
+                    return targets;
+                }
+            }
+            for (BlockPos pos : secondaryCandidates()) {
+                if (!pos.equals(primary) && isUsableLightCell(pos)) {
+                    targets.add(pos);
+                    return targets;
+                }
+            }
+        }
+        return targets;
+    }
+
+    /** 主光源候选：朝口前方（火焰处）→ 上方 → 背向 → 水平四邻 */
+    private List<BlockPos> primaryCandidates() {
         Direction facing = getBlockState().getValue(KeroseneLampBlock.FACING);
+        List<BlockPos> candidates = new ArrayList<>(7);
         candidates.add(worldPosition.relative(facing));
         candidates.add(worldPosition.above());
         candidates.add(worldPosition.relative(facing.getOpposite()));
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             candidates.add(worldPosition.relative(direction));
         }
+        return candidates;
+    }
 
-        for (BlockPos candidate : candidates) {
-            if (!level.isLoaded(candidate)) continue;
-            if (level.getBlockState(candidate).isAir()) return candidate;
+    /** 满档补偿光源候选：按放置方向选最能把光「推出去」的相邻/次相邻格 */
+    private List<BlockPos> secondaryCandidates() {
+        Direction facing = getBlockState().getValue(KeroseneLampBlock.FACING);
+        List<BlockPos> candidates = new ArrayList<>(6);
+        if (facing == Direction.UP) {
+            // 落地/桌面灯：主光在灯上方，补同层邻格，让桌面/地面的照亮范围往外推
+            for (Direction direction : Direction.Plane.HORIZONTAL) {
+                candidates.add(worldPosition.relative(direction));
+            }
+            candidates.add(worldPosition.relative(facing, 2));
+        } else {
+            // 壁挂/吊挂灯：沿朝口方向再外推一格（离灯 2 格），把光程往室内/下方推
+            candidates.add(worldPosition.relative(facing, 2));
+            candidates.add(worldPosition.relative(facing.getOpposite()));
+        }
+        return candidates;
+    }
+
+    private boolean isAirCell(BlockPos pos) {
+        return level.isLoaded(pos) && level.getBlockState(pos).isAir();
+    }
+
+    /** 可放光的「好位置」：空气 + 开放度够（不会被墙洞/柜角闷住）。 */
+    private boolean isUsableLightCell(BlockPos pos) {
+        return isAirCell(pos) && isOpenEnough(pos);
+    }
+
+    /**
+     * 开放度：六个邻居里可透光（不遮挡）的格子数。
+     * 只留一个开口的墙洞/柜角会让 15 级光只往一个方向漏，观感上「照不远」，所以要 >= 2。
+     */
+    private boolean isOpenEnough(BlockPos pos) {
+        if (!level.isLoaded(pos)) return false;
+        int passable = 0;
+        for (Direction direction : Direction.values()) {
+            BlockPos neighbor = pos.relative(direction);
+            if (!level.isLoaded(neighbor)) continue;
+            if (!level.getBlockState(neighbor).canOcclude()) {
+                passable++;
+            }
+        }
+        return passable >= 2;
+    }
+
+    private static BlockState lightState(int level) {
+        return Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, level);
+    }
+
+    @Nullable
+    private LightSource findSource(BlockPos pos) {
+        for (LightSource source : lightSources) {
+            if (source.pos().equals(pos)) {
+                return source;
+            }
         }
         return null;
+    }
+
+    private void replaceSource(LightSource oldSource, LightSource newSource) {
+        lightSources.remove(oldSource);
+        lightSources.add(newSource);
+        setChanged();
+    }
+
+    /** 删除一个我们放的光源（只删「位置 + 等级都对得上」的那颗，不动现场别的光）。 */
+    private void removeSource(LightSource source) {
+        removeLightBlock(source);
+        lightSources.remove(source);
+        setChanged();
+    }
+
+    private void removeLightBlock(LightSource source) {
+        if (!level.isLoaded(source.pos())) return;
+        BlockState state = level.getBlockState(source.pos());
+        if (state.is(Blocks.LIGHT) && state.getValue(LightBlock.LEVEL) == source.level()) {
+            level.setBlock(source.pos(), Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
+    /** 液量分档：≥1500 → 15，≥1000 → 12，≥500 → 9，>0 → 6，否则 0（不亮） */
+    private int computeDesiredLightLevel() {
+        if (!getBlockState().getValue(KeroseneLampBlock.LIT)) return KeroseneLampLight.LEVEL_NONE;
+        FluidStack fluid = tankInventory.getFluid();
+        if (fluid.isEmpty()) return KeroseneLampLight.LEVEL_NONE;
+        return KeroseneLampLight.levelForAmount(fluid.getAmount());
     }
 
     /**
@@ -247,7 +390,7 @@ public class KeroseneLampBlockEntity extends SmartBlockEntity implements IHaveGo
     public void remove() {
         if (hasLevel() && !level.isClientSide
                 && !level.getBlockState(worldPosition).is(SynthesisBlocks.KEROSENE_LAMP.get())) {
-            removeLight();
+            removeAllLights();
         }
         super.remove();
     }
@@ -268,8 +411,19 @@ public class KeroseneLampBlockEntity extends SmartBlockEntity implements IHaveGo
         tankInventory.readFromNBT(registries, tankTag);
         refreshCapability();
 
-        lightPos = tag.contains(NBT_LIGHT_POS) ? BlockPos.of(tag.getLong(NBT_LIGHT_POS)) : null;
-        lightLevel = tag.getInt(NBT_LIGHT_LEVEL);
+        lightSources.clear();
+        if (tag.contains(NBT_LIGHT_POSITIONS)) {
+            long[] positions = tag.getLongArray(NBT_LIGHT_POSITIONS);
+            int[] levels = tag.getIntArray(NBT_LIGHT_LEVELS);
+            int count = Math.min(positions.length, levels.length);
+            for (int i = 0; i < count; i++) {
+                lightSources.add(new LightSource(BlockPos.of(positions[i]).immutable(), levels[i]));
+            }
+        } else if (tag.contains(NBT_LIGHT_POS)) {
+            // 旧版单光源格式
+            lightSources.add(new LightSource(BlockPos.of(tag.getLong(NBT_LIGHT_POS)),
+                    tag.getInt(NBT_LIGHT_LEVEL)));
+        }
     }
 
     @Override
@@ -287,10 +441,17 @@ public class KeroseneLampBlockEntity extends SmartBlockEntity implements IHaveGo
         if (hasLevel() && getBlockState().getValue(KeroseneLampBlock.LIT)) {
             tag.putBoolean("IsLit", true);
         }
-        // 记录我们自己放的光源位置，拆除时只删这一格
-        if (lightPos != null) {
-            tag.putLong(NBT_LIGHT_POS, lightPos.asLong());
-            tag.putInt(NBT_LIGHT_LEVEL, lightLevel);
+        // 记录我们自己放的光源（位置 + 等级），拆除时只删这些格
+        if (!lightSources.isEmpty()) {
+            long[] positions = new long[lightSources.size()];
+            int[] levels = new int[lightSources.size()];
+            for (int i = 0; i < lightSources.size(); i++) {
+                LightSource source = lightSources.get(i);
+                positions[i] = source.pos().asLong();
+                levels[i] = source.level();
+            }
+            tag.putLongArray(NBT_LIGHT_POSITIONS, positions);
+            tag.putIntArray(NBT_LIGHT_LEVELS, levels);
         }
     }
 

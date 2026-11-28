@@ -1,14 +1,14 @@
 {
   "type": "synthesis:reactor",
-  "input_fluids": [
-    { "fluid": "synthesis:toluene", "amount": 106 },
-    { "fluid": "synthesis:oxygen", "amount": 33600 }
+  "input_mols": [
+    { "fluid": "synthesis:toluene", "mol": 1 },
+    { "fluid": "synthesis:oxygen", "mol": 1.5 }
   ],
   "min_heat": "kindled",
   "min_pressure": "pressurized",
   "output_item": { "item": "synthesis:benzoic_acid", "count": 1 },
-  "output_fluids": [
-    { "fluid": "minecraft:water", "amount": 18 }
+  "output_mols": [
+    { "fluid": "minecraft:water", "mol": 1 }
   ],
   "processing_time": 120
 }

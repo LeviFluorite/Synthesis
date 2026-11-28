@@ -3,6 +3,9 @@ package com.zhushi.synthesis.content.electrolysis;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
+import com.simibubi.create.foundation.fluid.SmartFluidTank;
+import com.zhushi.synthesis.client.contents.GlassContentsRenderer;
+import com.zhushi.synthesis.client.contents.GlassContentsRenderer.FluidLayer;
 import net.createmod.catnip.render.CachedBuffers;
 import net.createmod.catnip.render.SuperByteBuffer;
 import net.createmod.catnip.theme.Color;
@@ -63,6 +66,9 @@ public class ElectrolysisCellRenderer implements BlockEntityRenderer<Electrolysi
                        MultiBufferSource bufferSource, int light, int overlay) {
         if (!be.hasLevel()) return;
 
+        // ① 先把槽里的三罐内容物画出来（#21）；再画轴，轴的 cutout 面会正常盖在流体上
+        renderCellContents(be, poseStack, bufferSource, light, overlay);
+
         // Create 官方轴方块模型（竖直轴；侧面 create:block/axis、端面 create:block/axis_top）
         SuperByteBuffer shaftBuffer = CachedBuffers.block(
                 KineticBlockEntityRenderer.KINETIC_BLOCK, KineticBlockEntityRenderer.shaft(Direction.Axis.Y));
@@ -81,6 +87,53 @@ public class ElectrolysisCellRenderer implements BlockEntityRenderer<Electrolysi
         poseStack.translate(-0.5, -0.5, -0.5);
         shaftBuffer.renderInto(poseStack, consumer);
         poseStack.popPose();
+    }
+
+    // ==================== 内容物（#21） ====================
+
+    /**
+     * 槽内三罐的腔体（模型坐标，单位 px；见 {@code electrolysis_cell.json}）：
+     * 底板顶面 y2、四壁顶 y15、北/南壁 z0..3 与 z13..16，
+     * 两块电极板 x5..6 / x10..11、z4..12、y2..13 把槽分成西 / 中 / 东三个隔间。
+     *
+     * <p>映射：<b>中间</b>（两块电极之间）= 电解液输入罐（槽 0，两电极间是通电的电解液）；
+     * <b>西侧</b> = 产物罐 A（槽 1）；<b>东侧</b> = 产物罐 B（槽 2）。
+     * 三个隔间各自按 {@code 量 / 容量} 画液面；气体按 {@link GlassContentsRenderer} 的规则浮在隔间顶部。</p>
+     */
+    private static final float FLOOR_Y = 2.1f / 16f;
+    private static final float WALL_TOP_Y = 14.9f / 16f;
+    /** 隔间 z 范围（电极板只到 z4..12，隔间在 z3..13 内取内缩后的范围）。 */
+    private static final float CHAMBER_Z0 = 3.25f / 16f;
+    private static final float CHAMBER_Z1 = 12.75f / 16f;
+
+    private static void renderCellContents(ElectrolysisCellBlockEntity be, PoseStack poseStack,
+                                           MultiBufferSource bufferSource, int light, int overlay) {
+        // 中间隔间：电解液输入罐
+        renderChamber(be, ElectrolysisCellBlockEntity.INPUT_TANK, 6.15f, 9.85f,
+                poseStack, bufferSource, light, overlay);
+        // 西侧隔间：产物 A
+        renderChamber(be, ElectrolysisCellBlockEntity.OUTPUT_A_TANK, 3.15f, 4.85f,
+                poseStack, bufferSource, light, overlay);
+        // 东侧隔间：产物 B
+        renderChamber(be, ElectrolysisCellBlockEntity.OUTPUT_B_TANK, 11.15f, 12.85f,
+                poseStack, bufferSource, light, overlay);
+    }
+
+    private static void renderChamber(ElectrolysisCellBlockEntity be, int tankIndex,
+                                      float xMinPx, float xMaxPx,
+                                      PoseStack poseStack, MultiBufferSource bufferSource, int light, int overlay) {
+        SmartFluidTank tank = be.getTank(tankIndex);
+        if (tank == null || tank.isEmpty()) {
+            return;
+        }
+        FluidLayer layer = GlassContentsRenderer.layer(tank.getFluid(), tank.getFluidAmount(), tank.getCapacity());
+        if (layer == null) {
+            return;
+        }
+        GlassContentsRenderer.renderFluidLayers(poseStack, bufferSource, light,
+                xMinPx / 16f, FLOOR_Y, CHAMBER_Z0,
+                xMaxPx / 16f, WALL_TOP_Y, CHAMBER_Z1,
+                java.util.List.of(layer));
     }
 
     /**

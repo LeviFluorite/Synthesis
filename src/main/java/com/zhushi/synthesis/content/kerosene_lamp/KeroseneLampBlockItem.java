@@ -119,6 +119,20 @@ public class KeroseneLampBlockItem extends BlockItem {
         return FluidStack.EMPTY;
     }
 
+    /** 灯物品是否处于「点亮」状态（拆下来/挖掉时由 {@link #TAG_IS_LIT} 带出来）。 */
+    public static boolean isLit(ItemStack stack) {
+        return getLampData(stack).getBoolean(TAG_IS_LIT);
+    }
+
+    /**
+     * 灯物品当前能提供的光照等级：熄灭或空灯 → 0；否则按 {@link KeroseneLampLight} 的液量分档。
+     * 方块版（BE 的 minecraft:light）与手持动态光源都走这套口径。
+     */
+    public static int getLightLevel(ItemStack stack, @Nullable HolderLookup.Provider registries) {
+        if (!isLit(stack)) return KeroseneLampLight.LEVEL_NONE;
+        return KeroseneLampLight.levelFor(getLampFluid(stack, registries), true);
+    }
+
     // ========== 放置时恢复 ==========
 
     /**
@@ -190,9 +204,17 @@ public class KeroseneLampBlockItem extends BlockItem {
         }
 
         if (tag.getBoolean(TAG_IS_LIT)) {
-            tooltip.add(Component.literal(SPACING)
-                    .append(Component.translatable("tooltip.synthesis.kerosene_lamp.lit"))
-                    .withStyle(ChatFormatting.YELLOW));
+            // 点亮状态 + 当前光照等级（液量跨档时等级会变；手持时由客户端动态光源按这个等级照亮）
+            int lightLevel = getLightLevel(stack, context.registries());
+            if (lightLevel > 0) {
+                tooltip.add(Component.literal(SPACING)
+                        .append(Component.translatable("tooltip.synthesis.kerosene_lamp.lit_level", lightLevel))
+                        .withStyle(ChatFormatting.YELLOW));
+            } else {
+                tooltip.add(Component.literal(SPACING)
+                        .append(Component.translatable("tooltip.synthesis.kerosene_lamp.lit"))
+                        .withStyle(ChatFormatting.YELLOW));
+            }
         }
     }
 }

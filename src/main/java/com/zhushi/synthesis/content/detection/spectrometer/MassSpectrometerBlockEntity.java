@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Nullable;
  * 质谱仪方块实体 —— 单方块动能检测机。
  *
  * <p>放入样品瓶（{@code synthesis:sample_vial}）→ 转速 &gt; 0 时检测 200 tick / 转速档位
- * → 消耗 1 个样品瓶，产出带 {@code substanceId} 的 {@code synthesis:mass_spec_note}。
+ * → 消耗 1 瓶样品并回收空瓶，产出带 {@code substanceId} 的 {@code synthesis:mass_spec_note}。
  * 样品流体在物质表里查不到时不出货、不消耗，护目镜提示「未知样品」。
  */
 public class MassSpectrometerBlockEntity extends AbstractSpectrometerBlockEntity {

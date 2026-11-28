@@ -40,7 +40,9 @@ import java.util.Optional;
  *   <li>{@link #resultItem()}：产出的笔记物品（{@code mass_spec_note} / {@code nmr_note}）。</li>
  * </ul>
  *
- * <p>槽位：0 = 样品瓶输入，1 = 笔记输出。样品瓶在<b>处理完成时消耗 1 个</b>；
+ * <p>槽位：0 = 样品瓶输入，1 = 笔记输出。样品在处理完成时被<b>消耗 1 瓶</b>，
+ * 同时<b>回收 1 个空样品瓶</b>（普通 {@code synthesis:sample_vial}，清空 CUSTOM_DATA）：
+ * 优先放回输入槽；输入槽被占（自动化一次叠放多瓶 / 玩家整叠放入）时改掉落到机器旁，绝不吞瓶；
  * 读取瓶内 {@link FluidStack} 后经 {@link SynthesisSubstances#byFluid} 反查物质：
  * <ul>
  *   <li>查到 → 产出带 {@code substanceId} 的笔记；</li>
@@ -387,8 +389,12 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
             return;
         }
 
-        // 处理完成才消耗 1 个样品瓶
-        itemInventory.extractItem(INPUT_SLOT, 1, false);
+        // 处理完成才消耗 1 瓶样品（样品被消耗），随后把空瓶回收给玩家。
+        // 只有确实取走了一瓶才返还空瓶，防止异常情况下「没消耗却凭空多出瓶子」。
+        ItemStack consumed = itemInventory.extractItem(INPUT_SLOT, 1, false);
+        if (!consumed.isEmpty()) {
+            returnEmptyVial();
+        }
 
         if (level != null) {
             level.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW,
@@ -398,6 +404,22 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
         resetProcessing();
         setChanged();
         sendData();
+    }
+
+    /**
+     * 分析完成后把 <b>空样品瓶</b>（普通 {@code synthesis:sample_vial}，无 CUSTOM_DATA）还给玩家。
+     *
+     * <p>优先并回输入槽：正常情况下耗掉那 1 瓶后输入槽正好空出来，空瓶就落回原位，
+     * 玩家直接拿走装下一份样品。若输入槽仍被占（例如自动化一次塞进整叠同样品的瓶子，
+     * 消耗 1 瓶后还剩 n-1 瓶；空瓶与满瓶 CUSTOM_DATA 不同无法堆叠），
+     * 则<b>掉落到机器旁</b>，不吞瓶、也不去挤占产物槽。
+     */
+    private void returnEmptyVial() {
+        ItemStack emptyVial = new ItemStack(SynthesisItems.SAMPLE_VIAL.get());
+        ItemStack leftover = itemInventory.insertItem(INPUT_SLOT, emptyVial, false);
+        if (!leftover.isEmpty() && level != null) {
+            Block.popResource(level, worldPosition, leftover);
+        }
     }
 
     private void resetProcessing() {

@@ -27,6 +27,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -463,26 +464,24 @@ public class ReactorData {
         return null;
     }
 
-    /** 流体匹配：与罐位顺序无关，只要某个输入罐含有足量所需流体。 */
+    /**
+     * 流体匹配：与罐位顺序无关。
+     *
+     * <p>v2（mol 配方）由 {@link ReactorRecipe#matchFluidInputs(List)} 统一处理：
+     * 接受配方声明物质的<b>任一物态变体</b>（气体 / 液化气），按罐里实际物态把 mol 折算成 mB；
+     * 旧 mB 配方退化为「同种流体 + 足量」。与实验室反应釜共用同一份匹配逻辑。</p>
+     */
     private boolean inputFluidsMatch(ReactorRecipe recipe) {
-        List<FluidStack> required = recipe.inputFluids();
-        if (required.size() > INPUT_TANKS) return false;
-        boolean[] used = new boolean[INPUT_TANKS];
-        for (FluidStack need : required) {
-            boolean found = false;
-            for (int i = 0; i < INPUT_TANKS; i++) {
-                if (used[i]) continue;
-                FluidStack inTank = inputTanks[i].getFluid();
-                if (!inTank.isEmpty() && FluidStack.isSameFluid(inTank, need)
-                        && inTank.getAmount() >= need.getAmount()) {
-                    used[i] = true;
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) return false;
+        return recipe.matchFluidInputs(inputTankContents()) != null;
+    }
+
+    /** 输入罐内容快照（匹配 / 消耗共用；调用方只读不写）。 */
+    private List<FluidStack> inputTankContents() {
+        List<FluidStack> contents = new ArrayList<>(INPUT_TANKS);
+        for (FluidTank tank : inputTanks) {
+            contents.add(tank.getFluid());
         }
-        return true;
+        return contents;
     }
 
     private boolean inputItemMatches(ReactorRecipe recipe) {
@@ -594,18 +593,15 @@ public class ReactorData {
             }
         }
 
-        // 消耗输入流体（按配方需求逐种扣除）
-        for (FluidStack need : recipe.inputFluids()) {
-            int remaining = need.getAmount();
-            for (FluidTank tank : inputTanks) {
-                if (remaining <= 0) break;
-                FluidStack inTank = tank.getFluid();
-                if (!inTank.isEmpty() && FluidStack.isSameFluid(inTank, need)) {
-                    FluidStack drained = tank.drain(Math.min(remaining, inTank.getAmount()),
-                            IFluidHandler.FluidAction.EXECUTE);
-                    remaining -= drained.getAmount();
-                }
-            }
+        // 消耗输入流体：mol 配方按罐里实际物态换算 mB（气体 / 液化气消耗的物质的量相同、
+        // 抽取体积不同），旧 mB 配方抽原值。完成瞬间重算抽取方案，竞态下整批作废。
+        List<ReactorRecipe.FluidDraw> draws = recipe.matchFluidInputs(inputTankContents());
+        if (draws == null) {
+            resetProcessing();
+            return;
+        }
+        for (ReactorRecipe.FluidDraw draw : draws) {
+            inputTanks[draw.tank()].drain(draw.amountMb(), IFluidHandler.FluidAction.EXECUTE);
         }
 
         // 物品产物

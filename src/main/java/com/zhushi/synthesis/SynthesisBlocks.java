@@ -11,7 +11,10 @@ import com.zhushi.synthesis.content.liquefier.LiquefierTankBlock;
 import com.zhushi.synthesis.content.reactor.PressureValveBlock;
 import com.zhushi.synthesis.content.reactor.ReactorBlock;
 import com.zhushi.synthesis.content.reactor.ReactorTankBlock;
+import com.zhushi.synthesis.content.vessel.FluidVesselBlock;
+import com.zhushi.synthesis.content.vessel.VesselKind;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -164,6 +167,21 @@ public class SynthesisBlocks {
             () -> new NmrSpectrometerBlock(BlockBehaviour.Properties.of()
                     .strength(3.5f).requiresCorrectToolForDrops()
                     .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+
+    // ========== 双形态实验容器（#13：手持是物品、放下是方块，内部同时存流体 + 固体）==========
+    // 注意：这两个方块的 BlockItem 是自定义的 FluidVesselItem（见 SynthesisItems），
+    // 所以这里直接用 BLOCKS.register，不走 register() 的「自动注册普通 BlockItem」。
+    public static final DeferredBlock<FluidVesselBlock> ROUND_BOTTOM_FLASK =
+            BLOCKS.register("round_bottom_flask",
+                    () -> new FluidVesselBlock(BlockBehaviour.Properties.of()
+                            .strength(0.8f).requiresCorrectToolForDrops()
+                            .sound(SoundType.GLASS).noOcclusion(), VesselKind.ROUND_BOTTOM_FLASK));
+
+    public static final DeferredBlock<FluidVesselBlock> BEAKER =
+            BLOCKS.register("beaker",
+                    () -> new FluidVesselBlock(BlockBehaviour.Properties.of()
+                            .strength(0.8f).requiresCorrectToolForDrops()
+                            .sound(SoundType.GLASS).noOcclusion(), VesselKind.BEAKER));
 
     // ========== 压缩方块 ==========
     public static final DeferredBlock<Block> COKE_BLOCK = register("coke_block",

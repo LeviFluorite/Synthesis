@@ -4,10 +4,10 @@
     "item": "synthesis:cellulose"
   },
   "input_count": 1,
-  "input_fluids": [
+  "input_mols": [
     {
       "fluid": "minecraft:water",
-      "amount": 18
+      "mol": 1
     }
   ],
   "min_pressure": "pressurized",

@@ -17,6 +17,9 @@ import com.zhushi.synthesis.content.reactor.industrial.ReactorData;
 import com.zhushi.synthesis.content.reactor.industrial.ReactorDataHolder;
 import com.zhushi.synthesis.content.syringe.SyringeFluidComponents;
 import com.zhushi.synthesis.content.syringe.SyringeFluidHandler;
+import com.zhushi.synthesis.content.vessel.FluidVesselBlockEntity;
+import com.zhushi.synthesis.content.vessel.VesselFluidComponents;
+import com.zhushi.synthesis.content.vessel.VesselFluidItemHandler;
 import com.zhushi.synthesis.recipe.SynthesisRecipes;
 import com.zhushi.synthesis.worldgen.SynthesisWorldGen;
 import net.neoforged.bus.api.IEventBus;
@@ -43,6 +46,8 @@ public class SynthesisMod {
         SynthesisBlocks.BLOCKS.register(modEventBus);
         // 数据组件（注射器的 synthesis:syringe_fluid）必须和物品同阶段注册，物品属性/读写才拿得到
         SyringeFluidComponents.DATA_COMPONENTS.register(modEventBus);
+        // 双形态容器（圆底烧瓶/烧杯）物品形态的流体组件 synthesis:vessel_fluid，同样必须先于 ITEMS
+        VesselFluidComponents.DATA_COMPONENTS.register(modEventBus);
         SynthesisItems.ITEMS.register(modEventBus);
         // 有机检测：物品类 GUI 的 MenuType + 玩家研究进度数据附件
         SynthesisMenus.MENUS.register(modEventBus);
@@ -112,6 +117,12 @@ public class SynthesisMod {
         event.registerItem(Capabilities.FluidHandler.ITEM,
                 (stack, ctx) -> new SyringeFluidHandler(stack),
                 SynthesisItems.SYRINGE);
+
+        // 双形态容器：方块形态流体 + 物品槽能力（管道/漏斗可接），物品形态流体能力（注液机/排水口可用）
+        FluidVesselBlockEntity.registerCapabilities(event);
+        event.registerItem(Capabilities.FluidHandler.ITEM,
+                (stack, ctx) -> new VesselFluidItemHandler(stack),
+                SynthesisItems.ROUND_BOTTOM_FLASK, SynthesisItems.BEAKER);
 
         LOGGER.info("Capabilities registered — 能力注册完成");
     }

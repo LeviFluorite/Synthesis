@@ -1,23 +1,23 @@
 {
   "type": "synthesis:reactor",
-  "input_fluids": [
+  "input_mols": [
     {
       "fluid": "synthesis:chlorine",
-      "amount": 4978
+      "mol": 0.2
     },
     {
       "fluid": "synthesis:naoh_solution",
-      "amount": 49
+      "mol": 0.4
     }
   ],
-  "output_fluids": [
+  "output_mols": [
     {
       "fluid": "synthesis:bleach",
-      "amount": 15
+      "mol": 0.2
     },
     {
       "fluid": "minecraft:water",
-      "amount": 4
+      "mol": 0.2
     }
   ],
   "processing_time": 50
