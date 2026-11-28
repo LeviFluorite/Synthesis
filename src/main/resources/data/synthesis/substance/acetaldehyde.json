@@ -2,6 +2,7 @@
   "name": "乙醛",
   "formula": "C2H4O",
   "mass": 44,
+  "fluid": "synthesis:acetaldehyde",
   "ms_peaks": [
     { "mz": 29, "intensity": 100 },
     { "mz": 44, "intensity": 70 },

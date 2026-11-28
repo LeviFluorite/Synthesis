@@ -135,7 +135,7 @@ public class AcademicJournalMenu extends AbstractContainerMenu {
 
         progress.markIdentified(substance.id());
         clicker.displayClientMessage(
-                Component.translatable("gui.synthesis.academic_journal.identified", substance.name()), true);
+                Component.translatable("gui.synthesis.academic_journal.identified", substance.displayName()), true);
 
         // 立刻刷新数据槽（下一 tick 的 broadcastChanges 也会再写一次，这里让按钮即时变灰）
         if (player != null) {

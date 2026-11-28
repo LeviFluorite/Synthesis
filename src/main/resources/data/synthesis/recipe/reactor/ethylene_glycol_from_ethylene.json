@@ -1,0 +1,16 @@
+{
+  "type": "synthesis:reactor",
+  "input_item": { "item": "minecraft:water_bucket" },
+  "input_count": 1,
+  "input_fluids": [
+    { "fluid": "synthesis:ethylene", "amount": 22400 },
+    { "fluid": "synthesis:oxygen", "amount": 11200 }
+  ],
+  "min_heat": "kindled",
+  "min_pressure": "pressurized",
+  "output_item": { "item": "minecraft:bucket", "count": 1 },
+  "output_fluids": [
+    { "fluid": "synthesis:ethylene_glycol", "amount": 56 }
+  ],
+  "processing_time": 100
+}

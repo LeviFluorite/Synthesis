@@ -1,0 +1,18 @@
+{
+  "type": "create:filling",
+  "ingredients": [
+    {
+      "item": "minecraft:bucket"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "synthesis:ethylene_glycol"
+    }
+  ],
+  "results": [
+    {
+      "id": "synthesis:ethylene_glycol_bucket"
+    }
+  ]
+}

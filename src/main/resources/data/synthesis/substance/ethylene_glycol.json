@@ -2,6 +2,7 @@
   "name": "乙二醇",
   "formula": "C2H6O2",
   "mass": 62,
+  "fluid": "synthesis:ethylene_glycol",
   "ms_peaks": [
     { "mz": 31, "intensity": 100 },
     { "mz": 33, "intensity": 45 },

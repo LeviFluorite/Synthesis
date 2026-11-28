@@ -250,13 +250,14 @@ public class SampleVialItem extends Item {
                     .append(Component.literal(" " + ChemUnits.formatMb(fluid.getAmount()) + "/" + CAPACITY + " mB")
                             .withStyle(ChatFormatting.WHITE)));
 
-            // 物质的量：复用 ChemUnits（与集气瓶 / JEI 同一口径）；表外流体（药水等）不显示假 mol
+            // 物质的量：复用 ChemUnits（与集气瓶 / JEI 同一口径）；表外流体（药水等）不显示假 mol。
+            // tooltip 用小量友好的 formatMolTooltip：100 mB 气体 = 0.00446 mol 不会显示成 0.00
             String amountMb = ChemUnits.formatMb(fluid.getAmount());
             if (ChemUnits.hasMolTableEntry(fluid.getFluid())) {
                 tooltip.add(Component.translatable("tooltip.synthesis.sample_vial.content",
                                 amountMb,
                                 fluid.getHoverName(),
-                                ChemUnits.formatMol(ChemUnits.molOf(fluid)))
+                                ChemUnits.formatMolTooltip(ChemUnits.molOf(fluid)))
                         .withStyle(ChatFormatting.GRAY));
             } else {
                 tooltip.add(Component.translatable("tooltip.synthesis.sample_vial.content_no_mol",

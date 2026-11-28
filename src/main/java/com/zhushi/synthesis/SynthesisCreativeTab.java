@@ -117,6 +117,16 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisItems.BENZENE_BUCKET.get());
                         output.accept(SynthesisItems.TOLUENE_BUCKET.get());
                         output.accept(SynthesisItems.ETHYL_ACETATE_BUCKET.get());
+                        // 有机合成检测：其余 7 种（氯甲烷为气体 + 液化态）与苯甲酸（固体，item 通道）
+                        output.accept(SynthesisItems.ACETALDEHYDE_BUCKET.get());
+                        output.accept(SynthesisItems.ACETIC_ACID_BUCKET.get());
+                        output.accept(SynthesisItems.PHENOL_BUCKET.get());
+                        output.accept(SynthesisItems.CHLOROMETHANE_BUCKET.get());
+                        output.accept(SynthesisItems.LIQUEFIED_CHLOROMETHANE_BUCKET.get());
+                        output.accept(SynthesisItems.CHLOROFORM_BUCKET.get());
+                        output.accept(SynthesisItems.ETHYLENE_GLYCOL_BUCKET.get());
+                        output.accept(SynthesisItems.GLYCEROL_BUCKET.get());
+                        output.accept(SynthesisItems.BENZOIC_ACID.get());
 
                         // 控制器物品
                         output.accept(SynthesisItems.DISTILLATION_CONTROLLER.get());

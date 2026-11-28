@@ -2,6 +2,7 @@
   "name": "苯甲酸",
   "formula": "C7H6O2",
   "mass": 122,
+  "item": "synthesis:benzoic_acid",
   "ms_peaks": [
     { "mz": 122, "intensity": 100 },
     { "mz": 105, "intensity": 80 },

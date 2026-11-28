@@ -184,6 +184,16 @@ public class SynthesisClientEvents {
         setTranslucent(SynthesisFluids.TOLUENE, SynthesisFluids.TOLUENE_FLOWING, SynthesisBlocks.TOLUENE_BLOCK);
         setTranslucent(SynthesisFluids.ETHYL_ACETATE, SynthesisFluids.ETHYL_ACETATE_FLOWING, SynthesisBlocks.ETHYL_ACETATE_BLOCK);
 
+        // 有机合成检测：其余 7 种（氯甲烷为气体 + 液化态）
+        setTranslucent(SynthesisFluids.ACETALDEHYDE, SynthesisFluids.ACETALDEHYDE_FLOWING, SynthesisBlocks.ACETALDEHYDE_BLOCK);
+        setTranslucent(SynthesisFluids.ACETIC_ACID, SynthesisFluids.ACETIC_ACID_FLOWING, SynthesisBlocks.ACETIC_ACID_BLOCK);
+        setTranslucent(SynthesisFluids.PHENOL, SynthesisFluids.PHENOL_FLOWING, SynthesisBlocks.PHENOL_BLOCK);
+        setTranslucent(SynthesisFluids.CHLOROMETHANE, SynthesisFluids.CHLOROMETHANE_FLOWING, SynthesisBlocks.CHLOROMETHANE_BLOCK);
+        setTranslucent(SynthesisFluids.LIQUEFIED_CHLOROMETHANE, SynthesisFluids.LIQUEFIED_CHLOROMETHANE_FLOWING, SynthesisBlocks.LIQUEFIED_CHLOROMETHANE_BLOCK);
+        setTranslucent(SynthesisFluids.CHLOROFORM, SynthesisFluids.CHLOROFORM_FLOWING, SynthesisBlocks.CHLOROFORM_BLOCK);
+        setTranslucent(SynthesisFluids.ETHYLENE_GLYCOL, SynthesisFluids.ETHYLENE_GLYCOL_FLOWING, SynthesisBlocks.ETHYLENE_GLYCOL_BLOCK);
+        setTranslucent(SynthesisFluids.GLYCEROL, SynthesisFluids.GLYCEROL_FLOWING, SynthesisBlocks.GLYCEROL_BLOCK);
+
         // 煤油灯渲染层
         ItemBlockRenderTypes.setRenderLayer(SynthesisBlocks.KEROSENE_LAMP.get(), RenderType.cutout());
     }

@@ -2,6 +2,7 @@
   "name": "甘油",
   "formula": "C3H8O3",
   "mass": 92,
+  "fluid": "synthesis:glycerol",
   "ms_peaks": [
     { "mz": 61, "intensity": 100 },
     { "mz": 43, "intensity": 40 },

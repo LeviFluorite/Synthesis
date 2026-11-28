@@ -594,6 +594,94 @@ public class SynthesisFluids {
             () -> new BaseFlowingFluid.Flowing(SynthesisFluids.ETHYL_ACETATE_PROPS));
     static final BaseFlowingFluid.Properties ETHYL_ACETATE_PROPS = makeProps(ETHYL_ACETATE_FLUID_TYPE, ETHYL_ACETATE, ETHYL_ACETATE_FLOWING, SynthesisItems.ETHYL_ACETATE_BUCKET, SynthesisBlocks.ETHYL_ACETATE_BLOCK);
 
+    // ---- 乙醛 CH3CHO（易挥发液体） ----
+    public static final DeferredHolder<FluidType, FluidType> ACETALDEHYDE_FLUID_TYPE = FLUID_TYPES.register("acetaldehyde",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.acetaldehyde").density(788).viscosity(250).temperature(300),
+                    tex("acetaldehyde_still"), tex("acetaldehyde_flow"), 0xF0ECF1F3));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> ACETALDEHYDE = FLUIDS.register("acetaldehyde",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.ACETALDEHYDE_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> ACETALDEHYDE_FLOWING = FLUIDS.register("acetaldehyde_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.ACETALDEHYDE_PROPS));
+    static final BaseFlowingFluid.Properties ACETALDEHYDE_PROPS = makeProps(ACETALDEHYDE_FLUID_TYPE, ACETALDEHYDE, ACETALDEHYDE_FLOWING, SynthesisItems.ACETALDEHYDE_BUCKET, SynthesisBlocks.ACETALDEHYDE_BLOCK);
+
+    // ---- 乙酸 CH3COOH（腐蚀性液体） ----
+    public static final DeferredHolder<FluidType, FluidType> ACETIC_ACID_FLUID_TYPE = FLUID_TYPES.register("acetic_acid",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.acetic_acid").density(1049).viscosity(1400).temperature(300),
+                    tex("acetic_acid_still"), tex("acetic_acid_flow"), 0xF0F2EAC8));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> ACETIC_ACID = FLUIDS.register("acetic_acid",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.ACETIC_ACID_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> ACETIC_ACID_FLOWING = FLUIDS.register("acetic_acid_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.ACETIC_ACID_PROPS));
+    static final BaseFlowingFluid.Properties ACETIC_ACID_PROPS = makeProps(ACETIC_ACID_FLUID_TYPE, ACETIC_ACID, ACETIC_ACID_FLOWING, SynthesisItems.ACETIC_ACID_BUCKET, SynthesisBlocks.ACETIC_ACID_BLOCK);
+
+    // ---- 苯酚 C6H5OH（按熔融/过冷液体处理） ----
+    public static final DeferredHolder<FluidType, FluidType> PHENOL_FLUID_TYPE = FLUID_TYPES.register("phenol",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.phenol").density(1070).viscosity(3500).temperature(320),
+                    tex("phenol_still"), tex("phenol_flow"), 0xF0F0DCE0));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> PHENOL = FLUIDS.register("phenol",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.PHENOL_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> PHENOL_FLOWING = FLUIDS.register("phenol_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.PHENOL_PROPS));
+    static final BaseFlowingFluid.Properties PHENOL_PROPS = makeProps(PHENOL_FLUID_TYPE, PHENOL, PHENOL_FLOWING, SynthesisItems.PHENOL_BUCKET, SynthesisBlocks.PHENOL_BLOCK);
+
+    // ---- 氯甲烷 CH3Cl（气体） ----
+    public static final DeferredHolder<FluidType, FluidType> CHLOROMETHANE_FLUID_TYPE = FLUID_TYPES.register("chloromethane",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.chloromethane").density(-60).viscosity(60).temperature(260),
+                    tex("chloromethane_still"), tex("chloromethane_flow"), 0xF0D8E8EC, true));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> CHLOROMETHANE = FLUIDS.register("chloromethane",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.CHLOROMETHANE_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> CHLOROMETHANE_FLOWING = FLUIDS.register("chloromethane_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.CHLOROMETHANE_PROPS));
+    static final BaseFlowingFluid.Properties CHLOROMETHANE_PROPS = makeProps(CHLOROMETHANE_FLUID_TYPE, CHLOROMETHANE, CHLOROMETHANE_FLOWING, SynthesisItems.CHLOROMETHANE_BUCKET, SynthesisBlocks.CHLOROMETHANE_BLOCK);
+
+    // ---- 液化氯甲烷 CH3Cl（液体，液化态） ----
+    public static final DeferredHolder<FluidType, FluidType> LIQUEFIED_CHLOROMETHANE_FLUID_TYPE = FLUID_TYPES.register("liquefied_chloromethane",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.liquefied_chloromethane").density(1000).viscosity(300).temperature(200),
+                    tex("liquefied_chloromethane_still"), tex("liquefied_chloromethane_flow"), 0xF0D0E8E0));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_CHLOROMETHANE = FLUIDS.register("liquefied_chloromethane",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.LIQUEFIED_CHLOROMETHANE_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> LIQUEFIED_CHLOROMETHANE_FLOWING = FLUIDS.register("liquefied_chloromethane_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.LIQUEFIED_CHLOROMETHANE_PROPS));
+    static final BaseFlowingFluid.Properties LIQUEFIED_CHLOROMETHANE_PROPS = makeProps(LIQUEFIED_CHLOROMETHANE_FLUID_TYPE, LIQUEFIED_CHLOROMETHANE, LIQUEFIED_CHLOROMETHANE_FLOWING, SynthesisItems.LIQUEFIED_CHLOROMETHANE_BUCKET, SynthesisBlocks.LIQUEFIED_CHLOROMETHANE_BLOCK);
+
+    // ---- 三氯甲烷 CHCl3（氯仿，液体） ----
+    public static final DeferredHolder<FluidType, FluidType> CHLOROFORM_FLUID_TYPE = FLUID_TYPES.register("chloroform",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.chloroform").density(1489).viscosity(550).temperature(300),
+                    tex("chloroform_still"), tex("chloroform_flow"), 0xF0DEE8F2));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> CHLOROFORM = FLUIDS.register("chloroform",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.CHLOROFORM_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> CHLOROFORM_FLOWING = FLUIDS.register("chloroform_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.CHLOROFORM_PROPS));
+    static final BaseFlowingFluid.Properties CHLOROFORM_PROPS = makeProps(CHLOROFORM_FLUID_TYPE, CHLOROFORM, CHLOROFORM_FLOWING, SynthesisItems.CHLOROFORM_BUCKET, SynthesisBlocks.CHLOROFORM_BLOCK);
+
+    // ---- 乙二醇 C2H6O2（粘稠液体） ----
+    public static final DeferredHolder<FluidType, FluidType> ETHYLENE_GLYCOL_FLUID_TYPE = FLUID_TYPES.register("ethylene_glycol",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.ethylene_glycol").density(1113).viscosity(3000).temperature(300),
+                    tex("ethylene_glycol_still"), tex("ethylene_glycol_flow"), 0xF0DCF0DC));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> ETHYLENE_GLYCOL = FLUIDS.register("ethylene_glycol",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.ETHYLENE_GLYCOL_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> ETHYLENE_GLYCOL_FLOWING = FLUIDS.register("ethylene_glycol_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.ETHYLENE_GLYCOL_PROPS));
+    static final BaseFlowingFluid.Properties ETHYLENE_GLYCOL_PROPS = makeProps(ETHYLENE_GLYCOL_FLUID_TYPE, ETHYLENE_GLYCOL, ETHYLENE_GLYCOL_FLOWING, SynthesisItems.ETHYLENE_GLYCOL_BUCKET, SynthesisBlocks.ETHYLENE_GLYCOL_BLOCK);
+
+    // ---- 甘油 C3H8O3（极粘稠液体） ----
+    public static final DeferredHolder<FluidType, FluidType> GLYCEROL_FLUID_TYPE = FLUID_TYPES.register("glycerol",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.glycerol").density(1261).viscosity(14000).temperature(320),
+                    tex("glycerol_still"), tex("glycerol_flow"), 0xF0EEDFA8));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> GLYCEROL = FLUIDS.register("glycerol",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.GLYCEROL_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> GLYCEROL_FLOWING = FLUIDS.register("glycerol_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.GLYCEROL_PROPS));
+    static final BaseFlowingFluid.Properties GLYCEROL_PROPS = makeProps(GLYCEROL_FLUID_TYPE, GLYCEROL, GLYCEROL_FLOWING, SynthesisItems.GLYCEROL_BUCKET, SynthesisBlocks.GLYCEROL_BLOCK);
+
     // ===================== 辅助方法 =====================
 
     private static BaseFlowingFluid.Properties makeProps(DeferredHolder<FluidType, FluidType> type,

@@ -47,6 +47,17 @@ public final class SynthesisSubstances {
     private SynthesisSubstances() {
     }
 
+    /**
+     * 物质显示名的默认翻译键规则：{@code substance.<id 命名空间>.<id 路径>}。
+     *
+     * <p>例如 {@code synthesis:ethanol → substance.synthesis.ethanol}。substance JSON 里
+     * 可用可选的 {@code name_key} 字段覆盖本规则（自定义数据包 / 与其他模组共享翻译时）。
+     * 只影响显示名，NBT / 存档里的物质 id 不变。
+     */
+    public static String defaultNameKey(ResourceLocation id) {
+        return "substance." + id.getNamespace() + "." + id.getPath();
+    }
+
     // ==================== 读取 ====================
 
     public static Map<ResourceLocation, Substance> all() {

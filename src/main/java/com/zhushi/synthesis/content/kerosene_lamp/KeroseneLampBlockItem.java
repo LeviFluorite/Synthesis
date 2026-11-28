@@ -179,7 +179,7 @@ public class KeroseneLampBlockItem extends BlockItem {
                 tooltip.add(Component.literal(SPACING)
                         .append(Component.translatable("tooltip.synthesis.kerosene_lamp.content",
                                 amountMb, fluid.getHoverName(),
-                                ChemUnits.formatMol(ChemUnits.molOf(fluid))))
+                                ChemUnits.formatMolTooltip(ChemUnits.molOf(fluid))))
                         .withStyle(ChatFormatting.GOLD));
             } else {
                 tooltip.add(Component.literal(SPACING)

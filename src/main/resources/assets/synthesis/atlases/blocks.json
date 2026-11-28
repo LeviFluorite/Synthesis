@@ -85,6 +85,22 @@
     {"type": "single", "resource": "synthesis:block/toluene_still"},
     {"type": "single", "resource": "synthesis:block/toluene_flow"},
     {"type": "single", "resource": "synthesis:block/ethyl_acetate_still"},
-    {"type": "single", "resource": "synthesis:block/ethyl_acetate_flow"}
+    {"type": "single", "resource": "synthesis:block/ethyl_acetate_flow"},
+    {"type": "single", "resource": "synthesis:block/acetaldehyde_still"},
+    {"type": "single", "resource": "synthesis:block/acetaldehyde_flow"},
+    {"type": "single", "resource": "synthesis:block/acetic_acid_still"},
+    {"type": "single", "resource": "synthesis:block/acetic_acid_flow"},
+    {"type": "single", "resource": "synthesis:block/phenol_still"},
+    {"type": "single", "resource": "synthesis:block/phenol_flow"},
+    {"type": "single", "resource": "synthesis:block/chloromethane_still"},
+    {"type": "single", "resource": "synthesis:block/chloromethane_flow"},
+    {"type": "single", "resource": "synthesis:block/liquefied_chloromethane_still"},
+    {"type": "single", "resource": "synthesis:block/liquefied_chloromethane_flow"},
+    {"type": "single", "resource": "synthesis:block/chloroform_still"},
+    {"type": "single", "resource": "synthesis:block/chloroform_flow"},
+    {"type": "single", "resource": "synthesis:block/ethylene_glycol_still"},
+    {"type": "single", "resource": "synthesis:block/ethylene_glycol_flow"},
+    {"type": "single", "resource": "synthesis:block/glycerol_still"},
+    {"type": "single", "resource": "synthesis:block/glycerol_flow"}
   ]
 }

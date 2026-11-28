@@ -237,7 +237,7 @@ public class GasCollectorItem extends Item {
                 tooltip.add(Component.translatable("tooltip.synthesis.gas_collector.content",
                                 amountMb,
                                 fluid.getHoverName(),
-                                ChemUnits.formatMol(ChemUnits.molOf(fluid)))
+                                ChemUnits.formatMolTooltip(ChemUnits.molOf(fluid)))
                         .withStyle(ChatFormatting.GRAY));
             } else {
                 tooltip.add(Component.translatable("tooltip.synthesis.gas_collector.content_no_mol",

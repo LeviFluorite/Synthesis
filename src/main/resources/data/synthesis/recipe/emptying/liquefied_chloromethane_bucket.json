@@ -1,0 +1,17 @@
+{
+  "type": "create:emptying",
+  "ingredients": [
+    {
+      "item": "synthesis:liquefied_chloromethane_bucket"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:bucket"
+    },
+    {
+      "amount": 1000,
+      "id": "synthesis:liquefied_chloromethane"
+    }
+  ]
+}

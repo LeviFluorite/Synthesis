@@ -73,6 +73,15 @@ public class SynthesisBlocks {
     public static final DeferredBlock<LiquidBlock> BENZENE_BLOCK = fluidBlock("benzene", () -> SynthesisFluids.BENZENE.get());
     public static final DeferredBlock<LiquidBlock> TOLUENE_BLOCK = fluidBlock("toluene", () -> SynthesisFluids.TOLUENE.get());
     public static final DeferredBlock<LiquidBlock> ETHYL_ACETATE_BLOCK = fluidBlock("ethyl_acetate", () -> SynthesisFluids.ETHYL_ACETATE.get());
+    // 有机合成检测：其余 7 种（氯甲烷为气体 + 液化态）
+    public static final DeferredBlock<LiquidBlock> ACETALDEHYDE_BLOCK = fluidBlock("acetaldehyde", () -> SynthesisFluids.ACETALDEHYDE.get());
+    public static final DeferredBlock<LiquidBlock> ACETIC_ACID_BLOCK = fluidBlock("acetic_acid", () -> SynthesisFluids.ACETIC_ACID.get());
+    public static final DeferredBlock<LiquidBlock> PHENOL_BLOCK = fluidBlock("phenol", () -> SynthesisFluids.PHENOL.get());
+    public static final DeferredBlock<LiquidBlock> CHLOROMETHANE_BLOCK = fluidBlock("chloromethane", () -> SynthesisFluids.CHLOROMETHANE.get());
+    public static final DeferredBlock<LiquidBlock> LIQUEFIED_CHLOROMETHANE_BLOCK = fluidBlock("liquefied_chloromethane", () -> SynthesisFluids.LIQUEFIED_CHLOROMETHANE.get());
+    public static final DeferredBlock<LiquidBlock> CHLOROFORM_BLOCK = fluidBlock("chloroform", () -> SynthesisFluids.CHLOROFORM.get());
+    public static final DeferredBlock<LiquidBlock> ETHYLENE_GLYCOL_BLOCK = fluidBlock("ethylene_glycol", () -> SynthesisFluids.ETHYLENE_GLYCOL.get());
+    public static final DeferredBlock<LiquidBlock> GLYCEROL_BLOCK = fluidBlock("glycerol", () -> SynthesisFluids.GLYCEROL.get());
 
     // ========== 合成氨工业流体方块 ==========
     public static final DeferredBlock<LiquidBlock> OXYGEN_BLOCK = fluidBlock("oxygen", () -> SynthesisFluids.OXYGEN.get());

@@ -1,18 +1,23 @@
 package com.zhushi.synthesis.content.detection.client;
 
+import com.zhushi.synthesis.SynthesisItems;
 import com.zhushi.synthesis.content.detection.AcademicJournalMenu;
+import com.zhushi.synthesis.content.detection.ResearchNoteItem;
 import com.zhushi.synthesis.content.detection.Substance;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 
 import java.util.List;
 
 /**
  * 学术期刊 GUI（{@link AbstractContainerScreen}，无槽位、纯物品 GUI，不依赖方块纹理）。
  *
- * <p>列表每页 7 行，显示：物质名 / 分子式 / 状态（未鉴定 / 已鉴定 / 已工业化），
+ * <p>列表每页 7 行，显示：物质名（当前语言）/ 分子式 / 状态（未鉴定 / 已鉴定 / 已工业化）
+ * / 「质谱笔记」「氢谱笔记」两列持有状态（✓ 持有 / ✗ 缺失 / — 已鉴定无需笔记）。
+ * 笔记列在客户端扫描玩家背包得出，让玩家一眼看出还差哪张笔记；
  * 未鉴定且玩家身上同时带「质谱笔记 + 氢谱笔记」时右侧「确认鉴定」按钮可点。
  * 点击后发原版容器按钮包，服务端 {@link AcademicJournalMenu#clickMenuButton} 重新校验并消耗笔记。
  *
@@ -20,12 +25,21 @@ import java.util.List;
  */
 public class AcademicJournalScreen extends AbstractContainerScreen<AcademicJournalMenu> {
 
-    private static final int PANEL_WIDTH = 300;
+    private static final int PANEL_WIDTH = 340;
     private static final int PANEL_HEIGHT = 200;
 
     private static final int ROWS_PER_PAGE = 7;
     private static final int ROW_HEIGHT = 20;
     private static final int ROW_TOP = 32;
+
+    // ---- 列 X（宽度 340：右侧 268..332 留给「确认鉴定」按钮）----
+    private static final int COL_NAME_X = 10;
+    private static final int COL_FORMULA_X = 96;
+    private static final int COL_STATUS_X = 138;
+    /** 「质谱笔记」持有状态列。 */
+    private static final int COL_MASS_NOTE_X = 206;
+    /** 「氢谱笔记」持有状态列。 */
+    private static final int COL_NMR_NOTE_X = 236;
 
     private static final int BUTTON_WIDTH = 64;
     private static final int BUTTON_HEIGHT = 14;
@@ -39,6 +53,13 @@ public class AcademicJournalScreen extends AbstractContainerScreen<AcademicJourn
     private static final int COLOR_BUTTON = 0xFF2E7D32;
     private static final int COLOR_BUTTON_HOVER = 0xFF43A047;
     private static final int COLOR_BUTTON_OFF = 0xFF3A3F46;
+    private static final int COLOR_NOTE_HAVE = 0xFF66BB6A;
+    private static final int COLOR_NOTE_MISSING = 0xFFEF5350;
+
+    /** 笔记持有标记（原版字体自带这些符号，无需额外贴图）。 */
+    private static final String MARK_HAVE = "✓";
+    private static final String MARK_MISSING = "✗";
+    private static final String MARK_NOT_NEEDED = "—";
 
     private int page;
 
@@ -131,11 +152,15 @@ public class AcademicJournalScreen extends AbstractContainerScreen<AcademicJourn
 
         // 表头
         guiGraphics.drawString(this.font, Component.translatable("gui.synthesis.academic_journal.header.name"),
-                10, 21, COLOR_TEXT_DIM, false);
+                COL_NAME_X, 21, COLOR_TEXT_DIM, false);
         guiGraphics.drawString(this.font, Component.translatable("gui.synthesis.academic_journal.header.formula"),
-                96, 21, COLOR_TEXT_DIM, false);
+                COL_FORMULA_X, 21, COLOR_TEXT_DIM, false);
         guiGraphics.drawString(this.font, Component.translatable("gui.synthesis.academic_journal.header.status"),
-                168, 21, COLOR_TEXT_DIM, false);
+                COL_STATUS_X, 21, COLOR_TEXT_DIM, false);
+        guiGraphics.drawString(this.font, Component.translatable("gui.synthesis.academic_journal.header.mass_note"),
+                COL_MASS_NOTE_X, 21, COLOR_TEXT_DIM, false);
+        guiGraphics.drawString(this.font, Component.translatable("gui.synthesis.academic_journal.header.nmr_note"),
+                COL_NMR_NOTE_X, 21, COLOR_TEXT_DIM, false);
         guiGraphics.drawString(this.font, Component.translatable("gui.synthesis.academic_journal.header.action"),
                 buttonX() + 4, 21, COLOR_TEXT_DIM, false);
 
@@ -161,24 +186,27 @@ public class AcademicJournalScreen extends AbstractContainerScreen<AcademicJourn
     private void drawRowText(GuiGraphics guiGraphics, Substance substance, int index, int row) {
         int y = rowY(row) + 6;
 
-        // 物质名 + 分子式（名称来自数据文件，按当前语言保持原样）
-        guiGraphics.drawString(this.font, Component.literal(substance.name()), 10, y, COLOR_TEXT, false);
-        guiGraphics.drawString(this.font, Component.literal(substance.formula()), 96, y, COLOR_TEXT_DIM, false);
+        // 物质名走翻译键（按当前语言显示）/ 分子式与语言无关
+        guiGraphics.drawString(this.font, substance.displayName(), COL_NAME_X, y, COLOR_TEXT, false);
+        guiGraphics.drawString(this.font, Component.literal(substance.formula()), COL_FORMULA_X, y, COLOR_TEXT_DIM, false);
 
         // 状态
         if (menu.isIndustrialized(index)) {
             guiGraphics.drawString(this.font,
                     Component.translatable("gui.synthesis.academic_journal.status.industrialized"),
-                    168, y, 0xFFFFC107, false);
+                    COL_STATUS_X, y, 0xFFFFC107, false);
         } else if (menu.isIdentified(index)) {
             guiGraphics.drawString(this.font,
                     Component.translatable("gui.synthesis.academic_journal.status.identified"),
-                    168, y, 0xFF66BB6A, false);
+                    COL_STATUS_X, y, 0xFF66BB6A, false);
         } else {
             guiGraphics.drawString(this.font,
                     Component.translatable("gui.synthesis.academic_journal.status.unknown"),
-                    168, y, COLOR_TEXT_DIM, false);
+                    COL_STATUS_X, y, COLOR_TEXT_DIM, false);
         }
+
+        // 笔记持有状态：客户端扫玩家背包（已鉴定的物质不再需要笔记，显示 —）
+        drawNoteColumns(guiGraphics, substance, index, y);
 
         // 按钮文字
         if (!menu.isIdentified(index) && !menu.isIndustrialized(index)) {
@@ -190,6 +218,28 @@ public class AcademicJournalScreen extends AbstractContainerScreen<AcademicJourn
             int textX = buttonX() + (BUTTON_WIDTH - this.font.width(label)) / 2;
             guiGraphics.drawString(this.font, label, textX, y, color, false);
         }
+    }
+
+    /** 画「质谱笔记 / 氢谱笔记」两列的 ✓ / ✗ / —。 */
+    private void drawNoteColumns(GuiGraphics guiGraphics, Substance substance, int index, int y) {
+        if (menu.isIdentified(index) || menu.isIndustrialized(index)) {
+            guiGraphics.drawString(this.font, Component.literal(MARK_NOT_NEEDED),
+                    COL_MASS_NOTE_X, y, COLOR_TEXT_DIM, false);
+            guiGraphics.drawString(this.font, Component.literal(MARK_NOT_NEEDED),
+                    COL_NMR_NOTE_X, y, COLOR_TEXT_DIM, false);
+            return;
+        }
+
+        Player player = this.minecraft != null ? this.minecraft.player : null;
+        boolean hasMassNote = player != null && ResearchNoteItem.hasNote(
+                player, SynthesisItems.MASS_SPEC_NOTE.get(), substance.id());
+        boolean hasNmrNote = player != null && ResearchNoteItem.hasNote(
+                player, SynthesisItems.NMR_NOTE.get(), substance.id());
+
+        guiGraphics.drawString(this.font, Component.literal(hasMassNote ? MARK_HAVE : MARK_MISSING),
+                COL_MASS_NOTE_X, y, hasMassNote ? COLOR_NOTE_HAVE : COLOR_NOTE_MISSING, false);
+        guiGraphics.drawString(this.font, Component.literal(hasNmrNote ? MARK_HAVE : MARK_MISSING),
+                COL_NMR_NOTE_X, y, hasNmrNote ? COLOR_NOTE_HAVE : COLOR_NOTE_MISSING, false);
     }
 
     private void drawFooter(GuiGraphics guiGraphics) {

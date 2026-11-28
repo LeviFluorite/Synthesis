@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:ethylene_glycol",
+    "synthesis:ethylene_glycol_flowing"
+  ]
+}

@@ -143,7 +143,9 @@ public class ResearchNoteItem extends Item {
             return;
         }
 
-        tooltip.add(Component.literal(substance.name() + "  " + substance.formula())
+        // 物质名走翻译键（客户端按当前语言显示），分子式保持原样
+        tooltip.add(substance.displayName().copy()
+                .append(Component.literal("  " + substance.formula()))
                 .withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable("tooltip.synthesis.research_note.mass", substance.mass())
                 .withStyle(ChatFormatting.GRAY));

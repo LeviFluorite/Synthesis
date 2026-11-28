@@ -10,6 +10,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -171,9 +174,11 @@ public final class ChemUnits {
     }
 
     /**
-     * 流体物质的量显示格式（JEI 槽位 / 旁注 / 物品 tooltip）：统一保留 2 位小数。
+     * 流体物质的量显示格式（JEI 槽位 / 旁注）：统一保留 2 位小数，保证 JEI 列宽稳定。
      *
      * <p>例：{@code 2.7 → "2.70"}、{@code 27.7778 → "27.78"}、{@code 0.0446 → "0.04"}。</p>
+     *
+     * <p>物品 / 流体 tooltip 不要直接用本方法 —— 用 {@link #formatMolTooltip}（小量保留有效位）。</p>
      */
     public static String formatMol(double value) {
         if (!Double.isFinite(value)) return "0.00";
@@ -181,14 +186,35 @@ public final class ChemUnits {
     }
 
     /**
+     * 物品 / 流体 tooltip 的物质的量显示格式：微量样品不丢精度。
+     *
+     * <p>规则：0 或 {@code |value| >= 0.01} 时与 {@link #formatMol} 一致（2 位小数）；
+     * {@code |value| < 0.01} 时改用 <b>3 位有效数字</b>（如 100 mB 气体的
+     * 0.00446 mol → {@code "0.00446"}），避免「0.00」把有意义的微量样品显示成零。
+     * 不使用科学计数法（不显示成 {@code "4.46E-3"}）。
+     *
+     * <p><b>注意</b>：JEI 配方页仍用 {@link #formatMol}（统一 2 位小数，列宽稳定），
+     * 只有样品瓶 / 集气瓶 / 煤油灯 / 流体桶等 tooltip 用本方法。
+     */
+    public static String formatMolTooltip(double value) {
+        if (!Double.isFinite(value) || value == 0.0) return "0.00";
+        if (Math.abs(value) >= 0.01) {
+            return String.format(Locale.ROOT, "%.2f", value);
+        }
+        // <0.01：3 位有效数字的十进制写法；stripTrailingZeros 去掉补位的 0
+        BigDecimal rounded = BigDecimal.valueOf(value).round(new MathContext(3, RoundingMode.HALF_UP));
+        return rounded.stripTrailingZeros().toPlainString();
+    }
+
+    /**
      * 物品物质的量显示格式：整数时不带小数（{@code 1 → "1"}、{@code 9 → "9"}），
-     * 非整数按 {@link #formatMol} 输出（如 1 桶水 = {@code "55.556"}）。
+     * 非整数按 {@link #formatMolTooltip} 输出（如 1 桶水 = {@code "55.56"}、1 桶气体 = {@code "0.04"}）。
      */
     public static String formatMolCompact(double value) {
         if (!Double.isFinite(value)) return "0";
         double rounded = Math.rint(value * 1000.0) / 1000.0;
         if (rounded == Math.rint(rounded)) return Long.toString((long) rounded);
-        return formatMol(value);
+        return formatMolTooltip(value);
     }
 
     // ================= 表格 =================
@@ -204,6 +230,7 @@ public final class ChemUnits {
                 entry("synthesis", "ammonia", gas),
                 entry("synthesis", "carbon_dioxide", gas),
                 entry("synthesis", "chlorine", gas),
+                entry("synthesis", "chloromethane", gas),
                 entry("synthesis", "coal_gas", gas),
                 entry("synthesis", "crude_coal_gas", gas),
                 entry("synthesis", "ethylene", gas),
@@ -238,6 +265,14 @@ public final class ChemUnits {
                 entry("synthesis", "methanol", 24.7),       // 0.792 kg/L，M=32.04 → 24700
                 entry("synthesis", "toluene", 9.4),         // 0.867 kg/L，M=92.14 → 9400
 
+                // ---- 有机合成检测：其余液体（每桶 mol = 密度×1000/M）----
+                entry("synthesis", "acetaldehyde", 17.9),       // 0.788 kg/L，M=44.05 → 17900
+                entry("synthesis", "acetic_acid", 17.5),        // 1.049 kg/L，M=60.05 → 17500
+                entry("synthesis", "chloroform", 12.5),         // 1.489 kg/L，M=119.38 → 12500
+                entry("synthesis", "ethylene_glycol", 17.9),    // 1.113 kg/L，M=62.07 → 17900
+                entry("synthesis", "glycerol", 13.7),           // 1.261 kg/L，M=92.09 → 13700
+                entry("synthesis", "phenol", 11.4),             // 1.070 kg/L（熔融），M=94.11 → 11400
+
                 // ---- 液化气体：旧表每桶 mol ÷ 1000 ----
                 entry("synthesis", "liquefied_air", 34.5),
                 entry("synthesis", "liquefied_ammonia", 40.0),
@@ -249,6 +284,7 @@ public final class ChemUnits {
                 entry("synthesis", "liquefied_petroleum_gas", 12.5),
                 entry("synthesis", "liquefied_hydrogen", 35.1),
                 entry("synthesis", "liquefied_chlorine", 20.5),
+                entry("synthesis", "liquefied_chloromethane", 19.8),
                 entry("synthesis", "liquefied_water_gas", 25.0),
                 entry("synthesis", "liquefied_crude_coal_gas", 25.0),
                 entry("synthesis", "liquefied_mixed_c3", 12.5),

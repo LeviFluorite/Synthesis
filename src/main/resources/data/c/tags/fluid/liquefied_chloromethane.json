@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:liquefied_chloromethane",
+    "synthesis:liquefied_chloromethane_flowing"
+  ]
+}

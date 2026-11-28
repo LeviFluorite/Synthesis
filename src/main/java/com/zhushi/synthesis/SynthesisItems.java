@@ -139,6 +139,20 @@ public class SynthesisItems {
     public static final DeferredItem<CrudeOilBucketItem> BENZENE_BUCKET = bucket("benzene_bucket", () -> SynthesisFluids.BENZENE.get());
     public static final DeferredItem<CrudeOilBucketItem> TOLUENE_BUCKET = bucket("toluene_bucket", () -> SynthesisFluids.TOLUENE.get());
     public static final DeferredItem<CrudeOilBucketItem> ETHYL_ACETATE_BUCKET = bucket("ethyl_acetate_bucket", () -> SynthesisFluids.ETHYL_ACETATE.get());
+    // 有机合成检测：其余 7 种流体桶（氯甲烷为气体 + 液化态）
+    public static final DeferredItem<CrudeOilBucketItem> ACETALDEHYDE_BUCKET = bucket("acetaldehyde_bucket", () -> SynthesisFluids.ACETALDEHYDE.get());
+    public static final DeferredItem<CrudeOilBucketItem> ACETIC_ACID_BUCKET = bucket("acetic_acid_bucket", () -> SynthesisFluids.ACETIC_ACID.get());
+    public static final DeferredItem<CrudeOilBucketItem> PHENOL_BUCKET = bucket("phenol_bucket", () -> SynthesisFluids.PHENOL.get());
+    public static final DeferredItem<CrudeOilBucketItem> CHLOROMETHANE_BUCKET = bucket("chloromethane_bucket", () -> SynthesisFluids.CHLOROMETHANE.get());
+    public static final DeferredItem<CrudeOilBucketItem> LIQUEFIED_CHLOROMETHANE_BUCKET = bucket("liquefied_chloromethane_bucket", () -> SynthesisFluids.LIQUEFIED_CHLOROMETHANE.get());
+    public static final DeferredItem<CrudeOilBucketItem> CHLOROFORM_BUCKET = bucket("chloroform_bucket", () -> SynthesisFluids.CHLOROFORM.get());
+    public static final DeferredItem<CrudeOilBucketItem> ETHYLENE_GLYCOL_BUCKET = bucket("ethylene_glycol_bucket", () -> SynthesisFluids.ETHYLENE_GLYCOL.get());
+    public static final DeferredItem<CrudeOilBucketItem> GLYCEROL_BUCKET = bucket("glycerol_bucket", () -> SynthesisFluids.GLYCEROL.get());
+
+    // ========== 有机合成检测：固体样品（非流体） ==========
+    /** 苯甲酸 — 室温固体粉末。样品瓶只能采流体，本物质走 item 通道（substance JSON 用 "item" 字段），暂不可采样检测。 */
+    public static final DeferredItem<Item> BENZOIC_ACID = ITEMS.register("benzoic_acid",
+            () -> new Item(new Item.Properties()));
 
     // ========== 固体物品 ==========
     public static final DeferredItem<Item> CRUSHED_OIL_SAND = ITEMS.register("crushed_oil_sand",

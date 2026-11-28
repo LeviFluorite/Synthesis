@@ -254,6 +254,23 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
         return Status.READY;
     }
 
+    /**
+     * 当前样品对应的物质（处理中优先用已锁定的物质 id，否则按输入流体反查）。
+     *
+     * @return 查不到时返回 {@code null}（无样品 / 未知样品）
+     */
+    @Nullable
+    private Substance resolveSample() {
+        ResourceLocation locked = currentSubstanceId;
+        if (locked != null) {
+            Substance substance = SynthesisSubstances.get(locked);
+            if (substance != null) return substance;
+        }
+        FluidStack fluid = getInputFluid();
+        if (fluid.isEmpty()) return null;
+        return SynthesisSubstances.byFluid(fluid.getFluid()).orElse(null);
+    }
+
     /** 产物槽能否再放一张该物质的笔记（空槽 / 同物种笔记且没堆满）。 */
     protected boolean canAcceptOutput(ResourceLocation substanceId) {
         ItemStack out = itemInventory.getStackInSlot(OUTPUT_SLOT);
@@ -402,6 +419,12 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
 
         Status status = getStatus();
         tooltip.add(Component.translatable(status.translationKey()));
+
+        // 样品物质名（能识别时）：走物质数据的翻译键，客户端按当前语言显示
+        Substance sample = resolveSample();
+        if (sample != null) {
+            tooltip.add(Component.translatable("info.synthesis.spectrometer.sample", sample.displayName()));
+        }
 
         // 转速
         float speed = Math.abs(getSpeed());

@@ -6,7 +6,7 @@
 import os
 import random
 import colorsys
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 ASSETS = os.path.join(ROOT, "src", "main", "resources", "assets", "synthesis")
@@ -85,9 +85,11 @@ def bucket_texture(target_rgb, ref):
     return img
 
 
-# (流体 id, 流体贴图基色, 桶液体目标色, 种子)
+# (流体 id, 流体贴图基色, 桶液体目标色, 种子[, 是否倒置])
 # 色相约定：甲醇近无色（极淡蓝白）/ 乙醇浅琥珀 / 丙酮透明（极淡青白）/
-#          苯无色偏蓝 / 甲苯无色偏蓝紫 / 乙酸乙酯淡黄
+#          苯无色偏蓝 / 甲苯无色偏蓝紫 / 乙酸乙酯淡黄 /
+#          乙醛无色 / 乙酸淡黄 / 苯酚淡粉 / 氯甲烷无色（气体，桶正立：M=50.5 > 空气 29）/
+#          液化氯甲烷淡青 / 氯仿无色偏蓝 / 乙二醇淡绿 / 甘油淡黄（极粘稠）
 JOBS = [
     ("methanol",     "#E8EEF2", "#DCE6EC", 41),
     ("ethanol",      "#E8C87A", "#E8C87A", 42),
@@ -95,7 +97,34 @@ JOBS = [
     ("benzene",      "#DDE6F0", "#D6E0F0", 44),
     ("toluene",      "#E2E4EE", "#DEE2F0", 45),
     ("ethyl_acetate", "#F0E8C0", "#F0E4B0", 46),
+    # ---- 第二轮：其余 7 种流体 + 液化氯甲烷 ----
+    ("acetaldehyde", "#ECF1F3", "#DCE8EA", 51),
+    ("acetic_acid",  "#F2EAC8", "#F0DFA8", 52),
+    ("phenol",       "#F0DCE0", "#EED2D8", 53),
+    ("chloromethane", "#D8E8EC", "#CFE2E6", 54, False),
+    ("liquefied_chloromethane", "#D0E8E0", "#C8E2DA", 55),
+    ("chloroform",   "#DEE8F2", "#D6E2F0", 56),
+    ("ethylene_glycol", "#DCF0DC", "#CFEBCF", 57),
+    ("glycerol",     "#EEDFA8", "#E8DDA0", 58),
 ]
+
+
+def benzoic_acid_texture():
+    """苯甲酸：白色晶体粉末堆（16x16），与盐/石盐的粉末工艺一致。"""
+    rnd = random.Random(20240608)
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([3, 5, 12, 13], fill=(238, 240, 244, 255))
+    d.ellipse([4, 7, 11, 12], fill=(250, 251, 253, 255))
+    for _ in range(24):
+        x = rnd.randint(3, 12)
+        y = rnd.randint(5, 12)
+        v = rnd.choice([(255, 255, 255), (234, 238, 244), (218, 224, 232)])
+        d.point((x, y), fill=v + (255,))
+        if rnd.random() < 0.3:
+            d.point((x + 1, y), fill=v + (255,))
+            d.point((x, y + 1), fill=v + (255,))
+    return img
 
 
 def main():
@@ -105,13 +134,21 @@ def main():
     still_size = ref_still.size
     flow_size = ref_flow.size
 
-    for name, still_hex, bucket_hex, seed in JOBS:
+    for job in JOBS:
+        name, still_hex, bucket_hex, seed = job[0], job[1], job[2], job[3]
+        flip = job[4] if len(job) > 4 else False
         still = fluid_texture(still_hex, still_size, variant=-0.02, seed=seed)
         flow = fluid_texture(still_hex, flow_size, variant=0.03, seed=seed + 100, streaks=True)
         still.save(os.path.join(BLOCK, f"{name}_still.png"))
         flow.save(os.path.join(BLOCK, f"{name}_flow.png"))
-        bucket_texture(hex2rgb(bucket_hex), ref_bucket).save(os.path.join(ITEM, f"{name}_bucket.png"))
+        bucket = bucket_texture(hex2rgb(bucket_hex), ref_bucket)
+        if flip:
+            bucket = bucket.transpose(Image.FLIP_TOP_BOTTOM)
+        bucket.save(os.path.join(ITEM, f"{name}_bucket.png"))
         print(f"[完成] {name}: still/flow {still_size}，bucket 目标色 {bucket_hex}")
+
+    benzoic_acid_texture().save(os.path.join(ITEM, "benzoic_acid.png"))
+    print("[完成] benzoic_acid: 固体粉末物品贴图")
 
 
 if __name__ == "__main__":

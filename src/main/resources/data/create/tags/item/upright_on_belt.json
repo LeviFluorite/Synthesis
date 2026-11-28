@@ -45,6 +45,14 @@
     "synthesis:acetone_bucket",
     "synthesis:benzene_bucket",
     "synthesis:toluene_bucket",
-    "synthesis:ethyl_acetate_bucket"
+    "synthesis:ethyl_acetate_bucket",
+    "synthesis:acetaldehyde_bucket",
+    "synthesis:acetic_acid_bucket",
+    "synthesis:phenol_bucket",
+    "synthesis:chloromethane_bucket",
+    "synthesis:liquefied_chloromethane_bucket",
+    "synthesis:chloroform_bucket",
+    "synthesis:ethylene_glycol_bucket",
+    "synthesis:glycerol_bucket"
   ]
 }
