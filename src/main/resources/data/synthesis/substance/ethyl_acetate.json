@@ -2,6 +2,7 @@
   "name": "乙酸乙酯",
   "formula": "C4H8O2",
   "mass": 88,
+  "fluid": "synthesis:ethyl_acetate",
   "ms_peaks": [
     { "mz": 43, "intensity": 100 },
     { "mz": 88, "intensity": 25 },

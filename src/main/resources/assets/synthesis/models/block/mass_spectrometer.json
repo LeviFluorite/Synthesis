@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "synthesis:block/industrial_tank_side",
+    "down": "synthesis:block/industrial_tank_side",
+    "up": "synthesis:block/industrial_tank_top",
+    "north": "synthesis:block/electrolyzer_front",
+    "south": "synthesis:block/industrial_tank_side",
+    "east": "synthesis:block/industrial_tank_side",
+    "west": "synthesis:block/industrial_tank_side"
+  }
+}

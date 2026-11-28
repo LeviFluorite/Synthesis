@@ -42,7 +42,13 @@
     "synthesis:naphtha": 6.25,
     "synthesis:nitric_acid": 14.4,
     "synthesis:viscose": 7.4,
-    "synthesis:wax_oil": 2.85
+    "synthesis:wax_oil": 2.85,
+    "synthesis:acetone": 13.5,
+    "synthesis:benzene": 11.25,
+    "synthesis:ethanol": 17.1,
+    "synthesis:ethyl_acetate": 10.2,
+    "synthesis:methanol": 24.7,
+    "synthesis:toluene": 9.4
   },
   "minecraft:water": { "H": 2, "O": 1 },
   "synthesis:brine": { "Na": 1, "Cl": 1 },

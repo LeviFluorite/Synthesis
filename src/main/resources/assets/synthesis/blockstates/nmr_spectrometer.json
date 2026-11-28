@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=north": { "model": "synthesis:block/nmr_spectrometer" },
+    "facing=south": { "model": "synthesis:block/nmr_spectrometer", "y": 180 },
+    "facing=east":  { "model": "synthesis:block/nmr_spectrometer", "y": 90 },
+    "facing=west":  { "model": "synthesis:block/nmr_spectrometer", "y": 270 },
+    "facing=up":    { "model": "synthesis:block/nmr_spectrometer", "x": 270 },
+    "facing=down":  { "model": "synthesis:block/nmr_spectrometer", "x": 90 }
+  }
+}

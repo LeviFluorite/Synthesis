@@ -110,12 +110,22 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisItems.VISCOSE_BUCKET.get());
                         output.accept(SynthesisItems.NITRIC_ACID_BUCKET.get());
 
+                        // 有机合成常温液体（检测系统采样用）
+                        output.accept(SynthesisItems.METHANOL_BUCKET.get());
+                        output.accept(SynthesisItems.ETHANOL_BUCKET.get());
+                        output.accept(SynthesisItems.ACETONE_BUCKET.get());
+                        output.accept(SynthesisItems.BENZENE_BUCKET.get());
+                        output.accept(SynthesisItems.TOLUENE_BUCKET.get());
+                        output.accept(SynthesisItems.ETHYL_ACETATE_BUCKET.get());
+
                         // 控制器物品
                         output.accept(SynthesisItems.DISTILLATION_CONTROLLER.get());
                         output.accept(SynthesisItems.LIQUEFIER_CONTROLLER.get());
                         output.accept(SynthesisItems.REACTOR_CONTROLLER.get());
 
-                        // 有机合成检测（仪器方块后续再做；笔记先按物质各给一对，方便实测）
+                        // 有机合成检测（仪器方块 + 材料）
+                        output.accept(SynthesisBlocks.MASS_SPECTROMETER.get());
+                        output.accept(SynthesisBlocks.NMR_SPECTROMETER.get());
                         output.accept(SynthesisItems.SAMPLE_VIAL.get());
                         output.accept(SynthesisItems.ACADEMIC_JOURNAL.get());
                         for (Substance substance : SynthesisSubstances.sorted()) {

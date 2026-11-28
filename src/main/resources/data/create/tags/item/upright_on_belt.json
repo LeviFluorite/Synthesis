@@ -39,6 +39,12 @@
     "synthesis:hydrochloric_acid_bucket",
     "synthesis:bleach_bucket",
     "synthesis:viscose_bucket",
-    "synthesis:nitric_acid_bucket"
+    "synthesis:nitric_acid_bucket",
+    "synthesis:methanol_bucket",
+    "synthesis:ethanol_bucket",
+    "synthesis:acetone_bucket",
+    "synthesis:benzene_bucket",
+    "synthesis:toluene_bucket",
+    "synthesis:ethyl_acetate_bucket"
   ]
 }

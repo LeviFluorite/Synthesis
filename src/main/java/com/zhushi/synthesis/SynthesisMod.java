@@ -5,6 +5,8 @@ import com.simibubi.create.AllBlockEntityTypes;
 import com.zhushi.synthesis.content.bleaching.BleachingFanType;
 import com.zhushi.synthesis.content.detection.DetectionNetwork;
 import com.zhushi.synthesis.content.detection.SynthesisAttachments;
+import com.zhushi.synthesis.content.detection.spectrometer.MassSpectrometerBlockEntity;
+import com.zhushi.synthesis.content.detection.spectrometer.NmrSpectrometerBlockEntity;
 import com.zhushi.synthesis.content.distillation.DistillationTankBlockEntity;
 import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlockEntity;
 import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlockEntity;
@@ -76,6 +78,10 @@ public class SynthesisMod {
         ReactorBlockEntity.registerCapabilities(event);
         ReactorTankBlockEntity.registerCapabilities(event);
         ElectrolysisCellBlockEntity.registerCapabilities(event);
+
+        // 有机检测仪器：输入槽（样品瓶）/ 产物槽（笔记）对漏斗等自动化开放
+        MassSpectrometerBlockEntity.registerCapabilities(event);
+        NmrSpectrometerBlockEntity.registerCapabilities(event);
 
         // 工业反应釜：把「3 槽物品能力」注册到 Create 流体储罐的 BE 类型上（**不重复注册流体能力**，
         // 流体走 mixin 包装的 handlerForCapability）。未激活的储罐返回 null（= 没有该能力），

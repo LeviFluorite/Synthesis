@@ -1,5 +1,7 @@
 package com.zhushi.synthesis;
 
+import com.zhushi.synthesis.content.detection.spectrometer.MassSpectrometerBlockEntity;
+import com.zhushi.synthesis.content.detection.spectrometer.NmrSpectrometerBlockEntity;
 import com.zhushi.synthesis.content.distillation.DistillationTankBlockEntity;
 import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlockEntity;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerBlockEntity;
@@ -80,5 +82,20 @@ public class SynthesisBlockEntities {
                     () -> BlockEntityType.Builder.of(
                             ElectrolyzerBlockEntity::new,
                             SynthesisBlocks.ELECTROLYZER.get()
+                    ).build(null));
+
+    // ========== 有机检测仪器 ==========
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MassSpectrometerBlockEntity>> MASS_SPECTROMETER =
+            BLOCK_ENTITIES.register("mass_spectrometer",
+                    () -> BlockEntityType.Builder.of(
+                            MassSpectrometerBlockEntity::new,
+                            SynthesisBlocks.MASS_SPECTROMETER.get()
+                    ).build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NmrSpectrometerBlockEntity>> NMR_SPECTROMETER =
+            BLOCK_ENTITIES.register("nmr_spectrometer",
+                    () -> BlockEntityType.Builder.of(
+                            NmrSpectrometerBlockEntity::new,
+                            SynthesisBlocks.NMR_SPECTROMETER.get()
                     ).build(null));
 }

@@ -3,6 +3,8 @@
   "values": [
     "synthesis:oil_sand_ore",
     "synthesis:kerosene_lamp",
-    "synthesis:coke_block"
+    "synthesis:coke_block",
+    "synthesis:mass_spectrometer",
+    "synthesis:nmr_spectrometer"
   ]
 }

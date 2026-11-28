@@ -525,6 +525,75 @@ public class SynthesisFluids {
             () -> new BaseFlowingFluid.Flowing(SynthesisFluids.LIQUEFIED_MIXED_C4_PROPS));
     static final BaseFlowingFluid.Properties LIQUEFIED_MIXED_C4_PROPS = makeProps(LIQUEFIED_MIXED_C4_FLUID_TYPE, LIQUEFIED_MIXED_C4, LIQUEFIED_MIXED_C4_FLOWING, SynthesisItems.LIQUEFIED_MIXED_C4_BUCKET, SynthesisBlocks.LIQUEFIED_MIXED_C4_BLOCK);
 
+    // ===================== 有机合成常温液体（检测系统采样用） =====================
+    // 6 种常温有机液体：id 与 data/synthesis/substance/<id>.json 同名，SynthesisSubstances.byFluid 可自动关联。
+
+    // ---- 甲醇 CH4O ----
+    public static final DeferredHolder<FluidType, FluidType> METHANOL_FLUID_TYPE = FLUID_TYPES.register("methanol",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.methanol").density(792).viscosity(600).temperature(300),
+                    tex("methanol_still"), tex("methanol_flow"), 0xF0E8EEF2));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> METHANOL = FLUIDS.register("methanol",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.METHANOL_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> METHANOL_FLOWING = FLUIDS.register("methanol_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.METHANOL_PROPS));
+    static final BaseFlowingFluid.Properties METHANOL_PROPS = makeProps(METHANOL_FLUID_TYPE, METHANOL, METHANOL_FLOWING, SynthesisItems.METHANOL_BUCKET, SynthesisBlocks.METHANOL_BLOCK);
+
+    // ---- 乙醇 C2H6O ----
+    public static final DeferredHolder<FluidType, FluidType> ETHANOL_FLUID_TYPE = FLUID_TYPES.register("ethanol",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.ethanol").density(789).viscosity(1200).temperature(300),
+                    tex("ethanol_still"), tex("ethanol_flow"), 0xF0E8C87A));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> ETHANOL = FLUIDS.register("ethanol",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.ETHANOL_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> ETHANOL_FLOWING = FLUIDS.register("ethanol_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.ETHANOL_PROPS));
+    static final BaseFlowingFluid.Properties ETHANOL_PROPS = makeProps(ETHANOL_FLUID_TYPE, ETHANOL, ETHANOL_FLOWING, SynthesisItems.ETHANOL_BUCKET, SynthesisBlocks.ETHANOL_BLOCK);
+
+    // ---- 丙酮 C3H6O ----
+    public static final DeferredHolder<FluidType, FluidType> ACETONE_FLUID_TYPE = FLUID_TYPES.register("acetone",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.acetone").density(784).viscosity(320).temperature(300),
+                    tex("acetone_still"), tex("acetone_flow"), 0xF0EAF2F2));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> ACETONE = FLUIDS.register("acetone",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.ACETONE_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> ACETONE_FLOWING = FLUIDS.register("acetone_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.ACETONE_PROPS));
+    static final BaseFlowingFluid.Properties ACETONE_PROPS = makeProps(ACETONE_FLUID_TYPE, ACETONE, ACETONE_FLOWING, SynthesisItems.ACETONE_BUCKET, SynthesisBlocks.ACETONE_BLOCK);
+
+    // ---- 苯 C6H6 ----
+    public static final DeferredHolder<FluidType, FluidType> BENZENE_FLUID_TYPE = FLUID_TYPES.register("benzene",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.benzene").density(876).viscosity(650).temperature(300),
+                    tex("benzene_still"), tex("benzene_flow"), 0xF0DDE6F0));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> BENZENE = FLUIDS.register("benzene",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.BENZENE_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> BENZENE_FLOWING = FLUIDS.register("benzene_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.BENZENE_PROPS));
+    static final BaseFlowingFluid.Properties BENZENE_PROPS = makeProps(BENZENE_FLUID_TYPE, BENZENE, BENZENE_FLOWING, SynthesisItems.BENZENE_BUCKET, SynthesisBlocks.BENZENE_BLOCK);
+
+    // ---- 甲苯 C7H8 ----
+    public static final DeferredHolder<FluidType, FluidType> TOLUENE_FLUID_TYPE = FLUID_TYPES.register("toluene",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.toluene").density(867).viscosity(590).temperature(300),
+                    tex("toluene_still"), tex("toluene_flow"), 0xF0E2E4EE));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> TOLUENE = FLUIDS.register("toluene",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.TOLUENE_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> TOLUENE_FLOWING = FLUIDS.register("toluene_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.TOLUENE_PROPS));
+    static final BaseFlowingFluid.Properties TOLUENE_PROPS = makeProps(TOLUENE_FLUID_TYPE, TOLUENE, TOLUENE_FLOWING, SynthesisItems.TOLUENE_BUCKET, SynthesisBlocks.TOLUENE_BLOCK);
+
+    // ---- 乙酸乙酯 C4H8O2 ----
+    public static final DeferredHolder<FluidType, FluidType> ETHYL_ACETATE_FLUID_TYPE = FLUID_TYPES.register("ethyl_acetate",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.ethyl_acetate").density(902).viscosity(440).temperature(300),
+                    tex("ethyl_acetate_still"), tex("ethyl_acetate_flow"), 0xF0F0E8C0));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> ETHYL_ACETATE = FLUIDS.register("ethyl_acetate",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.ETHYL_ACETATE_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> ETHYL_ACETATE_FLOWING = FLUIDS.register("ethyl_acetate_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.ETHYL_ACETATE_PROPS));
+    static final BaseFlowingFluid.Properties ETHYL_ACETATE_PROPS = makeProps(ETHYL_ACETATE_FLUID_TYPE, ETHYL_ACETATE, ETHYL_ACETATE_FLOWING, SynthesisItems.ETHYL_ACETATE_BUCKET, SynthesisBlocks.ETHYL_ACETATE_BLOCK);
+
     // ===================== 辅助方法 =====================
 
     private static BaseFlowingFluid.Properties makeProps(DeferredHolder<FluidType, FluidType> type,

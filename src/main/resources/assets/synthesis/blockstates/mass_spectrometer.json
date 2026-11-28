@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=north": { "model": "synthesis:block/mass_spectrometer" },
+    "facing=south": { "model": "synthesis:block/mass_spectrometer", "y": 180 },
+    "facing=east":  { "model": "synthesis:block/mass_spectrometer", "y": 90 },
+    "facing=west":  { "model": "synthesis:block/mass_spectrometer", "y": 270 },
+    "facing=up":    { "model": "synthesis:block/mass_spectrometer", "x": 270 },
+    "facing=down":  { "model": "synthesis:block/mass_spectrometer", "x": 90 }
+  }
+}

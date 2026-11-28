@@ -1,0 +1,8 @@
+{
+  "type": "synthesis:distillation",
+  "input": { "fluid": "synthesis:crude_benzene", "amount": 100 },
+  "heat": "kindled",
+  "top": { "fluid": "synthesis:benzene", "amount": 60 },
+  "middle": { "fluid": "synthesis:toluene", "amount": 35 },
+  "processing_time": 20
+}

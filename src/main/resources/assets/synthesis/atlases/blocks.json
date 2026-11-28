@@ -73,6 +73,18 @@
     {"type": "single", "resource": "synthesis:block/viscose_still"},
     {"type": "single", "resource": "synthesis:block/viscose_flow"},
     {"type": "single", "resource": "synthesis:block/nitric_acid_still"},
-    {"type": "single", "resource": "synthesis:block/nitric_acid_flow"}
+    {"type": "single", "resource": "synthesis:block/nitric_acid_flow"},
+    {"type": "single", "resource": "synthesis:block/methanol_still"},
+    {"type": "single", "resource": "synthesis:block/methanol_flow"},
+    {"type": "single", "resource": "synthesis:block/ethanol_still"},
+    {"type": "single", "resource": "synthesis:block/ethanol_flow"},
+    {"type": "single", "resource": "synthesis:block/acetone_still"},
+    {"type": "single", "resource": "synthesis:block/acetone_flow"},
+    {"type": "single", "resource": "synthesis:block/benzene_still"},
+    {"type": "single", "resource": "synthesis:block/benzene_flow"},
+    {"type": "single", "resource": "synthesis:block/toluene_still"},
+    {"type": "single", "resource": "synthesis:block/toluene_flow"},
+    {"type": "single", "resource": "synthesis:block/ethyl_acetate_still"},
+    {"type": "single", "resource": "synthesis:block/ethyl_acetate_flow"}
   ]
 }

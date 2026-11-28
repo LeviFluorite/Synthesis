@@ -2,6 +2,7 @@
   "name": "乙醇",
   "formula": "C2H6O",
   "mass": 46,
+  "fluid": "synthesis:ethanol",
   "ms_peaks": [
     { "mz": 31, "intensity": 100 },
     { "mz": 45, "intensity": 60 },

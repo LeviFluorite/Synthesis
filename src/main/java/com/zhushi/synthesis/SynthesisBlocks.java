@@ -1,5 +1,7 @@
 package com.zhushi.synthesis;
 
+import com.zhushi.synthesis.content.detection.spectrometer.MassSpectrometerBlock;
+import com.zhushi.synthesis.content.detection.spectrometer.NmrSpectrometerBlock;
 import com.zhushi.synthesis.content.distillation.DistillationTankBlock;
 import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlock;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerBlock;
@@ -63,6 +65,14 @@ public class SynthesisBlocks {
     // ========== 粘胶链流体方块 ==========
     public static final DeferredBlock<LiquidBlock> VISCOSE_BLOCK = fluidBlock("viscose", () -> SynthesisFluids.VISCOSE.get());
     public static final DeferredBlock<LiquidBlock> NITRIC_ACID_BLOCK = fluidBlock("nitric_acid", () -> SynthesisFluids.NITRIC_ACID.get());
+
+    // ========== 有机合成常温液体方块（检测系统采样用） ==========
+    public static final DeferredBlock<LiquidBlock> METHANOL_BLOCK = fluidBlock("methanol", () -> SynthesisFluids.METHANOL.get());
+    public static final DeferredBlock<LiquidBlock> ETHANOL_BLOCK = fluidBlock("ethanol", () -> SynthesisFluids.ETHANOL.get());
+    public static final DeferredBlock<LiquidBlock> ACETONE_BLOCK = fluidBlock("acetone", () -> SynthesisFluids.ACETONE.get());
+    public static final DeferredBlock<LiquidBlock> BENZENE_BLOCK = fluidBlock("benzene", () -> SynthesisFluids.BENZENE.get());
+    public static final DeferredBlock<LiquidBlock> TOLUENE_BLOCK = fluidBlock("toluene", () -> SynthesisFluids.TOLUENE.get());
+    public static final DeferredBlock<LiquidBlock> ETHYL_ACETATE_BLOCK = fluidBlock("ethyl_acetate", () -> SynthesisFluids.ETHYL_ACETATE.get());
 
     // ========== 合成氨工业流体方块 ==========
     public static final DeferredBlock<LiquidBlock> OXYGEN_BLOCK = fluidBlock("oxygen", () -> SynthesisFluids.OXYGEN.get());
@@ -133,6 +143,16 @@ public class SynthesisBlocks {
                     .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<ElectrolyzerBlock> ELECTROLYZER = register("electrolyzer",
             () -> new ElectrolyzerBlock(BlockBehaviour.Properties.of()
+                    .strength(3.5f).requiresCorrectToolForDrops()
+                    .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+
+    // ========== 有机检测仪器（质谱仪 / 核磁共振氢谱仪） ==========
+    public static final DeferredBlock<MassSpectrometerBlock> MASS_SPECTROMETER = register("mass_spectrometer",
+            () -> new MassSpectrometerBlock(BlockBehaviour.Properties.of()
+                    .strength(3.5f).requiresCorrectToolForDrops()
+                    .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<NmrSpectrometerBlock> NMR_SPECTROMETER = register("nmr_spectrometer",
+            () -> new NmrSpectrometerBlock(BlockBehaviour.Properties.of()
                     .strength(3.5f).requiresCorrectToolForDrops()
                     .sound(net.minecraft.world.level.block.SoundType.METAL).noOcclusion()));
 

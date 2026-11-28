@@ -176,6 +176,14 @@ public class SynthesisClientEvents {
         setTranslucent(SynthesisFluids.VISCOSE, SynthesisFluids.VISCOSE_FLOWING, SynthesisBlocks.VISCOSE_BLOCK);
         setTranslucent(SynthesisFluids.NITRIC_ACID, SynthesisFluids.NITRIC_ACID_FLOWING, SynthesisBlocks.NITRIC_ACID_BLOCK);
 
+        // 有机合成常温液体（检测系统采样用）
+        setTranslucent(SynthesisFluids.METHANOL, SynthesisFluids.METHANOL_FLOWING, SynthesisBlocks.METHANOL_BLOCK);
+        setTranslucent(SynthesisFluids.ETHANOL, SynthesisFluids.ETHANOL_FLOWING, SynthesisBlocks.ETHANOL_BLOCK);
+        setTranslucent(SynthesisFluids.ACETONE, SynthesisFluids.ACETONE_FLOWING, SynthesisBlocks.ACETONE_BLOCK);
+        setTranslucent(SynthesisFluids.BENZENE, SynthesisFluids.BENZENE_FLOWING, SynthesisBlocks.BENZENE_BLOCK);
+        setTranslucent(SynthesisFluids.TOLUENE, SynthesisFluids.TOLUENE_FLOWING, SynthesisBlocks.TOLUENE_BLOCK);
+        setTranslucent(SynthesisFluids.ETHYL_ACETATE, SynthesisFluids.ETHYL_ACETATE_FLOWING, SynthesisBlocks.ETHYL_ACETATE_BLOCK);
+
         // 煤油灯渲染层
         ItemBlockRenderTypes.setRenderLayer(SynthesisBlocks.KEROSENE_LAMP.get(), RenderType.cutout());
     }

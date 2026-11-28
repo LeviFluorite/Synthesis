@@ -132,6 +132,14 @@ public class SynthesisItems {
     public static final DeferredItem<CrudeOilBucketItem> VISCOSE_BUCKET = bucket("viscose_bucket", () -> SynthesisFluids.VISCOSE.get());
     public static final DeferredItem<CrudeOilBucketItem> NITRIC_ACID_BUCKET = bucket("nitric_acid_bucket", () -> SynthesisFluids.NITRIC_ACID.get());
 
+    // ========== 有机合成常温液体桶（检测系统采样用） ==========
+    public static final DeferredItem<CrudeOilBucketItem> METHANOL_BUCKET = bucket("methanol_bucket", () -> SynthesisFluids.METHANOL.get());
+    public static final DeferredItem<CrudeOilBucketItem> ETHANOL_BUCKET = bucket("ethanol_bucket", () -> SynthesisFluids.ETHANOL.get());
+    public static final DeferredItem<CrudeOilBucketItem> ACETONE_BUCKET = bucket("acetone_bucket", () -> SynthesisFluids.ACETONE.get());
+    public static final DeferredItem<CrudeOilBucketItem> BENZENE_BUCKET = bucket("benzene_bucket", () -> SynthesisFluids.BENZENE.get());
+    public static final DeferredItem<CrudeOilBucketItem> TOLUENE_BUCKET = bucket("toluene_bucket", () -> SynthesisFluids.TOLUENE.get());
+    public static final DeferredItem<CrudeOilBucketItem> ETHYL_ACETATE_BUCKET = bucket("ethyl_acetate_bucket", () -> SynthesisFluids.ETHYL_ACETATE.get());
+
     // ========== 固体物品 ==========
     public static final DeferredItem<Item> CRUSHED_OIL_SAND = ITEMS.register("crushed_oil_sand",
             () -> new Item(new Item.Properties()));

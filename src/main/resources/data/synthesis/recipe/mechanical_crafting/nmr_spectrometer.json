@@ -1,0 +1,28 @@
+{
+  "type": "create:mechanical_crafting",
+  "pattern": [
+    "ICI",
+    "CGC",
+    "MCM",
+    "CCC"
+  ],
+  "key": {
+    "I": {
+      "item": "create:copper_sheet"
+    },
+    "C": {
+      "item": "create:brass_casing"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "M": {
+      "item": "create:precision_mechanism"
+    }
+  },
+  "result": {
+    "id": "synthesis:nmr_spectrometer",
+    "count": 1
+  },
+  "accept_mirrored": true
+}

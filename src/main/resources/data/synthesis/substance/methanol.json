@@ -2,6 +2,7 @@
   "name": "甲醇",
   "formula": "CH4O",
   "mass": 32,
+  "fluid": "synthesis:methanol",
   "ms_peaks": [
     { "mz": 31, "intensity": 100 },
     { "mz": 32, "intensity": 80 },

@@ -2,6 +2,7 @@
   "name": "甲苯",
   "formula": "C7H8",
   "mass": 92,
+  "fluid": "synthesis:toluene",
   "ms_peaks": [
     { "mz": 91, "intensity": 100 },
     { "mz": 92, "intensity": 70 },

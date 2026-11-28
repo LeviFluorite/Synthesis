@@ -230,6 +230,14 @@ public final class ChemUnits {
                 entry("synthesis", "viscose", 7.4),
                 entry("synthesis", "wax_oil", 2.85),
 
+                // ---- 有机合成常温液体（检测系统采样用）：每桶 mol = 密度×1000/M ----
+                entry("synthesis", "acetone", 13.5),        // 0.784 kg/L，M=58.08 → 13500
+                entry("synthesis", "benzene", 11.25),       // 0.876 kg/L，M=78.11 → 11250（与粗苯同口径）
+                entry("synthesis", "ethanol", 17.1),        // 0.789 kg/L，M=46.07 → 17100
+                entry("synthesis", "ethyl_acetate", 10.2),  // 0.902 kg/L，M=88.11 → 10200
+                entry("synthesis", "methanol", 24.7),       // 0.792 kg/L，M=32.04 → 24700
+                entry("synthesis", "toluene", 9.4),         // 0.867 kg/L，M=92.14 → 9400
+
                 // ---- 液化气体：旧表每桶 mol ÷ 1000 ----
                 entry("synthesis", "liquefied_air", 34.5),
                 entry("synthesis", "liquefied_ammonia", 40.0),

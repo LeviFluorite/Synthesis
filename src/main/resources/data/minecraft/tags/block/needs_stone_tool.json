@@ -2,6 +2,8 @@
   "replace": false,
   "values": [
     "synthesis:oil_sand_ore",
-    "synthesis:coke_block"
+    "synthesis:coke_block",
+    "synthesis:mass_spectrometer",
+    "synthesis:nmr_spectrometer"
   ]
 }
