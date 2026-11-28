@@ -195,14 +195,7 @@ public class FluidVesselBlock extends Block implements EntityBlock {
             if (level.isClientSide) {
                 return InteractionResult.SUCCESS;
             }
-            ItemStack extracted = vessel.removeSeat(seatIndex);
-            if (extracted.isEmpty()) {
-                return InteractionResult.PASS;
-            }
-            ItemHandlerHelper.giveItemToPlayer(player, extracted);
-            refreshCluster(level, pos, vessel);
-            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.7f, 0.9f);
-            return InteractionResult.SUCCESS;
+            return takeVessel(level, pos, hit, player) ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
 
         // 普通空手：从命中那只里取一叠固体
@@ -218,6 +211,39 @@ public class FluidVesselBlock extends Block implements EntityBlock {
     }
 
     // ==================== 内部实现 ====================
+
+    /**
+     * 把命中位置的那只容器<b>整只取出</b>放进玩家背包（内容随物品走，见
+     * {@link FluidVesselBlockEntity#buildVesselItem}）；这只被取走后方块变空就自行消失。
+     *
+     * <p><b>只服务服务端</b>（客户端调用会改不到数据）。同时被两条路径复用：</p>
+     * <ol>
+     *   <li>{@link #useWithoutItem} 的潜行分支（主手空、副手也空的常规情况）；</li>
+     *   <li>{@link VesselQuickTake} 的右键事件接管——<b>副手拿着东西时原版会跳过整个方块交互</b>，
+     *       只有事件层能补上。</li>
+     * </ol>
+     *
+     * @return 真的取出来了一只
+     */
+    public static boolean takeVessel(Level level, BlockPos pos, BlockHitResult hit, Player player) {
+        if (level.isClientSide) {
+            return false;
+        }
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (!(blockEntity instanceof FluidVesselBlockEntity vessel) || vessel.seatCount() == 0) {
+            return false;
+        }
+        int seatIndex = vessel.nearestSeat(hit.getLocation(), pos);
+        ItemStack extracted = vessel.removeSeat(seatIndex);
+        if (extracted.isEmpty()) {
+            return false;
+        }
+        // 背包满了会在玩家脚下掉出来，不会吞掉
+        ItemHandlerHelper.giveItemToPlayer(player, extracted);
+        refreshCluster(level, pos, vessel);
+        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.BLOCKS, 0.7f, 0.9f);
+        return true;
+    }
 
     /** 把手上的容器放进这一格。 */
     private static void addVesselFromItem(ItemStack stack, Player player, InteractionHand hand, Level level,
