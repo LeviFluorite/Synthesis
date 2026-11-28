@@ -2,6 +2,7 @@
   "name": "苯酚",
   "formula": "C6H6O",
   "mass": 94,
+  "density": 1.070,
   "fluid": "synthesis:phenol",
   "ms_peaks": [
     { "mz": 94, "intensity": 100 },

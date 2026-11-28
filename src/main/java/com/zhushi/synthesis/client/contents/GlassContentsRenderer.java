@@ -3,6 +3,7 @@ package com.zhushi.synthesis.client.contents;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.zhushi.synthesis.client.FluidRenderUtil;
+import com.zhushi.synthesis.util.SubstanceDensity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -19,19 +20,27 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * 通用「玻璃容器 / 观察窗内容物」渲染工具（#21）。
+ * 通用「玻璃容器 / 观察窗内容物」渲染工具（#21，密度扩展 #22）。
  *
  * <h2>能画什么</h2>
  * <ul>
  *   <li><b>流体分层</b>：一个内腔里可以同时有多层流体。排序规则严格按需求：
  *       <b>液体总在气体之下</b>；液体内部按密度<b>重的在下</b>；气体内部按密度
- *       <b>密度大的靠下、密度小的靠上</b>（{@link net.neoforged.neoforge.fluids.FluidType#getDensity()}，
- *       本模组约定「气体 = 密度 &lt; 0」，见 {@code util/FluidEquivalence#isGas}）。</li>
+ *       <b>密度大的靠下、密度小的靠上</b>。
+ *       <b>（#22）密度取法</b>：优先用物质表（{@code data/synthesis/substance/*.json} 的
+ *       {@code density}，g/cm³，见 {@link SubstanceDensity}），查不到才退回
+ *       {@link net.neoforged.neoforge.fluids.FluidType#getDensity()}（kg/m³）或安全兜底。
+ *       「是气是液」仍按全工程统一口径 {@code FluidType.density < 0} 判——物质表里气体填的是
+ *       真实气态密度（正数，如氯甲烷 0.0021），<b>不会</b>把气体误判成液体。</li>
  *   <li><b>高度分配</b>：每层高度 = {@code fraction × 内腔高度}，{@code fraction} 由调用方按
  *       {@code mB / 容量} 算好传进来（{@link #layer(FluidStack, int, int)} 代劳）。
  *       若所有层加起来超过 1（例如液化塔里同一格气罐、液罐各自满载），按比例整体压缩到 1，
  *       保证流体永远不会溢出到方块外。</li>
- *   <li><b>固体物品</b>：以缩小模型的形式沉在内腔底部（3×3 网格排列、最多 9 个），
+ *   <li><b>固体物品</b>：以缩小模型摆在内腔里（3×3 网格排列、最多 9 个），
+ *       <b>（#22）按密度决定浮沉</b>：物品密度 &lt; 所在液体密度 → 浮在液面；≥ → 沉到底部；
+ *       <b>未知密度默认沉底</b>。物品密度来自物质表按 {@code item} 反查
+ *       （{@link SubstanceDensity#densityOfItem}），液体密度来自液体分层剖面
+ *       {@link LiquidProfile}（与流体渲染同一套高度分配）。
  *       方块物品显示成小方块、普通物品显示成小卡面（{@link ItemDisplayContext#NONE}，
  *       即不套用任何物品模型 display 变换，尺寸完全由这里控制）。</li>
  * </ul>
@@ -129,6 +138,120 @@ public final class GlassContentsRenderer {
         return layers;
     }
 
+    // ==================== 液体剖面（固体浮沉判定用， #22） ====================
+
+    /**
+     * 一层液体在内腔里的竖直区间（方块局部坐标）+ 该层密度（g/cm³）。
+     *
+     * <p>{@code bottomY}..{@code topY} 与 {@link #renderFluidLayers} 实际画出来的层完全一致。</p>
+     */
+    public record LiquidSlice(float bottomY, float topY, double density) {
+    }
+
+    /**
+     * 液体组的分层剖面（方块局部坐标，自下而上），供固体浮沉判定使用。
+     *
+     * <p><b>只含液体</b>：气体不参与固体浮沉（气体层永远画在液体之上，物品不会「浮进」气体里）。</p>
+     *
+     * <p><b>多层液体口径（#22 定稿）</b>：固体从液面往下逐层比较，停在第一个<b>比它重</b>的
+     * 液体层的上表面；比所有液体都重则沉到液体最底层底面。单种液体时自然退化成
+     * 「比液体轻 → 浮在液面，比液体重 → 沉底」。与「用最上层液体」的口径相比，
+     * 这种做法在「水（上）／三氯甲烷（下）」这类分层里更贴近真实（密度 1.2 的固体会停在
+     * 水/三氯甲烷界面，而不是直接到底或浮在水面），且单层时两种口径结果相同。</p>
+     */
+    public record LiquidProfile(float liquidBottom, float liquidTop, List<LiquidSlice> slices) {
+
+        public LiquidProfile {
+            slices = List.copyOf(slices);
+        }
+
+        /** 没有液体时也返回有效对象，但 {@link #slices()} 为空 → 固体一律沉底。 */
+        public boolean isEmpty() {
+            return slices.isEmpty();
+        }
+
+        /**
+         * 该密度的固体最终停靠的「液面」y（物品<b>重心</b>所在高度）。
+         *
+         * @param density 固体密度（g/cm³，必须 {@code > 0}；未知密度不要调用本方法）
+         */
+        public float restingYFor(double density) {
+            // 从最上层往下找第一个「比固体重」的液层，停在它的上表面
+            for (int i = slices.size() - 1; i >= 0; i--) {
+                LiquidSlice slice = slices.get(i);
+                if (SubstanceDensity.floatsIn(density, slice.density())) {
+                    return slice.topY();
+                }
+            }
+            // 比所有液体都重 → 沉到液体最底层底面（没有液体时用内腔底兜底）
+            return slices.isEmpty() ? liquidBottom : slices.get(0).bottomY();
+        }
+    }
+
+    /**
+     * 计算液体组的分层剖面 —— <b>与 {@link #renderFluidLayers} 完全同一套高度分配</b>
+     * （同样的压缩系数 {@code scale}、同样的排序），保证「浮在液面」的物品正好贴在
+     * 实际渲染出来的液面上，而不是差一截。
+     *
+     * @param fluids 调用方给的流体层（顺序无所谓，本方法自己按密度排；空 / null 也安全）
+     */
+    public static LiquidProfile liquidProfile(float y0, float y1, @Nullable List<FluidLayer> fluids) {
+        Partition partition = partition(fluids);
+        float height = y1 - y0;
+        float liquidTop = y0 + partition.liquidTotal() * partition.scale() * height;
+        List<LiquidSlice> slices = new ArrayList<>(partition.liquids().size());
+        float cursor = y0;
+        for (FluidLayer layer : partition.liquids()) {
+            float top = Math.min(liquidTop, cursor + layer.fraction() * partition.scale() * height);
+            if (top > cursor + MIN_FRACTION) {
+                slices.add(new LiquidSlice(cursor, top, SubstanceDensity.densityOfFluid(layer.stack())));
+            }
+            cursor = top;
+        }
+        return new LiquidProfile(y0, liquidTop, slices);
+    }
+
+    /**
+     * 把调用方给的层分成「液体 / 气体」两组并排好序，同时算出压缩系数 ——
+     * {@link #renderFluidLayers} 与 {@link #liquidProfile} 共用，保证几何口径一致。
+     */
+    private static Partition partition(@Nullable List<FluidLayer> fluids) {
+        if (fluids == null || fluids.isEmpty()) {
+            return new Partition(List.of(), List.of(), 0f, 0f, 1f);
+        }
+        List<FluidLayer> liquids = new ArrayList<>(fluids.size());
+        List<FluidLayer> gases = new ArrayList<>(fluids.size());
+        float liquidTotal = 0f;
+        float gasTotal = 0f;
+        for (FluidLayer layer : fluids) {
+            if (layer == null || layer.stack() == null || layer.stack().isEmpty()
+                    || layer.fraction() <= MIN_FRACTION) {
+                continue;
+            }
+            // 气/液判定用全工程统一口径（FluidType.density < 0），与物质表里填的正数气态密度无关
+            if (SubstanceDensity.isGas(layer.stack().getFluid())) {
+                gases.add(layer);
+                gasTotal += layer.fraction();
+            } else {
+                liquids.add(layer);
+                liquidTotal += layer.fraction();
+            }
+        }
+        liquids.sort(LAYER_ORDER);
+        gases.sort(LAYER_ORDER);
+        float scale = (liquidTotal + gasTotal) > 1f ? 1f / (liquidTotal + gasTotal) : 1f;
+        return new Partition(liquids, gases, liquidTotal, gasTotal, scale);
+    }
+
+    /** 分层结果：两组层（已排序：重→轻）+ 各自体积占比 + 溢出压缩系数。 */
+    private record Partition(List<FluidLayer> liquids, List<FluidLayer> gases,
+                             float liquidTotal, float gasTotal, float scale) {
+
+        boolean isEmpty() {
+            return liquids.isEmpty() && gases.isEmpty();
+        }
+    }
+
     // ==================== 总入口 ====================
 
     /** 同时画固体 + 流体分层（先固体、后流体；两者共用同一个内腔 AABB）。 */
@@ -136,7 +259,9 @@ public final class GlassContentsRenderer {
                               @Nullable Level level,
                               float x0, float y0, float z0, float x1, float y1, float z1,
                               List<FluidLayer> fluids, List<ItemStack> solids) {
-        renderSolids(pose, buffer, packedLight, packedOverlay, level, x0, y0, z0, x1, y1, z1, solids);
+        // 固体浮沉要用液体剖面；这里内腔 AABB 与流体盒是同一个，直接算
+        LiquidProfile profile = liquidProfile(y0, y1, fluids);
+        renderSolids(pose, buffer, packedLight, packedOverlay, level, x0, y0, z0, x1, y1, z1, solids, profile);
         renderFluidLayers(pose, buffer, packedLight, x0, y0, z0, x1, y1, z1, fluids);
     }
 
@@ -155,6 +280,11 @@ public final class GlassContentsRenderer {
      * <p>「气体锚在顶部」是为了满足「轻的气浮在上」：容器里只有气体时也能看出它浮在顶部，
      * 而不是像液体一样沉在底部。</p>
      *
+     * <p><b>（#22）密度来源</b>：液体按物质表 / FluidType 换算的真实密度（g/cm³）排；
+     * 气体优先用物质表里的气态密度，没有则把 FluidType 的负数量级归一（见
+     * {@link SubstanceDensity#orderingDensityOfGas}）。分层几何由 {@link #partition} 统一计算，
+     * {@link #liquidProfile} 与这里共用同一套结果，所以「浮在液面」的物品不会对不上液面。</p>
+     *
      * @param fluids 调用方给的流体层（顺序无所谓，本方法自己按密度排）
      */
     public static void renderFluidLayers(PoseStack pose, MultiBufferSource buffer, int packedLight,
@@ -168,34 +298,18 @@ public final class GlassContentsRenderer {
             return;
         }
 
-        // 过滤空层，拆成「液体 / 气体」两组
-        List<FluidLayer> liquids = new ArrayList<>(fluids.size());
-        List<FluidLayer> gases = new ArrayList<>(fluids.size());
-        float liquidTotal = 0f;
-        float gasTotal = 0f;
-        for (FluidLayer layer : fluids) {
-            if (layer == null || layer.stack() == null || layer.stack().isEmpty()
-                    || layer.fraction() <= MIN_FRACTION) {
-                continue;
-            }
-            if (densityOf(layer.stack()) < 0f) {
-                gases.add(layer);
-                gasTotal += layer.fraction();
-            } else {
-                liquids.add(layer);
-                liquidTotal += layer.fraction();
-            }
-        }
-        if (liquids.isEmpty() && gases.isEmpty()) {
+        // 过滤空层、拆成「液体 / 气体」两组并按密度排好（与 liquidProfile 同一套逻辑）
+        Partition partition = partition(fluids);
+        if (partition.isEmpty()) {
             return;
         }
-        liquids.sort(LAYER_ORDER);
-        gases.sort(LAYER_ORDER);
+        List<FluidLayer> liquids = partition.liquids();
+        List<FluidLayer> gases = partition.gases();
+        float scale = partition.scale();
 
         // 两组加起来超过内腔时按比例压缩（保持两组的相对体积）
-        float scale = (liquidTotal + gasTotal) > 1f ? 1f / (liquidTotal + gasTotal) : 1f;
-        float liquidHeight = liquidTotal * scale * height;
-        float gasHeight = gasTotal * scale * height;
+        float liquidHeight = partition.liquidTotal() * scale * height;
+        float gasHeight = partition.gasTotal() * scale * height;
 
         float liquidTop = y0 + liquidHeight;
         float gasBottom = y1 - gasHeight;
@@ -244,27 +358,28 @@ public final class GlassContentsRenderer {
     }
 
     /**
-     * 层排序：液体（密度 &gt;= 0）在前（=在下面），气体在后（=在上面）；
-     * 组内按密度降序 —— 密度大的先被画在下面。
+     * 层排序：液体（在下面）在前，气体（在上面）在后；组内按密度降序 —— 密度大的先被画在下面。
+     *
+     * <p>（#22）组内密度的取法：液体用 {@link SubstanceDensity#densityOfFluid(Fluid)}（g/cm³，物质表优先），
+     * 气体用 {@link SubstanceDensity#orderingDensityOfGas(Fluid)}（气态密度 / 归一量级）。
+     * 「是气是液」仍按 {@code FluidType.density < 0} 判，不受物质表里气体填正数密度影响。</p>
      */
     private static final Comparator<FluidLayer> LAYER_ORDER = (a, b) -> {
-        float da = densityOf(a.stack());
-        float db = densityOf(b.stack());
-        boolean gasA = da < 0f;
-        boolean gasB = db < 0f;
+        boolean gasA = SubstanceDensity.isGas(a.stack().getFluid());
+        boolean gasB = SubstanceDensity.isGas(b.stack().getFluid());
         if (gasA != gasB) {
             // 液体在下（gas=false 排前），气体在上
             return gasA ? 1 : -1;
         }
         // 两组内部：密度大的靠下
-        return Float.compare(db, da);
+        return Double.compare(orderingDensity(b.stack(), gasB), orderingDensity(a.stack(), gasA));
     };
 
-    private static float densityOf(FluidStack stack) {
-        if (stack == null || stack.isEmpty() || stack.getFluid() == null) {
-            return 0f;
-        }
-        return stack.getFluid().getFluidType().getDensity();
+    /** 组内排序用的密度（g/cm³ 口径）：液体用真实密度，气体用归一后的气态密度。 */
+    private static double orderingDensity(FluidStack stack, boolean gas) {
+        return gas
+                ? SubstanceDensity.orderingDensityOfGas(stack.getFluid())
+                : SubstanceDensity.densityOfFluid(stack.getFluid());
     }
 
     /**
@@ -312,16 +427,44 @@ public final class GlassContentsRenderer {
     // ==================== 固体物品 ====================
 
     /**
-     * 把固体物品以缩小模型沉在内腔底部（最多 3×3 网格）。
+     * 旧签名（#21）：不带液体信息 → 全部沉底。
      *
-     * <p>物品用 {@link ItemDisplayContext#NONE} 渲染 —— 该上下文不套用物品模型自带的
-     * display 变换，模型空间就是 0..1 的立方体（方块）或 0..1 的卡面（普通物品），
-     * 最终尺寸完全由这里给的 {@code scale} 决定，便于精确放进内腔。</p>
+     * <p>保留它是为了让「拿不到液体数据」的调用方行为不变（未知环境 = 保守沉底）；
+     * 能拿到液体的调用方请用 {@link #renderSolids(PoseStack, MultiBufferSource, int, int, Level,
+     * float, float, float, float, float, float, List, LiquidProfile)} 以获得 #22 的浮沉效果。</p>
      */
     public static void renderSolids(PoseStack pose, MultiBufferSource buffer, int packedLight, int packedOverlay,
                                     @Nullable Level level,
                                     float x0, float y0, float z0, float x1, float y1, float z1,
                                     List<ItemStack> solids) {
+        renderSolids(pose, buffer, packedLight, packedOverlay, level, x0, y0, z0, x1, y1, z1, solids, null);
+    }
+
+    /**
+     * 把固体物品以缩小模型摆在内腔里（最多 3×3 网格），<b>（#22）按密度决定浮沉</b>。
+     *
+     * <ul>
+     *   <li><b>物品密度</b>：{@link SubstanceDensity#densityOfItem(ItemStack)}（物质表按 {@code item}
+     *       反查，g/cm³）。<b>未知密度（0）→ 沉底</b>。</li>
+     *   <li><b>液体密度</b>：来自 {@code liquidProfile}（只含液体层；气体不参与固体浮沉）。</li>
+     *   <li><b>判定</b>：从液面往下逐层比较，停在第一个比自己重的液体层<b>上表面</b>
+     *       （物品一半浸在下层液体里、一半露出来，读起来就是「浮在界面 / 液面」）；
+     *       比所有液体都重 → 沉到内腔底部。单种液体时就是「比液体轻 → 浮在液面，重 → 沉底」。
+     *       多层液体口径的取舍见 {@link LiquidProfile} 的注释。</li>
+     * </ul>
+     *
+     * <p>物品用 {@link ItemDisplayContext#NONE} 渲染 —— 该上下文不套用物品模型自带的
+     * display 变换，模型空间就是 0..1 的立方体（方块）或 0..1 的卡面（普通物品），
+     * 最终尺寸完全由这里给的 {@code scale} 决定，便于精确放进内腔。</p>
+     *
+     * @param liquidProfile 液体分层剖面（方块局部坐标，应由 {@link #liquidProfile} 用<b>流体盒</b>算）；
+     *                      {@code null} / 空 → 全部沉底（旧行为）。剖面的 y 会被夹进本方法的物品盒
+     *                      {@code [y0, y1]}，因此物品盒比流体盒矮的容器（如圆底烧瓶）也不会把物品画出方块。
+     */
+    public static void renderSolids(PoseStack pose, MultiBufferSource buffer, int packedLight, int packedOverlay,
+                                    @Nullable Level level,
+                                    float x0, float y0, float z0, float x1, float y1, float z1,
+                                    List<ItemStack> solids, @Nullable LiquidProfile liquidProfile) {
         if (solids == null || solids.isEmpty()) {
             return;
         }
@@ -354,8 +497,9 @@ public final class GlassContentsRenderer {
         if (size <= 1e-3f) {
             return;
         }
-        // 沉到内腔底部，额外抬 0.002 与底面脱开、防止共面闪烁
-        float baseY = y0 + 0.002f;
+        // 物品盒底/顶的合法范围：底面抬 0.002 与内腔底脱开、防止共面闪烁；顶面不超出内腔
+        float minBottomY = y0 + 0.002f;
+        float maxBottomY = Math.max(minBottomY, y1 - size);
 
         var itemRenderer = Minecraft.getInstance().getItemRenderer();
         for (int i = 0; i < count; i++) {
@@ -363,12 +507,33 @@ public final class GlassContentsRenderer {
             int row = i / cols;
             float centerX = x0 + cellX * (col + 0.5f);
             float centerZ = z0 + cellZ * (row + 0.5f);
+            float bottomY = restingBottomY(visible.get(i), liquidProfile, size, minBottomY, maxBottomY);
             pose.pushPose();
-            pose.translate(centerX - size * 0.5f, baseY, centerZ - size * 0.5f);
+            pose.translate(centerX - size * 0.5f, bottomY, centerZ - size * 0.5f);
             pose.scale(size, size, size);
             itemRenderer.renderStatic(visible.get(i), ItemDisplayContext.NONE,
                     packedLight, packedOverlay, pose, buffer, level, i);
             pose.popPose();
         }
+    }
+
+    /**
+     * 单个物品的落位 y（物品盒底面）—— #22 浮沉规则的核心。
+     *
+     * <p>流程：取物品密度（未知 → {@code minBottomY} 沉底）→ 用 {@link LiquidProfile#restingYFor}
+     * 找到它被哪层液体托住 → 物品<b>一半</b>浸在下面那层里（{@code 停靠 y − size/2}），
+     * 最后夹进 {@code [minBottomY, maxBottomY]}，保证不超出内腔。</p>
+     */
+    private static float restingBottomY(ItemStack stack, @Nullable LiquidProfile liquidProfile,
+                                        float size, float minBottomY, float maxBottomY) {
+        double density = SubstanceDensity.densityOfItem(stack);
+        if (liquidProfile == null || liquidProfile.isEmpty() || !(density > 0.0)) {
+            // 未知密度 / 没有液体 → 沉底（保守口径）
+            return minBottomY;
+        }
+        float restingY = liquidProfile.restingYFor(density);
+        float bottomY = restingY - size * 0.5f;
+        // 剖面是「流体盒」坐标，物品盒可能更矮：夹到物品盒范围内（液面很高的容器里物品就停在物品盒顶部）
+        return Math.max(minBottomY, Math.min(maxBottomY, bottomY));
     }
 }

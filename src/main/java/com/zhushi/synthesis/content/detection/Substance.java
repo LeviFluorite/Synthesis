@@ -29,12 +29,18 @@ import java.util.List;
  * <pre>{@code
  * { "name": "乙醇", "formula": "C2H6O", "mass": 46,
  *   "name_key": "substance.synthesis.ethanol",  // 可选，缺省 = substance.<命名空间>.<路径>
+ *   "density": 0.789,                  // 可选，常温密度 g/cm³；缺省 0 = 未知
  *   "ms_peaks":   [{"mz": 31, "intensity": 100}, ...],
  *   "nmr_groups": [{"shift": 3.7, "integral": 2}, ...],
  *   "fluid": "synthesis:ethanol",     // 可选
  *   "item":  "synthesis:...",          // 可选
  * }
  * }</pre>
+ *
+ * <p>{@code density}（#22）单位 <b>g/cm³</b>，填常温真实值：液体/固体填液态或固态密度，
+ * 气体填<b>气态</b>密度（如氯甲烷 0.0021）。{@code 0} 表示「未知」——查询方
+ * （{@link com.zhushi.synthesis.util.SubstanceDensity}）会退回流体自身的密度数据或安全兜底，
+ * 绝不把 0 当真实密度参与浮沉判断。</p>
  *
  * <p>{@code name_key} 是显示名的翻译键：所有 UI（tooltip / 学术期刊 / 护目镜）都通过
  * {@link #displayName()} 取 {@code Component.translatable(nameKey)}，因此英文客户端会显示英文，
@@ -52,6 +58,14 @@ public record Substance(
         String nameKey,
         String formula,
         int mass,
+        /**
+         * 常温密度（g/cm³）；{@code 0} = 未知。
+         *
+         * <p>用于「固体在液体里浮还是沉」与「气体分层」（#22）。液体 / 固体填该物态下的真实密度，
+         * 气体填<b>气态</b>密度（量级 0.001~0.003），不要拿液化密度冒充——气体本身不参与固体浮沉，
+         * 只在气体分层里用来排序（见 {@link com.zhushi.synthesis.util.SubstanceDensity}）。</p>
+         */
+        double density,
         List<MassPeak> msPeaks,
         List<NmrGroup> nmrGroups,
         @Nullable ResourceLocation fluid,
@@ -74,6 +88,16 @@ public record Substance(
     /** 是否有任何谱图数据（占位物质可能只有 name/formula/mass）。 */
     public boolean hasSpectra() {
         return !msPeaks.isEmpty() || !nmrGroups.isEmpty();
+    }
+
+    /**
+     * 是否填了有效密度（{@code > 0}）。
+     *
+     * <p>返回 {@code false} 时，调用方必须把密度当「未知」处理（固体默认沉底；
+     * 气体排序退回 {@code FluidType#getDensity()}），不能拿 0 当真实密度比较。</p>
+     */
+    public boolean hasDensity() {
+        return density > 0.0 && Double.isFinite(density);
     }
 
     /**
@@ -102,6 +126,7 @@ public record Substance(
         if (mass <= 0) throw new IllegalArgumentException("mass 必须为正整数");
 
         String nameKey = readNameKey(json, id);
+        double density = readDensity(json);
         List<MassPeak> peaks = new ArrayList<>();
         if (json.has("ms_peaks") && !json.get("ms_peaks").isJsonNull()) {
             JsonArray array = GsonHelper.getAsJsonArray(json, "ms_peaks");
@@ -126,8 +151,24 @@ public record Substance(
             }
         }
 
-        return new Substance(id, name, nameKey, formula, mass, peaks, groups,
+        return new Substance(id, name, nameKey, formula, mass, density, peaks, groups,
                 readOptionalId(json, "fluid"), readOptionalId(json, "item"));
+    }
+
+    /**
+     * 读可选的 {@code density}（g/cm³）。
+     *
+     * <p>缺省 = {@code 0}（未知，兼容旧数据包）；负数 / 非有限值视为数据错误（抛
+     * {@link IllegalArgumentException}，由 {@link SubstanceReloadListener} 跳过该条并记日志）；
+     * 非数字类型由 {@link GsonHelper} 抛异常，走同一条错误路径。</p>
+     */
+    private static double readDensity(JsonObject json) {
+        if (!json.has("density") || json.get("density").isJsonNull()) return 0.0;
+        double density = GsonHelper.getAsDouble(json, "density");
+        if (!Double.isFinite(density) || density < 0.0) {
+            throw new IllegalArgumentException("density 必须是非负数（0 表示未知）：" + density);
+        }
+        return density;
     }
 
     /** 读可选的 {@code name_key}；缺省时按 {@link SynthesisSubstances#defaultNameKey} 推导。 */
@@ -158,6 +199,8 @@ public record Substance(
         tag.putString("name_key", nameKey);
         tag.putString("formula", formula);
         tag.putInt("mass", mass);
+        // density 总是写出（0 = 未知）；旧版客户端只会忽略这个多余字段，不影响同步
+        tag.putDouble("density", density);
         if (fluid != null) tag.putString("fluid", fluid.toString());
         if (item != null) tag.putString("item", item.toString());
 
@@ -208,7 +251,19 @@ public record Substance(
         }
 
         return new Substance(id, tag.getString("name"), readNameKey(tag, id), tag.getString("formula"), mass,
-                peaks, groups, readTagId(tag, "fluid"), readTagId(tag, "item"));
+                readDensity(tag), peaks, groups, readTagId(tag, "fluid"), readTagId(tag, "item"));
+    }
+
+    /**
+     * 从同步 NBT 读 {@code density}。
+     *
+     * <p><b>旧存档 / 旧服务端兼容</b>：没有这个字段时读成 {@code 0}（未知），
+     * 而不是报错——#22 之前生成的存档 / 老版本服务端同步过来的数据都能照常工作。</p>
+     */
+    private static double readDensity(CompoundTag tag) {
+        if (!tag.contains("density", Tag.TAG_ANY_NUMERIC)) return 0.0;
+        double density = tag.getDouble("density");
+        return Double.isFinite(density) && density > 0.0 ? density : 0.0;
     }
 
     /** 从同步 NBT 读 {@code name_key}；旧版本服务端没发该字段时按 id 推导（向后兼容）。 */

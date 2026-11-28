@@ -192,25 +192,32 @@ public class IndustrialTankShellRenderer implements BlockEntityRenderer<FluidTan
         float yMax = height - FLUID_TOP_MARGIN;
         if (yMax <= yMin || xzMax <= xzMin) return;
 
-        // ① 固体（输入物品 / 催化剂 / 产物）沉在结构内腔底部 —— 只画贴着底部的一小段高度，
-        //   与流体共用同一套「先固体、后流体」的绘制顺序（不透明液体会自然盖住它们）。
+        // ① 流体（4 罐共享同一块内腔，按密度分层）—— 先算，固体浮沉要用这份液体剖面
+        IFluidHandler handler = data.getFluidHandler();
+        List<FluidLayer> layers = List.of();
+        if (handler != null) {
+            int totalCapacity = 0;
+            for (int i = 0; i < handler.getTanks(); i++) {
+                totalCapacity += Math.max(0, handler.getTankCapacity(i));
+            }
+            if (totalCapacity > 0) {
+                layers = GlassContentsRenderer.layersOf(handler, totalCapacity);
+            }
+        }
+
+        // ② 固体（输入物品 / 催化剂 / 产物）：按密度浮沉（#22），未知密度沉底。
+        //   物品盒只贴底部一小段（0.22 高），所以浮起来的物品最多停在这一段的顶部，
+        //   不会飘到结构中间；与流体共用同一套「先固体、后流体」的绘制顺序。
         List<ItemStack> solids = collectReactorSolids(data);
         if (!solids.isEmpty()) {
+            GlassContentsRenderer.LiquidProfile profile = GlassContentsRenderer.liquidProfile(
+                    yMin, yMax, layers);
             GlassContentsRenderer.renderSolids(poseStack, bufferSource, light, overlay, be.getLevel(),
-                    xzMin, yMin, xzMin, xzMax, yMin + 0.22f, xzMax, solids);
+                    xzMin, yMin, xzMin, xzMax, yMin + 0.22f, xzMax, solids, profile);
         }
 
-        // ② 流体（4 罐共享同一块内腔，按密度分层）
-        IFluidHandler handler = data.getFluidHandler();
-        if (handler == null) return;
-        int totalCapacity = 0;
-        for (int i = 0; i < handler.getTanks(); i++) {
-            totalCapacity += Math.max(0, handler.getTankCapacity(i));
-        }
-        if (totalCapacity <= 0) return;
-        List<FluidLayer> layers = GlassContentsRenderer.layersOf(handler, totalCapacity);
+        // ③ 流体（不透明液体自然盖住沉底 / 半浸的物品）
         if (layers.isEmpty()) return;
-
         GlassContentsRenderer.renderFluidLayers(poseStack, bufferSource, light,
                 xzMin, yMin, xzMin, xzMax, yMax, xzMax, layers);
     }

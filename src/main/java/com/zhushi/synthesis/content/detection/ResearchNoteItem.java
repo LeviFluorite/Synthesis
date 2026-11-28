@@ -149,6 +149,12 @@ public class ResearchNoteItem extends Item {
                 .withStyle(ChatFormatting.AQUA));
         tooltip.add(Component.translatable("tooltip.synthesis.research_note.mass", substance.mass())
                 .withStyle(ChatFormatting.GRAY));
+        // #22：顺带显示常温密度（气体是气态密度，量级 0.002 左右）。没填密度就不显示这一行。
+        if (substance.hasDensity()) {
+            tooltip.add(Component.translatable("tooltip.synthesis.research_note.density",
+                            formatDensity(substance.density()))
+                    .withStyle(ChatFormatting.GRAY));
+        }
 
         if (kind == Kind.MASS_SPEC) {
             tooltip.add(Component.translatable("tooltip.synthesis.mass_spec_note.title")
@@ -176,5 +182,13 @@ public class ResearchNoteItem extends Item {
                 }
             }
         }
+    }
+
+    /**
+     * 密度显示格式（#22）：常规保留 3 位小数（{@code 0.792}、{@code 1.070}）；
+     * 气体量级（{@code < 0.01}）用 4 位小数（{@code 0.0021}），避免显示成 {@code 0.002}。
+     */
+    private static String formatDensity(double density) {
+        return String.format(Locale.ROOT, density < 0.01 ? "%.4f" : "%.3f", density);
     }
 }

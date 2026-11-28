@@ -2,6 +2,7 @@
   "name": "氯甲烷",
   "formula": "CH3Cl",
   "mass": 50,
+  "density": 0.0021,
   "fluid": "synthesis:chloromethane",
   "ms_peaks": [
     { "mz": 50, "intensity": 100 },

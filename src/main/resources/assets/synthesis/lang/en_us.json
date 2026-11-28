@@ -337,6 +337,7 @@
   "tooltip.synthesis.vessel.usage": "Right-click a fluid container to fill/drain; right-click the placed block with an item to insert; empty-hand right-click to take out; sneak + right-click to place",
   "tooltip.synthesis.research_note.empty": "§7No substance recorded",
   "tooltip.synthesis.research_note.mass": "Molar mass: %s",
+  "tooltip.synthesis.research_note.density": "Density (RT): %s g/cm³",
   "tooltip.synthesis.research_note.no_data": "§8(no spectrum data)",
   "tooltip.synthesis.mass_spec_note.title": "Mass fragments:",
   "tooltip.synthesis.nmr_note.title": "Proton NMR groups:",

@@ -2,6 +2,7 @@
   "name": "丙酮",
   "formula": "C3H6O",
   "mass": 58,
+  "density": 0.784,
   "fluid": "synthesis:acetone",
   "ms_peaks": [
     { "mz": 43, "intensity": 100 },

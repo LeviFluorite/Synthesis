@@ -85,18 +85,22 @@ public class SynthesisTankRenderer implements BlockEntityRenderer<BlockEntity> {
 
         if (layer == null && solids.isEmpty()) return;
 
+        // 固体 + 流体共用同一内腔：先算液体剖面，固体按密度浮沉（#22）
+        List<FluidLayer> layers = layer == null ? List.of() : List.of(layer);
         if (layer != null) {
             GlassContentsRenderer.renderFluidLayers(poseStack, buffer, packedLight,
                     INSIDE_MIN, INSIDE_BOTTOM, INSIDE_MIN,
                     INSIDE_MAX, INSIDE_BOTTOM + INSIDE_HEIGHT, INSIDE_MAX,
-                    List.of(layer));
+                    layers);
         }
         if (!solids.isEmpty()) {
+            GlassContentsRenderer.LiquidProfile profile = GlassContentsRenderer.liquidProfile(
+                    INSIDE_BOTTOM, INSIDE_BOTTOM + INSIDE_HEIGHT, layers);
             GlassContentsRenderer.renderSolids(poseStack, buffer, packedLight, packedOverlay,
                     be.getLevel(),
                     INSIDE_MIN, INSIDE_BOTTOM, INSIDE_MIN,
                     INSIDE_MAX, INSIDE_BOTTOM + INSIDE_HEIGHT, INSIDE_MAX,
-                    solids);
+                    solids, profile);
         }
     }
 

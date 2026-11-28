@@ -2,6 +2,7 @@
   "name": "苯",
   "formula": "C6H6",
   "mass": 78,
+  "density": 0.876,
   "fluid": "synthesis:benzene",
   "ms_peaks": [
     { "mz": 78, "intensity": 100 },

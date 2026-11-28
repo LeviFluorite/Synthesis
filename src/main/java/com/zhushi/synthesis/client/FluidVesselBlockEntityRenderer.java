@@ -20,8 +20,10 @@ import java.util.List;
  * <ul>
  *   <li><b>流体</b>：玻璃内腔里的液面高度 = {@code 流体量 / 容量}（几何沿用 #13 定的内腔 AABB，
  *       见 {@link FluidRenderUtil#vesselFluidBox}，不改变已有视觉）；</li>
- *   <li><b>固体</b>：方块实体自带 8 格（烧瓶）/ 4 格（烧杯）固体槽，其中的物品以缩小模型
- *       <b>沉在内腔底部</b>（沉底；不做悬浮 —— 物品没有密度数据）。</li>
+ *   <li><b>固体</b>：方块实体自带 8 格（烧瓶）/ 4 格（烧杯）固体槽，其中的物品以缩小模型摆在内腔里；
+ *       <b>（#22）按密度决定浮沉</b>——物品密度小于所在液体密度时浮在液面，否则沉底，
+ *       未知密度（没有物质数据的物品）默认沉底。判定用的液体剖面由
+ *       {@link GlassContentsRenderer#liquidProfile} 按同一套几何算出。</li>
  * </ul>
  *
  * <p>绘制委托给通用 {@link GlassContentsRenderer}：它负责「液体在下、气体在上」的分层排序
@@ -44,20 +46,22 @@ public class FluidVesselBlockEntityRenderer implements BlockEntityRenderer<Fluid
         FluidStack fluid = be.tank().getFluid();
         int capacity = be.tank().getCapacity();
         FluidLayer layer = GlassContentsRenderer.layer(fluid, fluid.getAmount(), capacity);
+        // box 顺序：{x0, yTop, z0, x1, yBottom, z1} —— 固体浮沉用的液体剖面也按同一区间算
+        float[] box = FluidRenderUtil.vesselFluidBox(be.kind(), 1f);
         if (layer != null) {
-            float[] box = FluidRenderUtil.vesselFluidBox(be.kind(), 1f);
-            // box 顺序：{x0, yTop, z0, x1, yBottom, z1}
             GlassContentsRenderer.renderFluidLayers(pose, buffer, packedLight,
                     box[0], box[4], box[2], box[3], box[1], box[5], List.of(layer));
         }
 
-        // ② 固体：沉在球体/杯体底部。物品盒比流体盒窄一些，避免小物品从玻璃轮廓里穿出去。
+        // ② 固体：按密度浮沉（#22）。物品盒比流体盒窄一些，避免小物品从玻璃轮廓里穿出去。
         List<ItemStack> solids = collectSolids(be);
         if (!solids.isEmpty()) {
             float[] solidsBox = solidBox(be.kind());
+            GlassContentsRenderer.LiquidProfile profile = GlassContentsRenderer.liquidProfile(
+                    box[4], box[1], layer == null ? List.of() : List.of(layer));
             GlassContentsRenderer.renderSolids(pose, buffer, packedLight, packedOverlay,
                     be.getLevel(), solidsBox[0], solidsBox[1], solidsBox[2],
-                    solidsBox[3], solidsBox[4], solidsBox[5], solids);
+                    solidsBox[3], solidsBox[4], solidsBox[5], solids, profile);
         }
     }
 

@@ -337,6 +337,7 @@
   "tooltip.synthesis.vessel.usage": "右键流体容器装/倒液；手持物品右键放入方块；空手右键取出；潜行+右键放置成方块",
   "tooltip.synthesis.research_note.empty": "§7未记录物质",
   "tooltip.synthesis.research_note.mass": "分子量：%s",
+  "tooltip.synthesis.research_note.density": "常温密度：%s g/cm³",
   "tooltip.synthesis.research_note.no_data": "§8（无谱图数据）",
   "tooltip.synthesis.mass_spec_note.title": "质谱碎片：",
   "tooltip.synthesis.nmr_note.title": "氢谱峰组：",
