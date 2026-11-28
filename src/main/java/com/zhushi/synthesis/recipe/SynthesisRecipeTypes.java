@@ -15,6 +15,9 @@ public class SynthesisRecipeTypes {
     public static final RecipeType<LiquefactionRecipe> LIQUEFACTION =
             RecipeType.create(SynthesisMod.MOD_ID, "liquefaction", LiquefactionRecipe.class);
 
+    public static final RecipeType<LiquefactionFractionRecipe> LIQUEFACTION_FRACTION =
+            RecipeType.create(SynthesisMod.MOD_ID, "liquefaction_fraction", LiquefactionFractionRecipe.class);
+
     public static final RecipeType<ReactorRecipe> REACTOR =
             RecipeType.create(SynthesisMod.MOD_ID, "reactor", ReactorRecipe.class);
 

@@ -1,0 +1,9 @@
+{
+  "type": "synthesis:liquefaction_fraction",
+  "input": { "fluid": "synthesis:air", "amount": 100 },
+  "layers": [
+    { "layer": 6, "fluid": "synthesis:liquefied_nitrogen", "amount": 8 },
+    { "layer": 4, "fluid": "synthesis:liquefied_oxygen", "amount": 2 }
+  ],
+  "processing_time": 10
+}

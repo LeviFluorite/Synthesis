@@ -40,6 +40,7 @@ public class SynthesisJEIPlugin implements IModPlugin {
         registration.addRecipeCategories(
                 new DistillationRecipeCategory(guiHelper),
                 new LiquefactionRecipeCategory(guiHelper),
+                new LiquefactionFractionRecipeCategory(guiHelper),
                 new ReactorRecipeCategory(guiHelper),
                 new ElectrolysisRecipeCategory(guiHelper),
                 new BleachingRecipeCategory(guiHelper)
@@ -66,6 +67,12 @@ public class SynthesisJEIPlugin implements IModPlugin {
         registration.addRecipes(
                 SynthesisRecipeTypes.LIQUEFACTION,
                 recipeManager.getAllRecipesFor(SynthesisRecipes.LIQUEFACTION_TYPE.get())
+                        .stream().map(RecipeHolder::value).toList()
+        );
+
+        registration.addRecipes(
+                SynthesisRecipeTypes.LIQUEFACTION_FRACTION,
+                recipeManager.getAllRecipesFor(SynthesisRecipes.LIQUEFACTION_FRACTION_TYPE.get())
                         .stream().map(RecipeHolder::value).toList()
         );
 
@@ -106,6 +113,11 @@ public class SynthesisJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(
                 new ItemStack(SynthesisItems.LIQUEFIER_CONTROLLER.get()),
                 SynthesisRecipeTypes.LIQUEFACTION
+        );
+        // 分层分离：同一台液化器控制器（多层储罐塔）的第二种用法
+        registration.addRecipeCatalyst(
+                new ItemStack(SynthesisItems.LIQUEFIER_CONTROLLER.get()),
+                SynthesisRecipeTypes.LIQUEFACTION_FRACTION
         );
         registration.addRecipeCatalyst(
                 new ItemStack(SynthesisBlocks.REACTOR.get()),

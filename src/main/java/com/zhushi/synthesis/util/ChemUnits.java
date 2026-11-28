@@ -235,6 +235,12 @@ public final class ChemUnits {
                 entry("synthesis", "liquefied_nitrogen", 28.8),
                 entry("synthesis", "liquefied_oxygen", 35.6),
                 entry("synthesis", "liquefied_petroleum_gas", 12.5),
+                entry("synthesis", "liquefied_hydrogen", 35.1),
+                entry("synthesis", "liquefied_chlorine", 20.5),
+                entry("synthesis", "liquefied_water_gas", 25.0),
+                entry("synthesis", "liquefied_crude_coal_gas", 25.0),
+                entry("synthesis", "liquefied_mixed_c3", 12.5),
+                entry("synthesis", "liquefied_mixed_c4", 10.3),
 
                 // ---- 无机溶液：旧表每桶 mol ÷ 1000 ----
                 entry("synthesis", "bleach", 14.8),

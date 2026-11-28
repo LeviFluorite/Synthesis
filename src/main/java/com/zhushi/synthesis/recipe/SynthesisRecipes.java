@@ -53,6 +53,12 @@ public class SynthesisRecipes {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<LiquefactionRecipe>> LIQUEFACTION_SERIALIZER =
             RECIPE_SERIALIZERS.register("liquefaction", LiquefactionRecipe.Serializer::new);
 
+    // ========== 液化分层分离（液化精馏柱用） ==========
+    public static final DeferredHolder<RecipeType<?>, RecipeType<LiquefactionFractionRecipe>> LIQUEFACTION_FRACTION_TYPE =
+            RECIPE_TYPES.register("liquefaction_fraction", () -> RecipeType.simple(id("liquefaction_fraction")));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<LiquefactionFractionRecipe>> LIQUEFACTION_FRACTION_SERIALIZER =
+            RECIPE_SERIALIZERS.register("liquefaction_fraction", LiquefactionFractionRecipe.Serializer::new);
+
     // ========== 反应器 ==========
     public static final DeferredHolder<RecipeType<?>, RecipeType<ReactorRecipe>> REACTOR_TYPE =
             RECIPE_TYPES.register("reactor", () -> RecipeType.simple(id("reactor")));

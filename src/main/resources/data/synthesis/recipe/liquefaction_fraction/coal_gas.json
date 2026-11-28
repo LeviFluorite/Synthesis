@@ -1,0 +1,10 @@
+{
+  "type": "synthesis:liquefaction_fraction",
+  "input": { "fluid": "synthesis:coal_gas", "amount": 100 },
+  "layers": [
+    { "layer": 6, "fluid": "synthesis:liquefied_coal_gas", "amount": 4 },
+    { "layer": 4, "fluid": "synthesis:liquefied_mixed_c3", "amount": 3 },
+    { "layer": 2, "fluid": "synthesis:liquefied_mixed_c4", "amount": 3 }
+  ],
+  "processing_time": 10
+}

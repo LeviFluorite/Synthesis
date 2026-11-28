@@ -97,9 +97,18 @@ public abstract class SynthesisRecipeCategory<T> implements IRecipeCategory<T> {
     protected final IDrawable icon;
 
     protected SynthesisRecipeCategory(RecipeType<T> recipeType, Component title, IGuiHelper guiHelper, ItemStack iconItem) {
+        this(recipeType, title, guiHelper, iconItem, HEIGHT);
+    }
+
+    /**
+     * 更高画布的变体：分层分离这类「产物层数最多 6」的类目需要比标准 108 更高的画布。
+     * 宽度仍固定 {@link #WIDTH}（三列骨架与机器禁区坐标全部沿用）。
+     */
+    protected SynthesisRecipeCategory(RecipeType<T> recipeType, Component title, IGuiHelper guiHelper,
+                                      ItemStack iconItem, int height) {
         this.recipeType = recipeType;
         this.title = title;
-        this.background = guiHelper.createBlankDrawable(WIDTH, HEIGHT);
+        this.background = guiHelper.createBlankDrawable(WIDTH, height);
         this.icon = guiHelper.createDrawableItemStack(iconItem);
     }
 

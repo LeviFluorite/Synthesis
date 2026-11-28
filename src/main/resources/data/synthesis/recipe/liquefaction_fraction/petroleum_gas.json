@@ -1,0 +1,9 @@
+{
+  "type": "synthesis:liquefaction_fraction",
+  "input": { "fluid": "synthesis:petroleum_gas", "amount": 100 },
+  "layers": [
+    { "layer": 5, "fluid": "synthesis:liquefied_mixed_c3", "amount": 4 },
+    { "layer": 3, "fluid": "synthesis:liquefied_mixed_c4", "amount": 6 }
+  ],
+  "processing_time": 10
+}

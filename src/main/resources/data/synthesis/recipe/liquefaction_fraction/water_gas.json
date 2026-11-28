@@ -1,0 +1,9 @@
+{
+  "type": "synthesis:liquefaction_fraction",
+  "input": { "fluid": "synthesis:water_gas", "amount": 100 },
+  "layers": [
+    { "layer": 6, "fluid": "synthesis:liquefied_hydrogen", "amount": 2 },
+    { "layer": 3, "fluid": "synthesis:liquefied_water_gas", "amount": 8 }
+  ],
+  "processing_time": 10
+}
