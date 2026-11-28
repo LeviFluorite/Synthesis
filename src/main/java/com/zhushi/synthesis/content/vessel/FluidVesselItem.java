@@ -68,6 +68,13 @@ public class FluidVesselItem extends BlockItem {
                 : (this.getBlock() instanceof FluidVesselBlock vessel ? vessel.kind() : VesselKind.ROUND_BOTTOM_FLASK);
     }
 
+    /** 造一只该种类的空容器物品（掉落物 / 从方块里取出 / 渲染用）。 */
+    public static ItemStack create(VesselKind kind) {
+        return new ItemStack(kind == VesselKind.BEAKER
+                ? com.zhushi.synthesis.SynthesisItems.BEAKER.get()
+                : com.zhushi.synthesis.SynthesisItems.ROUND_BOTTOM_FLASK.get());
+    }
+
     public int capacity() {
         return kind().capacity();
     }
@@ -275,7 +282,7 @@ public class FluidVesselItem extends BlockItem {
         }
 
         // ② 数据组件是权威内容：非空就覆盖 NBT 里可能残留的旧流体（见 setFluid 的清理逻辑）
-        if (stack.has(VesselFluidComponents.VESSEL_FLUID.get())) {
+        if (stack.has(VesselFluidComponents.VESSEL_FLUID.get()) && vessel.tank() != null) {
             vessel.tank().setFluid(getFluid(stack));
             vessel.setChanged();
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);

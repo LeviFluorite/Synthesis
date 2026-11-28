@@ -1,5 +1,8 @@
 {
   "variants": {
-    "": { "model": "synthesis:block/beaker" }
+    "vessels=1": { "model": "synthesis:block/beaker" },
+    "vessels=2": { "model": "synthesis:block/beaker" },
+    "vessels=3": { "model": "synthesis:block/beaker" },
+    "vessels=4": { "model": "synthesis:block/beaker" }
   }
 }

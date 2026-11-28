@@ -80,6 +80,11 @@ public final class VesselTankTapping {
             return;
         }
         Level level = event.getLevel();
+        // 本模组自己的容器方块由方块逻辑自己处理（普通右键 = 往格子里塞一只，
+        // 潜行右键才是换流体），这里让位，否则永远叠不上去
+        if (level.getBlockState(event.getPos()).getBlock() instanceof FluidVesselBlock) {
+            return;
+        }
         IFluidHandler tank = findFluidHandler(level, event.getPos(), event.getFace());
         if (tank == null) {
             return;

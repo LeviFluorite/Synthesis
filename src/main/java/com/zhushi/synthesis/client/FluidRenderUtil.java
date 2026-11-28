@@ -107,9 +107,9 @@ public final class FluidRenderUtil {
      * （模型的 x/z 轴心在 2,2），居中/缩放/朝向全部由模型 JSON 的 {@code display} 变换负责
      * （作者在 Blockbench 里调好导出的，别在几何上再做偏移，否则手持/掉落物的位置会整体跑掉）。</p>
      *
-     * <p><b>只服务物品形态</b>：方块形态（世界里的 BE）用自己的常量
-     * （{@link FluidVesselBlockEntityRenderer} 里的 {@code FLASK_FLUID_BOX} /
-     * {@code BEAKER_FLUID_BOX}），那边对应的是 16×16 方块模型，不要混用。</p>
+     * <p><b>服务两种形态</b>：物品形态（{@link SynthesisFluidItemRenderer}）和方块形态
+     * （{@link FluidVesselBlockEntityRenderer}）都用这套盒子——方块形态一格最多 4 只容器，
+     * 每只直接拿物品模型的几何来画，所以坐标完全共用，改模型时只需要改这里。</p>
      */
     public static float[][] vesselFluidBoxes(VesselKind kind, float fill) {
         float[][] boxes = new float[2][6];

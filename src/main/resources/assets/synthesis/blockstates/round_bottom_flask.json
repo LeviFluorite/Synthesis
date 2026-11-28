@@ -1,5 +1,8 @@
 {
   "variants": {
-    "": { "model": "synthesis:block/round_bottom_flask" }
+    "vessels=1": { "model": "synthesis:block/round_bottom_flask" },
+    "vessels=2": { "model": "synthesis:block/round_bottom_flask" },
+    "vessels=3": { "model": "synthesis:block/round_bottom_flask" },
+    "vessels=4": { "model": "synthesis:block/round_bottom_flask" }
   }
 }

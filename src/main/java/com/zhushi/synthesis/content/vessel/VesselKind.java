@@ -1,5 +1,7 @@
 package com.zhushi.synthesis.content.vessel;
 
+import org.jetbrains.annotations.Nullable;
+
 /**
  * 两种「双形态」实验容器的种类参数（#13）。
  *
@@ -27,6 +29,18 @@ public enum VesselKind {
     /** 注册名（不含命名空间）。 */
     public String id() {
         return id;
+    }
+
+    /** 按注册名反查（NBT 读取用）；未知 / 空串回退到圆底烧瓶，保证数据永远能读回来。 */
+    public static VesselKind byId(@Nullable String id) {
+        if (id != null) {
+            for (VesselKind kind : values()) {
+                if (kind.id.equals(id)) {
+                    return kind;
+                }
+            }
+        }
+        return ROUND_BOTTOM_FLASK;
     }
 
     /** 流体容量（mB）。 */

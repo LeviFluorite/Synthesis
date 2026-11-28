@@ -343,7 +343,7 @@
   "tooltip.synthesis.vessel.empty": "空 (%s mB)",
   "tooltip.synthesis.vessel.fluid": "装有：%1$s %2$s/%3$s mB",
   "tooltip.synthesis.vessel.items": "内部固体：%1$s 件（共 %2$s 格）",
-  "tooltip.synthesis.vessel.usage": "右键流体容器装/倒液；手持物品右键放入方块；空手右键取出；潜行+右键放置成方块",
+  "tooltip.synthesis.vessel.usage": "潜行+右键放到方块上（下方需完整上表面）；对已放置的容器：手持同类右键叠放（一格最多 4 只）、潜行+右键换液、空手右键取固体、潜行+空手整只取出；右键其它流体容器装/倒液",
   "tooltip.synthesis.research_note.empty": "§7未记录物质",
   "tooltip.synthesis.research_note.mass": "分子量：%s",
   "tooltip.synthesis.research_note.density": "常温密度：%s g/cm³",
