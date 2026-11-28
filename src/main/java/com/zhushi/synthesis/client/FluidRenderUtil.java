@@ -105,44 +105,62 @@ public final class FluidRenderUtil {
      *
      * <p><b>只服务物品形态</b>：方块形态（世界里的 BE）用自己的常量
      * （{@link FluidVesselBlockEntityRenderer} 里的 {@code FLASK_FLUID_BOX} /
-     * {@code BEAKER_FLUID_BOX}），那边对应的是旧的 16×16 方块模型，不要混用。</p>
+     * {@code BEAKER_FLUID_BOX}），那边对应的是 16×16 方块模型，不要混用。</p>
      */
-    public static float[] vesselFluidBox(VesselKind kind, float fill) {
-        float[] box = new float[6];
-        vesselFluidBoxInto(kind, fill, box);
-        return box;
+    public static float[][] vesselFluidBoxes(VesselKind kind, float fill) {
+        float[][] boxes = new float[2][6];
+        int n = vesselFluidBoxesInto(kind, fill, boxes[0], boxes[1]);
+        return n == 1 ? new float[][]{boxes[0]} : boxes;
     }
 
     /**
-     * {@link #vesselFluidBox} 的<b>零分配</b>版本：结果写进调用方复用的数组（长度 &gt;= 6）。
-     * 顺序同 {@link #drawFluidBox}：{x0, yTop, z0, x1, yBottom, z1}。
+     * {@link #vesselFluidBoxes} 的<b>零分配</b>版本：把要画的流体盒（1..2 个）写进调用方复用的
+     * {@code outA} / {@code outB}，返回实际盒数。两个数组顺序同 {@link #drawFluidBox}：
+     * {x0, yTop, z0, x1, yBottom, z1}；只返回 1 时 {@code outB} 不会被写。</p>
+     *
+     * <p>烧瓶的玻璃分两段（下瓶身 6px 宽 + 上球腹 3px 宽），单个长方体不管怎么取都会从球腹侧面
+     * 穿出去，所以流体也分两段；液面跨段时下段画满、上段从分界处接着画。</p>
      */
-    public static void vesselFluidBoxInto(VesselKind kind, float fill, float[] out) {
+    public static int vesselFluidBoxesInto(VesselKind kind, float fill, float[] outA, float[] outB) {
         float clamped = Math.min(1f, Math.max(0f, fill));
         if (kind == VesselKind.ROUND_BOTTOM_FLASK) {
-            // 圆底烧瓶物品模型：圆底球腹直筒段 y 2.72..8.95、壁厚 0.42px，
-            // 圆角方形截面（内切正方形半宽 3.45）。流体盒 x/z ∈ [4.55, 11.45]，
-            // 竖直 [2.85, 8.90]（腹部起止各让 0.13 / 0.05 防共面）。
-            float bottom = 2.85f / 16f;
-            float top = bottom + clamped * (6.05f / 16f);
-            out[0] = 4.55f / 16f;
-            out[1] = top;
-            out[2] = 4.55f / 16f;
-            out[3] = 11.45f / 16f;
-            out[4] = bottom;
-            out[5] = 11.45f / 16f;
-            return;
+            // 圆底烧瓶物品模型（models/item/round_bottom_flask.json，坐标已归中到 x/z=8）：
+            //   金属托板 y 2.5..3.5；玻璃瓶身 y 3.5..8.5、外径 5..11；
+            //   球腹 y 9..12、外径 6.5..9.5；颈部卡箍 y 11.5..12.5。
+            // 内腔两段：下段 x/z 5.55..10.45、y 3.75..8.45；上段 x/z 6.75..9.25、y 8.45..11.35。
+            // （8.45..9.0 这段被 4px 宽的金属卡箍挡住，看不见，正好当过渡。）
+            final float bottom = 3.75f / 16f;
+            final float mid = 8.45f / 16f;
+            final float top = 11.35f / 16f;
+            float level = bottom + clamped * (top - bottom);
+            outA[0] = 5.55f / 16f;
+            outA[1] = Math.min(level, mid);
+            outA[2] = 5.55f / 16f;
+            outA[3] = 10.45f / 16f;
+            outA[4] = bottom;
+            outA[5] = 10.45f / 16f;
+            if (level <= mid + 1e-4f) {
+                return 1;
+            }
+            outB[0] = 6.75f / 16f;
+            outB[1] = level;
+            outB[2] = 6.75f / 16f;
+            outB[3] = 9.25f / 16f;
+            outB[4] = mid;
+            outB[5] = 9.25f / 16f;
+            return 2;
         }
-        // 烧杯物品模型：广口直筒玻璃杯 y 1.45..13.82、壁厚 0.40px，厚玻璃底上表面 y=1.50；
-        // 流体盒 x/z ∈ [4.55, 11.45]，竖直 [1.55, 13.75]（底部让出玻璃底，顶部让出杯沿）。
-        float bottom = 1.55f / 16f;
-        float top = bottom + clamped * (12.20f / 16f);
-        out[0] = 4.55f / 16f;
-        out[1] = top;
-        out[2] = 4.55f / 16f;
-        out[3] = 11.45f / 16f;
-        out[4] = bottom;
-        out[5] = 11.45f / 16f;
+        // 烧杯物品模型（models/item/beaker.json）：金属底圈 y 3.5..4.5；玻璃筒 y 4.5..11.5、
+        // 外径 5..11；杯沿/倒嘴 y 11.5..12.5。流体盒 x/z 5.55..10.45，竖直 4.75..11.35。
+        final float bottom = 4.75f / 16f;
+        float top = bottom + clamped * ((11.35f - 4.75f) / 16f);
+        outA[0] = 5.55f / 16f;
+        outA[1] = top;
+        outA[2] = 5.55f / 16f;
+        outA[3] = 10.45f / 16f;
+        outA[4] = bottom;
+        outA[5] = 10.45f / 16f;
+        return 1;
     }
 
     // ==================== 流体贴图 ====================

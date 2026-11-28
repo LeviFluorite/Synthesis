@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>{@link SampleVialItem}：平铺 {@code item/generated} 模型，流体画在贴图透明窗口里；</li>
  *   <li>{@link FluidVesselItem}：Blockbench 自定义物品模型（{@code models/item/beaker.json} /
  *       {@code models/item/round_bottom_flask.json}，不再 parent 方块模型），流体画在玻璃内腔，
- *       液面按填充率抬升，几何见 {@link FluidRenderUtil#vesselFluidBox}。</li>
+ *       液面按填充率抬升，几何见 {@link FluidRenderUtil#vesselFluidBoxesInto}。</li>
  * </ul>
  *
  * <p>和 {@code SyringeRenderer} 一样，进入 {@code renderByItem} 前 ItemRenderer 已经应用好相机
@@ -40,6 +40,8 @@ public class SynthesisFluidItemRenderer extends BlockEntityWithoutLevelRenderer 
      */
     private static final float[] TINT_SCRATCH = new float[4];
     private static final float[] BOX_SCRATCH = new float[6];
+    /** 烧瓶的第二段内腔（球腹），见 {@link FluidRenderUtil#vesselFluidBoxesInto}。 */
+    private static final float[] BOX_SCRATCH_B = new float[6];
     private static final float[] QUAD_SCRATCH = new float[5];
 
     public SynthesisFluidItemRenderer() {
@@ -92,9 +94,13 @@ public class SynthesisFluidItemRenderer extends BlockEntityWithoutLevelRenderer 
             return;
         }
         FluidRenderUtil.unpackTint(FluidRenderUtil.tintColor(fluid), 0.8f, TINT_SCRATCH);
-        FluidRenderUtil.vesselFluidBoxInto(kind, fill, BOX_SCRATCH);
+        int boxes = FluidRenderUtil.vesselFluidBoxesInto(kind, fill, BOX_SCRATCH, BOX_SCRATCH_B);
         FluidRenderUtil.drawFluidBox(consumer, pose.last().pose(), BOX_SCRATCH, sprite,
                 TINT_SCRATCH[0], TINT_SCRATCH[1], TINT_SCRATCH[2], TINT_SCRATCH[3], light);
+        if (boxes > 1) {
+            FluidRenderUtil.drawFluidBox(consumer, pose.last().pose(), BOX_SCRATCH_B, sprite,
+                    TINT_SCRATCH[0], TINT_SCRATCH[1], TINT_SCRATCH[2], TINT_SCRATCH[3], light);
+        }
     }
 
     /** #24：平铺模型（样品瓶）只画一个平面四边形，不画 6 面盒。 */
