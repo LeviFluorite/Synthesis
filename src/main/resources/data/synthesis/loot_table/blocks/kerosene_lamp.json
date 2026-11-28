@@ -6,7 +6,30 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "synthesis:kerosene_lamp"
+          "name": "synthesis:kerosene_lamp",
+          "functions": [
+            {
+              "function": "minecraft:copy_custom_data",
+              "source": "block_entity",
+              "ops": [
+                {
+                  "source": "TankContent",
+                  "target": "TankContent",
+                  "op": "replace"
+                },
+                {
+                  "source": "FluidStack",
+                  "target": "FluidStack",
+                  "op": "replace"
+                },
+                {
+                  "source": "IsLit",
+                  "target": "IsLit",
+                  "op": "replace"
+                }
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

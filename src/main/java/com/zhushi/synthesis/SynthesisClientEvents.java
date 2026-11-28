@@ -3,6 +3,7 @@ package com.zhushi.synthesis;
 import com.zhushi.synthesis.client.IndustrialTankShellRenderer;
 import com.zhushi.synthesis.client.SyringeItemExtensions;
 import com.zhushi.synthesis.client.SyringeItemModel;
+import com.zhushi.synthesis.content.detection.client.AcademicJournalScreen;
 import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellRenderer;
 import com.zhushi.synthesis.content.electrolysis.ElectrolyzerRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
@@ -20,6 +21,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 @EventBusSubscriber(modid = SynthesisMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -62,6 +64,14 @@ public class SynthesisClientEvents {
     public static void onRegisterEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(
                 SynthesisEntities.ARTIFICIAL_SLIME_BALL.get(), ThrownItemRenderer::new);
+    }
+
+    /**
+     * 注册物品类 GUI 的 Screen（学术期刊：物品右键打开，非方块）。
+     */
+    @SubscribeEvent
+    public static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
+        event.register(SynthesisMenus.ACADEMIC_JOURNAL.get(), AcademicJournalScreen::new);
     }
 
     /**

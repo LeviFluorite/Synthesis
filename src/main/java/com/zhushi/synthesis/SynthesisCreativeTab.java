@@ -1,5 +1,8 @@
 package com.zhushi.synthesis;
 
+import com.zhushi.synthesis.content.detection.ResearchNoteItem;
+import com.zhushi.synthesis.content.detection.SynthesisSubstances;
+import com.zhushi.synthesis.content.detection.Substance;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -111,6 +114,19 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisItems.DISTILLATION_CONTROLLER.get());
                         output.accept(SynthesisItems.LIQUEFIER_CONTROLLER.get());
                         output.accept(SynthesisItems.REACTOR_CONTROLLER.get());
+
+                        // 有机合成检测（仪器方块后续再做；笔记先按物质各给一对，方便实测）
+                        output.accept(SynthesisItems.SAMPLE_VIAL.get());
+                        output.accept(SynthesisItems.ACADEMIC_JOURNAL.get());
+                        for (Substance substance : SynthesisSubstances.sorted()) {
+                            output.accept(ResearchNoteItem.create(SynthesisItems.MASS_SPEC_NOTE.get(), substance.id()));
+                            output.accept(ResearchNoteItem.create(SynthesisItems.NMR_NOTE.get(), substance.id()));
+                        }
+                        // 物质表还没同步时（理论上只在极早期）至少给空笔记，保证创造栏可用
+                        if (SynthesisSubstances.isEmpty()) {
+                            output.accept(SynthesisItems.MASS_SPEC_NOTE.get());
+                            output.accept(SynthesisItems.NMR_NOTE.get());
+                        }
 
                     })
                     .build());

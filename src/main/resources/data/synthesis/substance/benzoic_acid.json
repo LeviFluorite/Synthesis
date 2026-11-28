@@ -1,0 +1,15 @@
+{
+  "name": "苯甲酸",
+  "formula": "C7H6O2",
+  "mass": 122,
+  "ms_peaks": [
+    { "mz": 122, "intensity": 100 },
+    { "mz": 105, "intensity": 80 },
+    { "mz": 77, "intensity": 45 }
+  ],
+  "nmr_groups": [
+    { "shift": 12.00, "integral": 1 },
+    { "shift": 7.90, "integral": 2 },
+    { "shift": 7.50, "integral": 3 }
+  ]
+}

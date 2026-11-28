@@ -1,0 +1,13 @@
+{
+  "name": "氯甲烷",
+  "formula": "CH3Cl",
+  "mass": 50,
+  "ms_peaks": [
+    { "mz": 50, "intensity": 100 },
+    { "mz": 15, "intensity": 40 },
+    { "mz": 49, "intensity": 30 }
+  ],
+  "nmr_groups": [
+    { "shift": 3.00, "integral": 3 }
+  ]
+}

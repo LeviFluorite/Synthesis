@@ -1,0 +1,15 @@
+{
+  "name": "乙酸乙酯",
+  "formula": "C4H8O2",
+  "mass": 88,
+  "ms_peaks": [
+    { "mz": 43, "intensity": 100 },
+    { "mz": 88, "intensity": 25 },
+    { "mz": 61, "intensity": 20 }
+  ],
+  "nmr_groups": [
+    { "shift": 4.10, "integral": 2 },
+    { "shift": 2.00, "integral": 3 },
+    { "shift": 1.25, "integral": 3 }
+  ]
+}

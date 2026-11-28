@@ -1,0 +1,13 @@
+{
+  "name": "苯",
+  "formula": "C6H6",
+  "mass": 78,
+  "ms_peaks": [
+    { "mz": 78, "intensity": 100 },
+    { "mz": 77, "intensity": 25 },
+    { "mz": 51, "intensity": 15 }
+  ],
+  "nmr_groups": [
+    { "shift": 7.30, "integral": 6 }
+  ]
+}

@@ -90,7 +90,11 @@ public final class ChemUnits {
             "pressure_valve",
             "electrolysis_cell",
             "electrolyzer",
-            "kerosene_lamp"             // 灯具（机器）
+            "kerosene_lamp",            // 灯具（机器）
+            "sample_vial",              // 样品瓶（容器）
+            "mass_spec_note",           // 研究笔记（数据载体）
+            "nmr_note",
+            "academic_journal"          // 学术期刊（工具/GUI 物品）
     );
 
     private ChemUnits() {

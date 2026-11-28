@@ -1,0 +1,15 @@
+{
+  "name": "乙酸",
+  "formula": "C2H4O2",
+  "mass": 60,
+  "ms_peaks": [
+    { "mz": 60, "intensity": 100 },
+    { "mz": 45, "intensity": 80 },
+    { "mz": 43, "intensity": 40 },
+    { "mz": 15, "intensity": 15 }
+  ],
+  "nmr_groups": [
+    { "shift": 11.50, "integral": 1 },
+    { "shift": 2.10, "integral": 3 }
+  ]
+}

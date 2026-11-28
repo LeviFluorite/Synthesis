@@ -1,0 +1,13 @@
+{
+  "name": "丙酮",
+  "formula": "C3H6O",
+  "mass": 58,
+  "ms_peaks": [
+    { "mz": 43, "intensity": 100 },
+    { "mz": 58, "intensity": 60 },
+    { "mz": 15, "intensity": 25 }
+  ],
+  "nmr_groups": [
+    { "shift": 2.10, "integral": 6 }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "乙二醇",
+  "formula": "C2H6O2",
+  "mass": 62,
+  "ms_peaks": [
+    { "mz": 31, "intensity": 100 },
+    { "mz": 33, "intensity": 45 },
+    { "mz": 62, "intensity": 20 }
+  ],
+  "nmr_groups": [
+    { "shift": 3.70, "integral": 4 },
+    { "shift": 3.00, "integral": 2 }
+  ]
+}

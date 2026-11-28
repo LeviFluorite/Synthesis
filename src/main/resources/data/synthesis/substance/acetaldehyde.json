@@ -1,0 +1,15 @@
+{
+  "name": "乙醛",
+  "formula": "C2H4O",
+  "mass": 44,
+  "ms_peaks": [
+    { "mz": 29, "intensity": 100 },
+    { "mz": 44, "intensity": 70 },
+    { "mz": 43, "intensity": 30 },
+    { "mz": 15, "intensity": 20 }
+  ],
+  "nmr_groups": [
+    { "shift": 9.80, "integral": 1 },
+    { "shift": 2.20, "integral": 3 }
+  ]
+}

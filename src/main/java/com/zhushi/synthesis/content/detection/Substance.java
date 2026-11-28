@@ -1,0 +1,189 @@
+package com.zhushi.synthesis.content.detection;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.GsonHelper;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 「可检测物质」的数据定义（data-driven）。
+ *
+ * <p>来源：{@code data/synthesis/substance/<id>.json}，由 {@link SubstanceReloadListener} 读取，
+ * 存进 {@link SynthesisSubstances} 的静态表，供：
+ * <ul>
+ *   <li>质谱笔记 / 氢谱笔记的 tooltip（客户端）；</li>
+ *   <li>学术期刊 GUI 的列表（客户端 + 服务端 / 后续机器逻辑）；</li>
+ *   <li>后续质谱仪 / 氢谱仪按流体 id 反查物质（{@link SynthesisSubstances#byFluid}）。</li>
+ * </ul>
+ *
+ * <p>JSON 字段（与企划一致）：
+ * <pre>{@code
+ * { "name": "乙醇", "formula": "C2H6O", "mass": 46,
+ *   "ms_peaks":   [{"mz": 31, "intensity": 100}, ...],
+ *   "nmr_groups": [{"shift": 3.7, "integral": 2}, ...],
+ *   "fluid": "synthesis:ethanol",     // 可选
+ *   "item":  "synthesis:...",          // 可选
+ * }
+ * }</pre>
+ *
+ * <p>{@code fluid} / {@code item} 目前为占位（14 种物质的流体/物品尚未加入游戏），
+ * 加载器允许缺省；等后续批次加入对应流体/物品后，在 JSON 里补上即可自动关联，
+ * 不需要改 Java 代码。
+ */
+public record Substance(
+        ResourceLocation id,
+        String name,
+        String formula,
+        int mass,
+        List<MassPeak> msPeaks,
+        List<NmrGroup> nmrGroups,
+        @Nullable ResourceLocation fluid,
+        @Nullable ResourceLocation item
+) {
+
+    /** 质谱碎片峰：m/z 与相对强度（0-100，100 = 基峰）。 */
+    public record MassPeak(int mz, int intensity) {
+    }
+
+    /** 核磁共振氢谱峰组：化学位移（ppm）与积分（氢原子数）。 */
+    public record NmrGroup(double shift, int integral) {
+    }
+
+    public Substance {
+        msPeaks = List.copyOf(msPeaks);
+        nmrGroups = List.copyOf(nmrGroups);
+    }
+
+    /** 是否有任何谱图数据（占位物质可能只有 name/formula/mass）。 */
+    public boolean hasSpectra() {
+        return !msPeaks.isEmpty() || !nmrGroups.isEmpty();
+    }
+
+    // ==================== JSON → 对象 ====================
+
+    /**
+     * 解析一条物质 JSON。
+     *
+     * @throws IllegalArgumentException JSON 结构不合法（由调用方跳过该条并记日志）
+     */
+    public static Substance fromJson(ResourceLocation id, JsonObject json) {
+        String name = GsonHelper.getAsString(json, "name").trim();
+        String formula = GsonHelper.getAsString(json, "formula").trim();
+        int mass = GsonHelper.getAsInt(json, "mass");
+        if (name.isEmpty()) throw new IllegalArgumentException("name 不能为空");
+        if (formula.isEmpty()) throw new IllegalArgumentException("formula 不能为空");
+        if (mass <= 0) throw new IllegalArgumentException("mass 必须为正整数");
+
+        List<MassPeak> peaks = new ArrayList<>();
+        if (json.has("ms_peaks") && !json.get("ms_peaks").isJsonNull()) {
+            JsonArray array = GsonHelper.getAsJsonArray(json, "ms_peaks");
+            for (JsonElement element : array) {
+                JsonObject peak = element.getAsJsonObject();
+                int mz = GsonHelper.getAsInt(peak, "mz");
+                int intensity = GsonHelper.getAsInt(peak, "intensity", 100);
+                if (mz <= 0) throw new IllegalArgumentException("ms_peaks.mz 必须为正整数");
+                peaks.add(new MassPeak(mz, Math.max(0, Math.min(100, intensity))));
+            }
+        }
+
+        List<NmrGroup> groups = new ArrayList<>();
+        if (json.has("nmr_groups") && !json.get("nmr_groups").isJsonNull()) {
+            JsonArray array = GsonHelper.getAsJsonArray(json, "nmr_groups");
+            for (JsonElement element : array) {
+                JsonObject group = element.getAsJsonObject();
+                double shift = GsonHelper.getAsDouble(group, "shift");
+                int integral = GsonHelper.getAsInt(group, "integral");
+                if (integral < 0) throw new IllegalArgumentException("nmr_groups.integral 不能为负");
+                groups.add(new NmrGroup(shift, integral));
+            }
+        }
+
+        return new Substance(id, name, formula, mass, peaks, groups,
+                readOptionalId(json, "fluid"), readOptionalId(json, "item"));
+    }
+
+    @Nullable
+    private static ResourceLocation readOptionalId(JsonObject json, String key) {
+        if (!json.has(key) || json.get(key).isJsonNull()) return null;
+        String value = GsonHelper.convertToString(json.get(key), key).trim();
+        if (value.isEmpty()) return null;
+        ResourceLocation parsed = ResourceLocation.tryParse(value);
+        if (parsed == null) throw new IllegalArgumentException(key + " 不是合法的资源 id：" + value);
+        return parsed;
+    }
+
+    // ==================== 对象 → NBT（服务端 → 客户端同步用） ====================
+
+    public CompoundTag toTag() {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", id.toString());
+        tag.putString("name", name);
+        tag.putString("formula", formula);
+        tag.putInt("mass", mass);
+        if (fluid != null) tag.putString("fluid", fluid.toString());
+        if (item != null) tag.putString("item", item.toString());
+
+        ListTag peaks = new ListTag();
+        for (MassPeak peak : msPeaks) {
+            CompoundTag entry = new CompoundTag();
+            entry.putInt("mz", peak.mz());
+            entry.putInt("intensity", peak.intensity());
+            peaks.add(entry);
+        }
+        tag.put("ms_peaks", peaks);
+
+        ListTag groups = new ListTag();
+        for (NmrGroup group : nmrGroups) {
+            CompoundTag entry = new CompoundTag();
+            entry.putDouble("shift", group.shift());
+            entry.putInt("integral", group.integral());
+            groups.add(entry);
+        }
+        tag.put("nmr_groups", groups);
+        return tag;
+    }
+
+    /**
+     * 从同步 NBT 还原。
+     *
+     * @throws IllegalArgumentException NBT 结构不合法
+     */
+    public static Substance fromTag(CompoundTag tag) {
+        ResourceLocation id = ResourceLocation.tryParse(tag.getString("id"));
+        if (id == null) throw new IllegalArgumentException("无效的物质 id：" + tag.getString("id"));
+
+        int mass = tag.getInt("mass");
+        if (mass <= 0) throw new IllegalArgumentException("mass 必须为正整数");
+
+        List<MassPeak> peaks = new ArrayList<>();
+        ListTag peakList = tag.getList("ms_peaks", Tag.TAG_COMPOUND);
+        for (int i = 0; i < peakList.size(); i++) {
+            CompoundTag entry = peakList.getCompound(i);
+            peaks.add(new MassPeak(entry.getInt("mz"), entry.getInt("intensity")));
+        }
+
+        List<NmrGroup> groups = new ArrayList<>();
+        ListTag groupList = tag.getList("nmr_groups", Tag.TAG_COMPOUND);
+        for (int i = 0; i < groupList.size(); i++) {
+            CompoundTag entry = groupList.getCompound(i);
+            groups.add(new NmrGroup(entry.getDouble("shift"), entry.getInt("integral")));
+        }
+
+        return new Substance(id, tag.getString("name"), tag.getString("formula"), mass, peaks, groups,
+                readTagId(tag, "fluid"), readTagId(tag, "item"));
+    }
+
+    @Nullable
+    private static ResourceLocation readTagId(CompoundTag tag, String key) {
+        if (!tag.contains(key, Tag.TAG_STRING)) return null;
+        return ResourceLocation.tryParse(tag.getString(key));
+    }
+}

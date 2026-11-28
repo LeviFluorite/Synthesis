@@ -1,0 +1,15 @@
+{
+  "name": "甲醇",
+  "formula": "CH4O",
+  "mass": 32,
+  "ms_peaks": [
+    { "mz": 31, "intensity": 100 },
+    { "mz": 32, "intensity": 80 },
+    { "mz": 29, "intensity": 45 },
+    { "mz": 15, "intensity": 30 }
+  ],
+  "nmr_groups": [
+    { "shift": 3.35, "integral": 3 },
+    { "shift": 2.10, "integral": 1 }
+  ]
+}

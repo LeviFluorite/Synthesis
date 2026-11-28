@@ -1,5 +1,8 @@
 package com.zhushi.synthesis;
 
+import com.zhushi.synthesis.content.detection.AcademicJournalItem;
+import com.zhushi.synthesis.content.detection.ResearchNoteItem;
+import com.zhushi.synthesis.content.detection.SampleVialItem;
 import com.zhushi.synthesis.content.distillation.DistillationControllerItem;
 import com.zhushi.synthesis.content.gas_collector.GasCollectorItem;
 import com.zhushi.synthesis.content.kerosene_lamp.KeroseneBucketItem;
@@ -45,6 +48,23 @@ public class SynthesisItems {
     /** 注射器 — 手持式药水注射工具，容量 250 mB，右键对自己注射（时长×1.5、等级+1）。必须 stacksTo(1)。 */
     public static final DeferredItem<SyringeItem> SYRINGE =
             ITEMS.register("syringe", () -> new SyringeItem(new Item.Properties().stacksTo(1)));
+
+    // ========== 有机合成检测（数据与界面基础，仪器方块后续再做）==========
+    /** 样品瓶 — 100 mB 手持采样容器，记录完整 FluidStack + 来源结构方块数 + 批次号 */
+    public static final DeferredItem<SampleVialItem> SAMPLE_VIAL =
+            ITEMS.register("sample_vial", () -> new SampleVialItem(new Item.Properties().stacksTo(16)));
+
+    /** 质谱笔记 — 记录某物质的质谱碎片数据，学术期刊「确认鉴定」的两种材料之一 */
+    public static final DeferredItem<ResearchNoteItem> MASS_SPEC_NOTE =
+            ITEMS.register("mass_spec_note", () -> ResearchNoteItem.massSpec(new Item.Properties().stacksTo(16)));
+
+    /** 氢谱笔记 — 记录某物质的核磁共振氢谱数据，学术期刊「确认鉴定」的两种材料之一 */
+    public static final DeferredItem<ResearchNoteItem> NMR_NOTE =
+            ITEMS.register("nmr_note", () -> ResearchNoteItem.nmr(new Item.Properties().stacksTo(16)));
+
+    /** 学术期刊 — 右键打开独立 GUI，查看物质鉴定状态 / 用两张笔记确认鉴定 */
+    public static final DeferredItem<AcademicJournalItem> ACADEMIC_JOURNAL =
+            ITEMS.register("academic_journal", () -> new AcademicJournalItem(new Item.Properties().stacksTo(1)));
 
     // ========== 石油产品桶 ==========
     public static final DeferredItem<CrudeOilBucketItem> CRUDE_OIL_BUCKET = bucket("crude_oil_bucket", () -> SynthesisFluids.CRUDE_OIL.get());

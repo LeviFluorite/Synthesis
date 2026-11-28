@@ -117,12 +117,14 @@ public class SynthesisBlocks {
                     .sound(net.minecraft.world.level.block.SoundType.METAL)));
 
     // ========== 煤油灯 ==========
+    // 本体只保留 6 的「基础微光」；9/12/15 由 KeroseneLampBlockEntity 按液量分档，
+    // 在灯朝口前方/上方一格动态放置 minecraft:light 提供（光源方块被清掉时灯至少还有微光）。
     public static final DeferredBlock<KeroseneLampBlock> KEROSENE_LAMP = register("kerosene_lamp",
             () -> new KeroseneLampBlock(BlockBehaviour.Properties.of()
                     .strength(2.0f, 3.0f)
                     .sound(net.minecraft.world.level.block.SoundType.LANTERN)
                     .noOcclusion()
-                    .lightLevel(state -> state.getValue(KeroseneLampBlock.LIT) ? 15 : 0)));
+                    .lightLevel(state -> state.getValue(KeroseneLampBlock.LIT) ? 6 : 0)));
 
     // ========== 电解槽 / 电解器（氯碱工艺） ==========
     public static final DeferredBlock<ElectrolysisCellBlock> ELECTROLYSIS_CELL = register("electrolysis_cell",

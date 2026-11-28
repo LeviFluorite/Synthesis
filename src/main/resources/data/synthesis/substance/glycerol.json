@@ -1,0 +1,15 @@
+{
+  "name": "甘油",
+  "formula": "C3H8O3",
+  "mass": 92,
+  "ms_peaks": [
+    { "mz": 61, "intensity": 100 },
+    { "mz": 43, "intensity": 40 },
+    { "mz": 92, "intensity": 5 }
+  ],
+  "nmr_groups": [
+    { "shift": 4.50, "integral": 2 },
+    { "shift": 3.80, "integral": 1 },
+    { "shift": 3.60, "integral": 4 }
+  ]
+}

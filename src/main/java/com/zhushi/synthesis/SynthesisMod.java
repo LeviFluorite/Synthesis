@@ -3,6 +3,8 @@ package com.zhushi.synthesis;
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.AllBlockEntityTypes;
 import com.zhushi.synthesis.content.bleaching.BleachingFanType;
+import com.zhushi.synthesis.content.detection.DetectionNetwork;
+import com.zhushi.synthesis.content.detection.SynthesisAttachments;
 import com.zhushi.synthesis.content.distillation.DistillationTankBlockEntity;
 import com.zhushi.synthesis.content.electrolysis.ElectrolysisCellBlockEntity;
 import com.zhushi.synthesis.content.kerosene_lamp.KeroseneLampBlockEntity;
@@ -40,6 +42,11 @@ public class SynthesisMod {
         // 数据组件（注射器的 synthesis:syringe_fluid）必须和物品同阶段注册，物品属性/读写才拿得到
         SyringeFluidComponents.DATA_COMPONENTS.register(modEventBus);
         SynthesisItems.ITEMS.register(modEventBus);
+        // 有机检测：物品类 GUI 的 MenuType + 玩家研究进度数据附件
+        SynthesisMenus.MENUS.register(modEventBus);
+        SynthesisAttachments.ATTACHMENT_TYPES.register(modEventBus);
+        // 有机检测：物质表同步（服务端 → 客户端）
+        modEventBus.addListener(DetectionNetwork::register);
         SynthesisBlockEntities.BLOCK_ENTITIES.register(modEventBus);
         SynthesisCreativeTab.CREATIVE_MODE_TABS.register(modEventBus);
         SynthesisWorldGen.FEATURES.register(modEventBus);

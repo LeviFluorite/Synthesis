@@ -1,0 +1,14 @@
+{
+  "name": "甲苯",
+  "formula": "C7H8",
+  "mass": 92,
+  "ms_peaks": [
+    { "mz": 91, "intensity": 100 },
+    { "mz": 92, "intensity": 70 },
+    { "mz": 65, "intensity": 15 }
+  ],
+  "nmr_groups": [
+    { "shift": 7.20, "integral": 5 },
+    { "shift": 2.30, "integral": 3 }
+  ]
+}

@@ -9,9 +9,7 @@ import com.zhushi.synthesis.SynthesisFluids;
 import com.zhushi.synthesis.SynthesisItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -20,7 +18,6 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
@@ -157,6 +154,8 @@ public class KeroseneLampBlock extends DirectionalBlock implements IBE<KeroseneL
                             player.getInventory().placeItemBackInInventory(new ItemStack(Items.BUCKET));
                         }
                         level.playSound(null, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0f, 1.0f);
+                        // 已点亮时加燃料会跨液量档位 → 立即刷新光源等级
+                        be.updateLight();
                     }
                 }
             }
@@ -169,6 +168,7 @@ public class KeroseneLampBlock extends DirectionalBlock implements IBE<KeroseneL
             if (be != null && !be.tankInventory.isEmpty() && !state.getValue(LIT)) {
                 if (!level.isClientSide) {
                     level.setBlock(pos, state.setValue(LIT, true), 3);
+                    be.updateLight();
                     if (!player.isCreative()) {
                         stack.hurtAndBreak(1, player, player.getSlotForHand(hand));
                     }
@@ -184,8 +184,10 @@ public class KeroseneLampBlock extends DirectionalBlock implements IBE<KeroseneL
     }
 
     // ========== 掉落保留流体 ==========
-    // 由战利品表通过 copy_block_entity_data 处理（覆盖所有破坏场景，含爆炸/活塞）
-    // BE.write() 已保存 IsLit + TankContent，战利品表自动复制到掉落物
+    // ① 正常挖掘/爆炸：战利品表 "copy_custom_data" 把 BE 的 TankContent/FluidStack/IsLit
+    //    复制进掉落物的 CUSTOM_DATA（见 data/synthesis/loot_table/blocks/kerosene_lamp.json）；
+    // ② 潜行扳手拆除：onSneakWrenched 里手动走同一套保存逻辑。
+    // 重新放置时由 KeroseneLampBlockItem 恢复，动态光源在下一 tick 重建。
 
     // ========== 扳手交互 ==========
 
@@ -204,10 +206,12 @@ public class KeroseneLampBlock extends DirectionalBlock implements IBE<KeroseneL
         if (state.getValue(LIT)) {
             // 已点亮 → 熄灭
             level.setBlock(pos, state.setValue(LIT, false), 3);
+            be.updateLight();
             level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.3f, 0.5f);
         } else if (!be.tankInventory.isEmpty()) {
             // 未点亮且有燃料 → 点亮
             level.setBlock(pos, state.setValue(LIT, true), 3);
+            be.updateLight();
             level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.3f, 0.6f);
         }
         return InteractionResult.SUCCESS;
@@ -225,22 +229,10 @@ public class KeroseneLampBlock extends DirectionalBlock implements IBE<KeroseneL
         if (!level.isClientSide) {
             BlockEntity be = level.getBlockEntity(pos);
             ItemStack stack = new ItemStack(this);
-            boolean hasData = false;
 
             if (be instanceof KeroseneLampBlockEntity lampBE) {
-                CompoundTag tag = new CompoundTag();
-                // 保存流体（使用 CUSTOM_DATA 避免 DataFixer 误识别崩溃）
-                if (!lampBE.tankInventory.isEmpty()) {
-                    tag.put("TankContent", lampBE.tankInventory.writeToNBT(level.registryAccess(), new CompoundTag()));
-                }
-                // 保存点亮状态
-                if (state.getValue(LIT)) {
-                    tag.putBoolean("IsLit", true);
-                }
-                if (!tag.isEmpty()) {
-                    stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-                    hasData = true;
-                }
+                // 与战利品表完全相同的载体：CUSTOM_DATA.TankContent（完整 FluidStack NBT）+ IsLit
+                KeroseneLampBlockItem.saveLampData(stack, lampBE, state.getValue(LIT), level.registryAccess());
             }
 
             // 移除方块
