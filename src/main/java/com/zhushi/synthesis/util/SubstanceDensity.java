@@ -2,10 +2,15 @@ package com.zhushi.synthesis.util;
 
 import com.zhushi.synthesis.content.detection.Substance;
 import com.zhushi.synthesis.content.detection.SynthesisSubstances;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 物质密度查询 —— 「密度」这件事的<b>唯一口径</b>（#22）。
@@ -70,6 +75,47 @@ public final class SubstanceDensity {
     private SubstanceDensity() {
     }
 
+    // ==================== 渲染热路径缓存（#26 渲染/显存审计） ====================
+
+    /**
+     * 物质表反查缓存。
+     *
+     * <p><b>为什么需要</b>：{@link SynthesisSubstances#byFluid} / {@code byItem} 是
+     * 「registry 反查 + 对全部物质线性扫描 + {@code Optional} 装箱」，而
+     * {@code GlassContentsRenderer} 的<b>每帧</b>密度排序里，每次比较都要查 2~4 次密度
+     * （液/气判定 + 排序键），一个 4 罐的反应釜一帧就要查几十次、每次扫十几条物质。
+     * 这里按「流体 / 物品对象」缓存查表结果（Fluid / Item 没有重写 equals，等于按实例缓存），
+     * 命中后一次 ConcurrentHashMap.get 即可。</p>
+     *
+     * <p><b>失效</b>：{@link SynthesisSubstances#applyServer} 每次整体替换物质表的 Map 实例，
+     * 这里用 {@code all() != cachedTable} 判定并整体清空缓存 —— 资源重载 / 客户端同步后自动失效，
+     * 不需要额外的版本号字段。</p>
+     *
+     * <p><b>注意</b>：只缓存「物质表反查」这一步（只取决于 registry 对象 + 表内容），
+     * 不缓存 FluidType 密度等其它来源的组合结果之外的任何可变东西。</p>
+     */
+    private static volatile Map<ResourceLocation, Substance> cachedTable = Map.of();
+    private static final Map<Fluid, Double> TABLE_FLUID_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Fluid, Double> GAS_ORDER_CACHE = new ConcurrentHashMap<>();
+    private static final Map<Item, Double> TABLE_ITEM_CACHE = new ConcurrentHashMap<>();
+
+    /** 物质表换了（资源重载 / 客户端同步）就清空缓存。双检锁：热路径只有一次 volatile 读 + 引用比较。 */
+    private static void ensureTableCache() {
+        Map<ResourceLocation, Substance> table = SynthesisSubstances.all();
+        if (table == cachedTable) {
+            return;
+        }
+        synchronized (SubstanceDensity.class) {
+            if (table == cachedTable) {
+                return;
+            }
+            TABLE_FLUID_CACHE.clear();
+            GAS_ORDER_CACHE.clear();
+            TABLE_ITEM_CACHE.clear();
+            cachedTable = table;
+        }
+    }
+
     // ==================== 物质表（无兜底） ====================
 
     /**
@@ -79,7 +125,12 @@ public final class SubstanceDensity {
      */
     public static double tableDensityOfFluid(@Nullable Fluid fluid) {
         if (fluid == null) return UNKNOWN;
-        return SynthesisSubstances.byFluid(fluid).map(SubstanceDensity::validDensity).orElse(UNKNOWN);
+        ensureTableCache();
+        Double cached = TABLE_FLUID_CACHE.get(fluid);
+        if (cached != null) return cached;
+        double value = SynthesisSubstances.byFluid(fluid).map(SubstanceDensity::validDensity).orElse(UNKNOWN);
+        TABLE_FLUID_CACHE.put(fluid, value);
+        return value;
     }
 
     /** {@link #tableDensityOfFluid(Fluid)} 的 {@link FluidStack} 便捷重载。 */
@@ -95,7 +146,13 @@ public final class SubstanceDensity {
      */
     public static double tableDensityOfItem(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty()) return UNKNOWN;
-        return SynthesisSubstances.byItem(stack.getItem()).map(SubstanceDensity::validDensity).orElse(UNKNOWN);
+        Item item = stack.getItem();
+        ensureTableCache();
+        Double cached = TABLE_ITEM_CACHE.get(item);
+        if (cached != null) return cached;
+        double value = SynthesisSubstances.byItem(item).map(SubstanceDensity::validDensity).orElse(UNKNOWN);
+        TABLE_ITEM_CACHE.put(item, value);
+        return value;
     }
 
     /** 物质表是否给了该流体的有效密度（{@code > 0}）。 */
@@ -160,9 +217,13 @@ public final class SubstanceDensity {
      */
     public static double orderingDensityOfGas(@Nullable Fluid fluid) {
         if (fluid == null) return 0.0;
+        ensureTableCache();
+        Double cached = GAS_ORDER_CACHE.get(fluid);
+        if (cached != null) return cached;
         double known = tableDensityOfFluid(fluid);
-        if (known > 0.0) return known;
-        return mapGasTypeDensity(fluid.getFluidType().getDensity());
+        double value = known > 0.0 ? known : mapGasTypeDensity(fluid.getFluidType().getDensity());
+        GAS_ORDER_CACHE.put(fluid, value);
+        return value;
     }
 
     /**

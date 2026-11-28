@@ -23,28 +23,49 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 手持煤油灯的客户端动态光源（1.1.6 #19）。
+ * 手持煤油灯的客户端动态光源（1.1.6 #19 引入，1.1.7 #23 修闪烁）。
  *
  * <p>服务端的方块灯用 {@code minecraft:light} 提供光照；但灯被拆下来变成物品拿在手里后，
  * 物品没有方块实体、不会发光，所以这里在<b>客户端 tick</b> 里检测主手/副手是否拿着
- * 「已点亮且还有油」的煤油灯，在玩家脚边动态放置一颗客户端 {@code minecraft:light}，并随时把旧的那颗删掉。</p>
+ * 「已点亮且还有油」的煤油灯，在玩家身边动态放置一颗客户端 {@code minecraft:light}。</p>
  *
- * <p><b>只在客户端执行</b>：{@code ClientLevel.setBlock} 改的是客户端本地世界，不会发给服务端，
- * 也不影响任何人的服务端方块状态；玩家走得离该格远了、切换物品、熄灭/空灯、换维度/退出世界时
- * 都会把上一颗光删掉（见 {@link #apply} / {@link #removeTracked} / {@link #forget}）。</p>
+ * <p><b>#23「手持灯光一闪一闪」的两个根因（都已在此修掉）：</b></p>
+ * <ol>
+ *   <li><b>选格把自己上一轮的光当成「被占用」</b>：旧版只认 {@code isAir()} 的格子，
+ *       于是放好光后「脚所在格」里是 {@code LIGHT} 而不是空气，下一轮目标被挤到「眼所在格」；
+ *       删掉脚格的光后脚格又变回空气，目标再挤回脚格 —— 每 2 tick 在脚/眼两格之间来回搬家，
+ *       等于 5 次/秒的位置闪烁；</li>
+ *   <li><b>换格时先删后放</b>：旧版先 {@code removeTracked}（删旧光）再放新光，
+ *       同一 tick 内存在「旧光已删、新光未放」的空档，客户端光照引擎会先看到一块变暗再变亮。</li>
+ * </ol>
+ *
+ * <p><b>现在的不变量（每次刷新只做以下之一）：</b></p>
+ * <ul>
+ *   <li>位置和等级都没变 → <b>一个方块更新都不发</b>（{@link #apply} 直接 return）；</li>
+ *   <li>只有等级变（液量跨档）→ 同格 {@code setBlock} 直接覆盖新等级，<b>不删</b>；</li>
+ *   <li>只有位置变（玩家真的挪了格、或当前格被别的东西占了）→ <b>先放新光，再删旧光</b>；</li>
+ *   <li>选格用<b>固定优先级</b>（脚 → 眼 → 头顶 → 身上 → 脚边四邻），且<b>自己上一轮放的那颗
+ *       light 仍算该格可用</b>——所以站定不动时目标格恒定，只有当前格失效（被别的方块占了 /
+ *       区块卸载）或玩家位置真的变了才会换格；</li>
+ *   <li>换手 / 熄灭 / 空油 / 换维度 / 退出世界 → 删掉自己那颗光（{@link #removeTracked} /
+ *       {@link #forget}）。</li>
+ * </ul>
+ *
+ * <p><b>只在客户端执行</b>：{@code ClientLevel.setBlock} 改的是客户端本地世界，不会发给服务端。
+ * 也正因如此，客户端方块被服务端数据覆盖（例如玩家在脚下放了方块、区块重载）后，
+ * 下一轮会检测到并原地补回或换格。</p>
  *
  * <p>几个刻意的取舍：</p>
  * <ul>
  *   <li>光放在<b>脚所在格</b>（其次眼睛/头顶/水平四邻）而不是眼高——贴地放，地面/桌面的照亮范围最大；</li>
- *   <li>如果目标格本来就有 {@code minecraft:light}（多半是旁边真的有方块灯自己放的光），
- *       <b>不覆盖、不认领</b>，避免把服务端灯的光在客户端误删；</li>
- *   <li>只处理本地玩家（{@code Minecraft#player}），别的玩家手里的灯不会在本客户端发光——这是纯客户端方案的固有限制。</li>
+ *   <li>只在目标格是<b>空气</b>时才放；如果那一格已经有别的方块（包括别人放的光），不覆盖，换下一格；</li>
+ *   <li>只处理本地玩家（{@code Minecraft#player}），别的玩家手里的灯不会在本客户端发光——纯客户端方案的固有限制。</li>
  * </ul>
  */
 @EventBusSubscriber(modid = SynthesisMod.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class KeroseneLampHeldLight {
 
-    /** 客户端动态光源刷新间隔：2 tick 一次（10 次/秒），兼顾跟手与开销 */
+    /** 客户端动态光源刷新间隔：2 tick 一次（10 次/秒），兼顾跟手与开销；内容没变时不会产生任何方块更新 */
     private static final int UPDATE_INTERVAL = 2;
 
     private static int tickCounter;
@@ -76,16 +97,19 @@ public final class KeroseneLampHeldLight {
         if (level != trackedLevel) {
             // 换维度 / 重连：旧世界的记录作废（旧 ClientLevel 已被丢弃，无法也无需再删方块）
             trackedLevel = level;
-            trackedPos = null;
-            trackedOwned = false;
-            trackedLightLevel = 0;
+            clearTracking();
         }
 
         if (++tickCounter < UPDATE_INTERVAL) return;
         tickCounter = 0;
 
         int desired = desiredLightLevel(player, level);
-        BlockPos target = desired > 0 ? findClientLightPos(level, player) : null;
+        if (desired <= 0) {
+            // 换手 / 熄灭 / 空油：删掉我们放的光
+            removeTracked(level);
+            return;
+        }
+        BlockPos target = resolveTarget(level, player);
         apply(level, target, desired);
     }
 
@@ -105,86 +129,125 @@ public final class KeroseneLampHeldLight {
         return KeroseneLampLight.levelFor(fluid, true);
     }
 
-    // ========== 位置：贴地优先 ==========
+    // ========== 位置：固定优先级 + 贴地优先 ==========
 
+    /**
+     * 选出这一轮光源应该在哪一格；只有当前格真的不能用了才会换格。
+     *
+     * <p>优先级固定为：脚所在格 → 眼所在格 → 头顶 → 身上 → 脚边四邻（北/东/南/西）。
+     * 与前两版的关键区别：<b>候选格如果是「我们上一轮自己放的那颗 light」，视为可用</b>。
+     * 否则它会因为不再是空气而被跳过，导致目标在脚格和眼格之间来回跳（#23 闪烁根因）。</p>
+     */
     @Nullable
-    private static BlockPos findClientLightPos(ClientLevel level, Player player) {
+    private static BlockPos resolveTarget(ClientLevel level, Player player) {
+        for (BlockPos candidate : candidates(player)) {
+            if (!level.isLoaded(candidate)) continue;
+            BlockState state = level.getBlockState(candidate);
+            if (state.isAir()) return candidate;
+            // 不是空气，但可能就是我们自己上一轮放的光：那这格仍然可用，不能因此把目标挤到下一格
+            if (isOurLight(candidate, state)) return candidate;
+        }
+        return null;
+    }
+
+    /** 固定顺序的候选格列表（不依赖集合/哈希顺序，保证每次刷新结果一致）。 */
+    private static List<BlockPos> candidates(Player player) {
         BlockPos feet = player.blockPosition();
-        net.minecraft.world.phys.Vec3 eyePosition = player.getEyePosition();
-        BlockPos eye = BlockPos.containing(eyePosition.x, eyePosition.y, eyePosition.z);
+        BlockPos eye = BlockPos.containing(player.getEyePosition());
 
         List<BlockPos> candidates = new ArrayList<>(8);
         candidates.add(feet);            // 贴地：地面/桌面照得最远
-        candidates.add(eye);             // 眼所在格（一般和头同格）
+        candidates.add(eye);             // 眼所在格（一般是脚上一格）
         candidates.add(eye.above());     // 头顶
         candidates.add(feet.above());    // 身上
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             candidates.add(feet.relative(direction));  // 脚边四邻
         }
+        return candidates;
+    }
 
-        for (BlockPos candidate : candidates) {
-            if (!level.isLoaded(candidate)) continue;
-            if (level.getBlockState(candidate).isAir()) return candidate;
-        }
-        return null;
+    /** 这一格是不是「我们上一轮自己放的、且仍登记在案」的光源格。 */
+    private static boolean isOurLight(BlockPos pos, BlockState state) {
+        return trackedOwned && pos.equals(trackedPos) && state.is(Blocks.LIGHT);
     }
 
     // ========== 放置 / 更新 / 清理 ==========
 
+    /**
+     * 把客户端光源收敛到「目标格 + 目标等级」。位置/等级都没变时不做任何方块更新。
+     */
     private static void apply(ClientLevel level, @Nullable BlockPos target, int desired) {
-        if (target == null || desired <= 0) {
+        if (target == null) {
             removeTracked(level);
             return;
         }
 
-        if (target.equals(trackedPos)) {
+        // —— A. 位置没变：同格处理，绝不先删后放 ——
+        if (target.equals(trackedPos) && trackedOwned) {
             BlockState state = level.getBlockState(target);
-            if (!trackedOwned) {
-                // 这格当初是服务端灯自己放的 light（或别的来源）：不覆盖、不认领
-                if (state.is(Blocks.LIGHT)) return;
-                // 他人的光没了（比如那盏灯熄了）：丢掉记录，继续走下面的重建逻辑
-                trackedPos = null;
-                trackedLightLevel = 0;
-            } else if (state.is(Blocks.LIGHT)
-                    && state.getValue(LightBlock.LEVEL) == trackedLightLevel) {
-                if (trackedLightLevel == desired) return;
-                level.setBlock(target, state.setValue(LightBlock.LEVEL, desired), 3);
+            if (state.is(Blocks.LIGHT)) {
+                if (state.getValue(LightBlock.LEVEL) == desired) {
+                    // 位置 + 等级都没变 → 完全不动（#23 的核心要求：不发任何 setBlock）
+                    return;
+                }
+                // 只有等级变：同格 setBlock 覆盖，客户端光照引擎看不到「空档」
+                level.setBlock(target, lightState(desired), 3);
                 trackedLightLevel = desired;
                 return;
-            } else {
-                // 我们的光源格被别的方块覆盖了（服务器方块更新等）：丢掉记录，下一轮重建
-                trackedPos = null;
-                trackedOwned = false;
-                trackedLightLevel = 0;
             }
+            if (state.isAir()) {
+                // 我们的光被外部清掉了（区块重载 / 客户端数据被覆盖）：原地补回，不动位置
+                level.setBlock(target, lightState(desired), 3);
+                trackedLightLevel = desired;
+                return;
+            }
+            // 被别的方块占了（极罕见）：丢掉记录，下面按换格流程处理
+            clearTracking();
         }
 
-        removeTracked(level);
-
-        BlockState state = level.getBlockState(target);
-        if (state.is(Blocks.LIGHT)) {
-            // 目标格已有光：可能是服务端方块灯放的，保持原样、不认领
-            trackedPos = target.immutable();
-            trackedOwned = false;
-            trackedLightLevel = 0;
+        // —— B. 换格：先放新光，再删旧光（同 tick 内不出现「旧光已删、新光未放」的空档）——
+        if (!level.getBlockState(target).isAir()) {
+            // 目标格不是空气（不该发生：resolveTarget 只返回空气格或我们自己的光格）：
+            // 本 tick 宁可什么都不动，下个 tick 重新选格
             return;
         }
-        if (!state.isAir()) return;
 
-        level.setBlock(target, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, desired), 3);
+        BlockPos oldPos = trackedPos;
+        int oldLevel = trackedLightLevel;
+        boolean oldOwned = trackedOwned;
+
+        level.setBlock(target, lightState(desired), 3);   // ① 先放新光
         trackedPos = target.immutable();
         trackedOwned = true;
         trackedLightLevel = desired;
+
+        if (oldOwned && oldPos != null && !oldPos.equals(target)) {
+            removeOwnedLight(level, oldPos, oldLevel);     // ② 再删旧光
+        }
     }
 
-    /** 删掉我们上一轮放的那颗客户端 light（只删「位置 + 等级都对得上、且确实是我们放的」）。 */
+    /** 删掉我们上一轮放的那颗客户端 light，并清空记录（换手 / 熄灭 / 空油时用）。 */
     private static void removeTracked(ClientLevel level) {
-        if (trackedPos != null && trackedOwned) {
-            BlockState state = level.getBlockState(trackedPos);
-            if (state.is(Blocks.LIGHT) && state.getValue(LightBlock.LEVEL) == trackedLightLevel) {
-                level.setBlock(trackedPos, Blocks.AIR.defaultBlockState(), 3);
-            }
+        if (trackedOwned && trackedPos != null) {
+            removeOwnedLight(level, trackedPos, trackedLightLevel);
         }
+        clearTracking();
+    }
+
+    /** 只删「位置 + 等级都对得上、且确实是我们放的」那颗 light，绝不碰现场别的光。 */
+    private static void removeOwnedLight(ClientLevel level, BlockPos pos, int lightLevel) {
+        if (!level.isLoaded(pos)) return;
+        BlockState state = level.getBlockState(pos);
+        if (state.is(Blocks.LIGHT) && state.getValue(LightBlock.LEVEL) == lightLevel) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        }
+    }
+
+    private static BlockState lightState(int level) {
+        return Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, level);
+    }
+
+    private static void clearTracking() {
         trackedPos = null;
         trackedOwned = false;
         trackedLightLevel = 0;
@@ -193,8 +256,6 @@ public final class KeroseneLampHeldLight {
     /** 换世界/退出世界：旧世界已不可达，只清记录。 */
     private static void forget() {
         trackedLevel = null;
-        trackedPos = null;
-        trackedOwned = false;
-        trackedLightLevel = 0;
+        clearTracking();
     }
 }

@@ -47,31 +47,89 @@ public final class FluidRenderUtil {
                     .setWriteMaskState(RenderStateShard.COLOR_WRITE)
                     .createCompositeState(false));
 
+    /**
+     * 世界内（方块实体）流体内容物的<b>唯一</b>共享渲染层。
+     *
+     * <p>值就是 {@link RenderType#translucent()} 的静态单例（1.21.1 里
+     * {@code RenderType.TRANSLUCENT} 是 {@code public static final} 字段，
+     * {@code translucent()} 只是 return 它，不会新建对象），这里提升为常量纯粹是为了
+     * <b>统一调用点</b>：半透明 RenderType 在 Iris 光影下每个 RenderType 对应一套
+     * shader program / 缓冲状态，<b>任何 {@code RenderType.create(...)} 或
+     * {@code RenderType.translucent()} 的新建都绝不能出现在每帧路径上</b>。
+     * 新增的世界内流体渲染请一律用这个常量（或复用已有静态常量），不要就地 {@code create}。</p>
+     */
+    public static final RenderType WORLD_FLUID_RENDER_TYPE = RenderType.translucent();
+
     // ==================== 几何区域 ====================
 
     /**
-     * 样品瓶（平铺 item/generated 模型）内部空腔：
-     * 贴图里透明像素区域是第 5..12 行（0 在最上），映射到模型 y ∈ [0.1875, 0.6875]；
-     * x ∈ [5/16, 11/16]，z 平面在 item/generated 的 7.5/16 ~ 8.5/16 之间。
+     * 样品瓶（平铺 {@code item/generated} 模型）的透明窗口（#24）。
+     *
+     * <p>贴图 {@code textures/item/sample_vial.png} 的瓶身内腔是第 5..12 行、第 5..10 列的
+     * <b>完全透明</b>像素；映射到物品模型空间就是 x ∈ [5/16, 11/16]、y ∈ [3/16, 11/16]
+     * （y 轴向上，行号从上往下）。流体<b>只画成这个窗口里的一整块平面四边形</b>（不再画 3D
+     * 长方体）：平铺物品只有 1px 厚，画 3D 盒会在斜视角度露出顶/底/侧面，正是 #24 里
+     * 「流体从瓶子边上穿出来」的来源。</p>
+     *
+     * @param fill 0..1 充盈率，液面从窗口底部（3/16）往上抬，满液正好到 11/16
+     * @return {x0, yTop, z, x1, yBottom}（z 取物品平面中心 8/16）
      */
-    public static float[] vialFluidBox(float fill) {
-        return new float[]{5 / 16f, 0.1875f + fill * 0.5f, 7.5f / 16f - 0.001f,
-                11 / 16f, 0.1875f, 8.5f / 16f + 0.001f};
+    public static float[] vialFluidQuad(float fill) {
+        float[] quad = new float[5];
+        vialFluidQuadInto(fill, quad);
+        return quad;
+    }
+
+    /**
+     * {@link #vialFluidQuad} 的<b>零分配</b>版本：结果写进调用方复用的数组（长度 &gt;= 5）。
+     * 物品渲染每帧都跑，热路径请用这个，别每帧 {@code new float[]}。
+     */
+    public static void vialFluidQuadInto(float fill, float[] out) {
+        float bottom = 3 / 16f;
+        float top = bottom + Math.min(1f, Math.max(0f, fill)) * (8f / 16f);
+        out[0] = 5 / 16f;
+        out[1] = top;
+        out[2] = 8 / 16f;
+        out[3] = 11 / 16f;
+        out[4] = bottom;
     }
 
     /** 方块空间（0..1）里容器内部空腔：不同容器用不同近似几何，液面按 fill 从底部抬升。 */
     public static float[] vesselFluidBox(VesselKind kind, float fill) {
+        float[] box = new float[6];
+        vesselFluidBoxInto(kind, fill, box);
+        return box;
+    }
+
+    /**
+     * {@link #vesselFluidBox} 的<b>零分配</b>版本：结果写进调用方复用的数组（长度 &gt;= 6）。
+     * 顺序同 {@link #drawFluidBox}：{x0, yTop, z0, x1, yBottom, z1}。
+     */
+    public static void vesselFluidBoxInto(VesselKind kind, float fill, float[] out) {
         float clamped = Math.min(1f, Math.max(0f, fill));
         if (kind == VesselKind.ROUND_BOTTOM_FLASK) {
-            // 圆底球体近似：内径 x/z ∈ [5/16, 11/16]，底部从 1.5/16 起，最高到 11.5/16
-            float bottom = 1.5f / 16f;
-            float top = bottom + clamped * (10f / 16f);
-            return new float[]{5 / 16f, top, 5 / 16f, 11 / 16f, bottom, 11 / 16f};
+            // 圆底烧瓶（#25 新模型）：腹体直筒 y 2.5..9.5、壁厚 1px → 内腔 x/z ∈ [4.5, 11.5]；
+            // 流体盒比内腔再收 0.1px 防共面闪烁，竖直区间 [2.6, 9.4]（肩部收口之下，圆底收口之上）
+            float bottom = 2.6f / 16f;
+            float top = bottom + clamped * (6.8f / 16f);
+            out[0] = 4.6f / 16f;
+            out[1] = top;
+            out[2] = 4.6f / 16f;
+            out[3] = 11.4f / 16f;
+            out[4] = bottom;
+            out[5] = 11.4f / 16f;
+            return;
         }
-        // 烧杯：内径 x/z ∈ [4/16, 12/16]，底部 1/16，最高 9/16
-        float bottom = 1 / 16f;
-        float top = bottom + clamped * (8f / 16f);
-        return new float[]{4 / 16f, top, 4 / 16f, 12 / 16f, bottom, 12 / 16f};
+        // 烧杯：直筒，壁厚 1px，内腔 x/z ∈ [4, 12]，底 1px（金属底盘上表面 y=1）；
+        // 竖直区间 [1.1, 9.7]
+        float bottom = 1.1f / 16f;
+        float top = bottom + clamped * (8.6f / 16f);
+        out[0] = 4.1f / 16f;
+        out[1] = top;
+        out[2] = 4.1f / 16f;
+        out[3] = 11.9f / 16f;
+        out[4] = bottom;
+        out[5] = 11.9f / 16f;
     }
 
     // ==================== 流体贴图 ====================
@@ -89,22 +147,35 @@ public final class FluidRenderUtil {
         return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(still);
     }
 
-    /** 流体 ARGB tint → {r, g, b, a}（水等 alpha 位为 0 的按不透明处理）。 */
-    public static float[] tint(FluidStack fluid, float defaultAlpha) {
-        int tint = IClientFluidTypeExtensions.of(fluid.getFluid()).getTintColor(fluid);
-        float r = ((tint >> 16) & 0xFF) / 255f;
-        float g = ((tint >> 8) & 0xFF) / 255f;
-        float b = (tint & 0xFF) / 255f;
+    /** 流体 ARGB tint（只查询、不拆包、不分配）。 */
+    public static int tintColor(FluidStack fluid) {
+        return IClientFluidTypeExtensions.of(fluid.getFluid()).getTintColor(fluid);
+    }
+
+    /**
+     * 把 {@link #tintColor} 的 ARGB 拆成 {r, g, b, a} 写进调用方复用的数组（长度 &gt;= 4）。
+     * <b>渲染热路径用这个，别每帧 {@code new float[4]}</b>。
+     */
+    public static void unpackTint(int tint, float defaultAlpha, float[] out) {
+        out[0] = ((tint >> 16) & 0xFF) / 255f;
+        out[1] = ((tint >> 8) & 0xFF) / 255f;
+        out[2] = (tint & 0xFF) / 255f;
         int a8 = (tint >>> 24) & 0xFF;
-        float a = a8 == 0 ? defaultAlpha : a8 / 255f;
-        return new float[]{r, g, b, a};
+        out[3] = a8 == 0 ? defaultAlpha : a8 / 255f;
+    }
+
+    /** 流体 ARGB tint → {r, g, b, a}（水等 alpha 位为 0 的按不透明处理）。非热路径便捷方法。 */
+    public static float[] tint(FluidStack fluid, float defaultAlpha) {
+        float[] out = new float[4];
+        unpackTint(tintColor(fluid), defaultAlpha, out);
+        return out;
     }
 
     // ==================== 绘制 ====================
 
     /**
      * 画一个流体长方体（6 面）。box 顺序：{x0, yTop, z0, x1, yBottom, z1}（与
-     * {@link #vialFluidBox} / {@link #vesselFluidBox} 一致；yTop &gt; yBottom）。
+     * {@link #vesselFluidBox} 一致；yTop &gt; yBottom）。
      */
     public static void drawFluidBox(VertexConsumer consumer, Matrix4f matrix, float[] box,
                                     TextureAtlasSprite sprite, float r, float g, float b, float a,
@@ -138,6 +209,29 @@ public final class FluidRenderUtil {
         // 西（−X）
         quad(consumer, matrix, x0, yBottom, z1, x0, yTop, z1, x0, yTop, z0, x0, yBottom, z0,
                 u0, v0, u0, v0, u1, v0, u1, v1, r, g, b, a, lu, lv, -1, 0, 0);
+    }
+
+    /**
+     * 画一个<b>平铺</b>的流体四边形（#24 样品瓶）：只占一个竖直平面，不画顶/底/侧面，
+     * 因此在物品平面（{@code item/generated} 只有 1px 厚）里不会露出任何侧边。
+     *
+     * @param quad {@link #vialFluidQuad} 返回的 {@code {x0, yTop, z, x1, yBottom}}
+     */
+    public static void drawFluidQuad(VertexConsumer consumer, Matrix4f matrix, float[] quad,
+                                     TextureAtlasSprite sprite, float r, float g, float b, float a,
+                                     int light) {
+        if (sprite == null || quad == null || quad[1] <= quad[4] + 0.0001f) {
+            return;
+        }
+        float x0 = quad[0], yTop = quad[1], z = quad[2];
+        float x1 = quad[3], yBottom = quad[4];
+        int lu = light & 0xFFFF;
+        int lv = (light >>> 16) & 0xFFFF;
+        float u0 = sprite.getU0(), u1 = sprite.getU1();
+        float v0 = sprite.getV0(), v1 = sprite.getV1();
+        // 单面即可：ITEM_RENDER_TYPE 是 NO_CULL，正反都可见（不写深度，也不会和玻璃抢排序）
+        quad(consumer, matrix, x0, yBottom, z, x0, yTop, z, x1, yTop, z, x1, yBottom, z,
+                u0, v1, u0, v0, u1, v0, u1, v1, r, g, b, a, lu, lv, 0, 0, 1);
     }
 
     /** 一个四边形；顶点格式 {@link DefaultVertexFormat#BLOCK}（pos / color / uv0 / uv2 / normal）。 */

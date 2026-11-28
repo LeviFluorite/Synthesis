@@ -1,9 +1,12 @@
 package com.zhushi.synthesis;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -57,9 +60,9 @@ public class SynthesisFluids {
                     tex("petroleum_gas_still"), tex("petroleum_gas_flow"), 0xF080B0D0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> PETROLEUM_GAS = FLUIDS.register("petroleum_gas",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.PETROLEUM_GAS_PROPS));
+            () -> new GasSource(SynthesisFluids.PETROLEUM_GAS_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> PETROLEUM_GAS_FLOWING = FLUIDS.register("petroleum_gas_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.PETROLEUM_GAS_PROPS));
+            () -> new GasFlowing(SynthesisFluids.PETROLEUM_GAS_PROPS));
     static final BaseFlowingFluid.Properties PETROLEUM_GAS_PROPS = makeProps(PETROLEUM_GAS_FLUID_TYPE, PETROLEUM_GAS, PETROLEUM_GAS_FLOWING, SynthesisItems.PETROLEUM_GAS_BUCKET, SynthesisBlocks.PETROLEUM_GAS_BLOCK);
 
     // ===================== 液化石油气 =====================
@@ -145,9 +148,9 @@ public class SynthesisFluids {
                     tex("ethylene_still"), tex("ethylene_flow"), 0xF0C8E0D0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> ETHYLENE = FLUIDS.register("ethylene",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.ETHYLENE_PROPS));
+            () -> new GasSource(SynthesisFluids.ETHYLENE_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> ETHYLENE_FLOWING = FLUIDS.register("ethylene_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.ETHYLENE_PROPS));
+            () -> new GasFlowing(SynthesisFluids.ETHYLENE_PROPS));
     static final BaseFlowingFluid.Properties ETHYLENE_PROPS = makeProps(ETHYLENE_FLUID_TYPE, ETHYLENE, ETHYLENE_FLOWING, SynthesisItems.ETHYLENE_BUCKET, SynthesisBlocks.ETHYLENE_BLOCK);
 
     // ===================== 混合三碳烃（气体） =====================
@@ -156,9 +159,9 @@ public class SynthesisFluids {
                     tex("mixed_c3_still"), tex("mixed_c3_flow"), 0xF0A0C0E0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> MIXED_C3 = FLUIDS.register("mixed_c3",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.MIXED_C3_PROPS));
+            () -> new GasSource(SynthesisFluids.MIXED_C3_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> MIXED_C3_FLOWING = FLUIDS.register("mixed_c3_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.MIXED_C3_PROPS));
+            () -> new GasFlowing(SynthesisFluids.MIXED_C3_PROPS));
     static final BaseFlowingFluid.Properties MIXED_C3_PROPS = makeProps(MIXED_C3_FLUID_TYPE, MIXED_C3, MIXED_C3_FLOWING, SynthesisItems.MIXED_C3_BUCKET, SynthesisBlocks.MIXED_C3_BLOCK);
 
     // ===================== 混合四碳烃（气体） =====================
@@ -167,9 +170,9 @@ public class SynthesisFluids {
                     tex("mixed_c4_still"), tex("mixed_c4_flow"), 0xF080B0E0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> MIXED_C4 = FLUIDS.register("mixed_c4",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.MIXED_C4_PROPS));
+            () -> new GasSource(SynthesisFluids.MIXED_C4_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> MIXED_C4_FLOWING = FLUIDS.register("mixed_c4_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.MIXED_C4_PROPS));
+            () -> new GasFlowing(SynthesisFluids.MIXED_C4_PROPS));
     static final BaseFlowingFluid.Properties MIXED_C4_PROPS = makeProps(MIXED_C4_FLUID_TYPE, MIXED_C4, MIXED_C4_FLOWING, SynthesisItems.MIXED_C4_BUCKET, SynthesisBlocks.MIXED_C4_BLOCK);
 
     // ===================== 粗苯 =====================
@@ -200,9 +203,9 @@ public class SynthesisFluids {
                     tex("crude_coal_gas_still"), tex("crude_coal_gas_flow"), 0xF0C0A080, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> CRUDE_COAL_GAS = FLUIDS.register("crude_coal_gas",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.CRUDE_COAL_GAS_PROPS));
+            () -> new GasSource(SynthesisFluids.CRUDE_COAL_GAS_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> CRUDE_COAL_GAS_FLOWING = FLUIDS.register("crude_coal_gas_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.CRUDE_COAL_GAS_PROPS));
+            () -> new GasFlowing(SynthesisFluids.CRUDE_COAL_GAS_PROPS));
     static final BaseFlowingFluid.Properties CRUDE_COAL_GAS_PROPS = makeProps(CRUDE_COAL_GAS_FLUID_TYPE, CRUDE_COAL_GAS, CRUDE_COAL_GAS_FLOWING, SynthesisItems.CRUDE_COAL_GAS_BUCKET, SynthesisBlocks.CRUDE_COAL_GAS_BLOCK);
 
     // ===================== 煤焦油 =====================
@@ -222,9 +225,9 @@ public class SynthesisFluids {
                     tex("coal_gas_still"), tex("coal_gas_flow"), 0xF0E0E8F0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> COAL_GAS = FLUIDS.register("coal_gas",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.COAL_GAS_PROPS));
+            () -> new GasSource(SynthesisFluids.COAL_GAS_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> COAL_GAS_FLOWING = FLUIDS.register("coal_gas_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.COAL_GAS_PROPS));
+            () -> new GasFlowing(SynthesisFluids.COAL_GAS_PROPS));
     static final BaseFlowingFluid.Properties COAL_GAS_PROPS = makeProps(COAL_GAS_FLUID_TYPE, COAL_GAS, COAL_GAS_FLOWING, SynthesisItems.COAL_GAS_BUCKET, SynthesisBlocks.COAL_GAS_BLOCK);
 
     // ===================== 液化乙烯 =====================
@@ -244,9 +247,9 @@ public class SynthesisFluids {
                     tex("water_gas_still"), tex("water_gas_flow"), 0xF0C8E0D8, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> WATER_GAS = FLUIDS.register("water_gas",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.WATER_GAS_PROPS));
+            () -> new GasSource(SynthesisFluids.WATER_GAS_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> WATER_GAS_FLOWING = FLUIDS.register("water_gas_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.WATER_GAS_PROPS));
+            () -> new GasFlowing(SynthesisFluids.WATER_GAS_PROPS));
     static final BaseFlowingFluid.Properties WATER_GAS_PROPS = makeProps(WATER_GAS_FLUID_TYPE, WATER_GAS, WATER_GAS_FLOWING, SynthesisItems.WATER_GAS_BUCKET, SynthesisBlocks.WATER_GAS_BLOCK);
 
     // ===================== 液化煤气 =====================
@@ -266,9 +269,9 @@ public class SynthesisFluids {
                     tex("coal_gas_still"), tex("coal_gas_flow"), 0xF0F0F8FF, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> AIR = FLUIDS.register("air",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.AIR_PROPS));
+            () -> new GasSource(SynthesisFluids.AIR_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> AIR_FLOWING = FLUIDS.register("air_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.AIR_PROPS));
+            () -> new GasFlowing(SynthesisFluids.AIR_PROPS));
     static final BaseFlowingFluid.Properties AIR_PROPS = new BaseFlowingFluid.Properties(AIR_FLUID_TYPE, AIR, AIR_FLOWING)
             .slopeFindDistance(2).levelDecreasePerBlock(2).tickRate(10);
 
@@ -289,9 +292,9 @@ public class SynthesisFluids {
                     tex("oxygen_still"), tex("oxygen_flow"), 0xF0D0E0F0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> OXYGEN = FLUIDS.register("oxygen",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.OXYGEN_PROPS));
+            () -> new GasSource(SynthesisFluids.OXYGEN_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> OXYGEN_FLOWING = FLUIDS.register("oxygen_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.OXYGEN_PROPS));
+            () -> new GasFlowing(SynthesisFluids.OXYGEN_PROPS));
     static final BaseFlowingFluid.Properties OXYGEN_PROPS = makeProps(OXYGEN_FLUID_TYPE, OXYGEN, OXYGEN_FLOWING, SynthesisItems.OXYGEN_BUCKET, SynthesisBlocks.OXYGEN_BLOCK);
 
     // ===================== 液化氧气（液体） =====================
@@ -311,9 +314,9 @@ public class SynthesisFluids {
                     tex("nitrogen_still"), tex("nitrogen_flow"), 0xF0E0E8F0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> NITROGEN = FLUIDS.register("nitrogen",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.NITROGEN_PROPS));
+            () -> new GasSource(SynthesisFluids.NITROGEN_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> NITROGEN_FLOWING = FLUIDS.register("nitrogen_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.NITROGEN_PROPS));
+            () -> new GasFlowing(SynthesisFluids.NITROGEN_PROPS));
     static final BaseFlowingFluid.Properties NITROGEN_PROPS = makeProps(NITROGEN_FLUID_TYPE, NITROGEN, NITROGEN_FLOWING, SynthesisItems.NITROGEN_BUCKET, SynthesisBlocks.NITROGEN_BLOCK);
 
     // ===================== 液化氮气（液体） =====================
@@ -333,9 +336,9 @@ public class SynthesisFluids {
                     tex("hydrogen_still"), tex("hydrogen_flow"), 0xF0E0F0F0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> HYDROGEN = FLUIDS.register("hydrogen",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.HYDROGEN_PROPS));
+            () -> new GasSource(SynthesisFluids.HYDROGEN_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> HYDROGEN_FLOWING = FLUIDS.register("hydrogen_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.HYDROGEN_PROPS));
+            () -> new GasFlowing(SynthesisFluids.HYDROGEN_PROPS));
     static final BaseFlowingFluid.Properties HYDROGEN_PROPS = makeProps(HYDROGEN_FLUID_TYPE, HYDROGEN, HYDROGEN_FLOWING, SynthesisItems.HYDROGEN_BUCKET, SynthesisBlocks.HYDROGEN_BLOCK);
 
     // ===================== 二氧化碳（气体） =====================
@@ -344,9 +347,9 @@ public class SynthesisFluids {
                     tex("carbon_dioxide_still"), tex("carbon_dioxide_flow"), 0xF0D8D8D8, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> CARBON_DIOXIDE = FLUIDS.register("carbon_dioxide",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.CARBON_DIOXIDE_PROPS));
+            () -> new GasSource(SynthesisFluids.CARBON_DIOXIDE_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> CARBON_DIOXIDE_FLOWING = FLUIDS.register("carbon_dioxide_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.CARBON_DIOXIDE_PROPS));
+            () -> new GasFlowing(SynthesisFluids.CARBON_DIOXIDE_PROPS));
     static final BaseFlowingFluid.Properties CARBON_DIOXIDE_PROPS = makeProps(CARBON_DIOXIDE_FLUID_TYPE, CARBON_DIOXIDE, CARBON_DIOXIDE_FLOWING, SynthesisItems.CARBON_DIOXIDE_BUCKET, SynthesisBlocks.CARBON_DIOXIDE_BLOCK);
 
     // ===================== 液化二氧化碳（液体） =====================
@@ -366,9 +369,9 @@ public class SynthesisFluids {
                     tex("ammonia_still"), tex("ammonia_flow"), 0xF0D8E8C0, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> AMMONIA = FLUIDS.register("ammonia",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.AMMONIA_PROPS));
+            () -> new GasSource(SynthesisFluids.AMMONIA_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> AMMONIA_FLOWING = FLUIDS.register("ammonia_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.AMMONIA_PROPS));
+            () -> new GasFlowing(SynthesisFluids.AMMONIA_PROPS));
     static final BaseFlowingFluid.Properties AMMONIA_PROPS = makeProps(AMMONIA_FLUID_TYPE, AMMONIA, AMMONIA_FLOWING, SynthesisItems.AMMONIA_BUCKET, SynthesisBlocks.AMMONIA_BLOCK);
 
     // ===================== 液化氨气（液体） =====================
@@ -399,9 +402,9 @@ public class SynthesisFluids {
                     tex("chlorine_still"), tex("chlorine_flow"), 0xF0D2D96B, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> CHLORINE = FLUIDS.register("chlorine",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.CHLORINE_PROPS));
+            () -> new GasSource(SynthesisFluids.CHLORINE_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> CHLORINE_FLOWING = FLUIDS.register("chlorine_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.CHLORINE_PROPS));
+            () -> new GasFlowing(SynthesisFluids.CHLORINE_PROPS));
     static final BaseFlowingFluid.Properties CHLORINE_PROPS = makeProps(CHLORINE_FLUID_TYPE, CHLORINE, CHLORINE_FLOWING, SynthesisItems.CHLORINE_BUCKET, SynthesisBlocks.CHLORINE_BLOCK);
 
     // ===================== 烧碱溶液 =====================
@@ -633,9 +636,9 @@ public class SynthesisFluids {
                     tex("chloromethane_still"), tex("chloromethane_flow"), 0xF0D8E8EC, true));
 
     public static final DeferredHolder<Fluid, FlowingFluid> CHLOROMETHANE = FLUIDS.register("chloromethane",
-            () -> new BaseFlowingFluid.Source(SynthesisFluids.CHLOROMETHANE_PROPS));
+            () -> new GasSource(SynthesisFluids.CHLOROMETHANE_PROPS));
     public static final DeferredHolder<Fluid, FlowingFluid> CHLOROMETHANE_FLOWING = FLUIDS.register("chloromethane_flowing",
-            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.CHLOROMETHANE_PROPS));
+            () -> new GasFlowing(SynthesisFluids.CHLOROMETHANE_PROPS));
     static final BaseFlowingFluid.Properties CHLOROMETHANE_PROPS = makeProps(CHLOROMETHANE_FLUID_TYPE, CHLOROMETHANE, CHLOROMETHANE_FLOWING, SynthesisItems.CHLOROMETHANE_BUCKET, SynthesisBlocks.CHLOROMETHANE_BLOCK);
 
     // ---- 液化氯甲烷 CH3Cl（液体，液化态） ----
@@ -681,6 +684,36 @@ public class SynthesisFluids {
     public static final DeferredHolder<Fluid, FlowingFluid> GLYCEROL_FLOWING = FLUIDS.register("glycerol_flowing",
             () -> new BaseFlowingFluid.Flowing(SynthesisFluids.GLYCEROL_PROPS));
     static final BaseFlowingFluid.Properties GLYCEROL_PROPS = makeProps(GLYCEROL_FLUID_TYPE, GLYCEROL, GLYCEROL_FLOWING, SynthesisItems.GLYCEROL_BUCKET, SynthesisBlocks.GLYCEROL_BLOCK);
+
+    // ===================== 气体专用流体实现（#31） =====================
+    // 气体方块仍然注册（桶倒出要能放下一格），但气体方块「不流动、不扩散」：
+    // 只覆盖 FlowingFluid#spread —— 源方块 tick 时不做任何蔓延，流动方块（正常玩法里不会产生）
+    // 也不会铺开。这样即使有路径把气体放进了世界，也只是一格静止气体，不会像水一样淹一片。
+    // 机械泵/开口管道「排到空气不落地方块」的拦截见 mixin.OpenEndedPipeGasVentMixin。
+
+    /** 气体源方块：静止、不扩散。 */
+    public static class GasSource extends BaseFlowingFluid.Source {
+        public GasSource(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected void spread(Level level, BlockPos pos, FluidState state) {
+            // 气体不蔓延：留这一格原地（消散语义由桶/管网路径决定，见 #31）。
+        }
+    }
+
+    /** 气体流动态：同样不扩散（唯一会产生流动态的地方是 spread，已经被禁用）。 */
+    public static class GasFlowing extends BaseFlowingFluid.Flowing {
+        public GasFlowing(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected void spread(Level level, BlockPos pos, FluidState state) {
+            // 同上：气体不流动。
+        }
+    }
 
     // ===================== 辅助方法 =====================
 

@@ -3,6 +3,7 @@ package com.zhushi.synthesis.content.vessel;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -23,7 +24,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
@@ -89,8 +89,17 @@ public class FluidVesselItem extends BlockItem {
         return parseFluidFromTag(getContentTag(stack), registries);
     }
 
-    /** 写物品流体：量 clamp 到 [0, 容量]；空流体会把数据组件整个删掉。 */
+    /**
+     * 写物品流体：量 clamp 到 [0, 容量]；空流体会把数据组件整个删掉。
+     *
+     * <p><b>同时清掉 NBT 兜底里的旧流体键</b>（{@code CUSTOM_DATA} / {@code BLOCK_ENTITY_DATA} 的
+     * {@code TankContent} / {@code FluidStack}）。数据组件才是物品形态的权威内容：如果不同步清理，
+     * 「破坏方块拿到的容器 → 用管道/右键把流体搬空 → 再放置」时，原版 {@code BlockItem} 会先用
+     * 旧的 {@code BLOCK_ENTITY_DATA} 把流体还原回方块，出现「物品是空的、放下却又有液」。
+     * 固体槽位（{@code Inventory}）与 BE 的 {@code id} 保留不动。</p>
+     */
     public static void setFluid(ItemStack stack, FluidStack fluid) {
+        stripStaleFluidTags(stack);
         if (fluid == null || fluid.isEmpty() || fluid.getAmount() <= 0) {
             stack.remove(VesselFluidComponents.VESSEL_FLUID.get());
             return;
@@ -99,6 +108,30 @@ public class FluidVesselItem extends BlockItem {
                 ? item.capacity() : VesselKind.ROUND_BOTTOM_FLASK.capacity();
         FluidStack clamped = fluid.copyWithAmount(Mth.clamp(fluid.getAmount(), 1, capacity));
         stack.set(VesselFluidComponents.VESSEL_FLUID.get(), SimpleFluidContent.copyOf(clamped));
+    }
+
+    /** 清掉 CUSTOM_DATA / BLOCK_ENTITY_DATA 里的流体键（只清流体，保留固体槽位与 BE id）。 */
+    private static void stripStaleFluidTags(ItemStack stack) {
+        stripFluidKeys(stack, DataComponents.CUSTOM_DATA);
+        stripFluidKeys(stack, DataComponents.BLOCK_ENTITY_DATA);
+    }
+
+    private static void stripFluidKeys(ItemStack stack, DataComponentType<CustomData> type) {
+        CustomData data = stack.get(type);
+        if (data == null) {
+            return;
+        }
+        CompoundTag tag = data.copyTag();
+        if (!tag.contains(TAG_TANK_CONTENT, Tag.TAG_COMPOUND) && !tag.contains(TAG_FLUID_STACK, Tag.TAG_COMPOUND)) {
+            return;     // 没有流体键，别碰它（避免把 Inventory / id 弄丢）
+        }
+        tag.remove(TAG_TANK_CONTENT);
+        tag.remove(TAG_FLUID_STACK);
+        if (tag.isEmpty()) {
+            stack.remove(type);
+        } else {
+            stack.set(type, CustomData.of(tag));
+        }
     }
 
     // ==================== 内容 NBT 兜底读写 ====================
@@ -167,7 +200,7 @@ public class FluidVesselItem extends BlockItem {
         }
 
         BlockPos pos = context.getClickedPos();
-        IFluidHandler target = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, context.getClickedFace());
+        IFluidHandler target = VesselTankTapping.findFluidHandler(level, pos, context.getClickedFace());
         if (target == null) {
             return InteractionResult.PASS;
         }
@@ -217,6 +250,9 @@ public class FluidVesselItem extends BlockItem {
     /**
      * 放置时恢复内容：父类先按 {@code BLOCK_ENTITY_DATA} 还原 BE，这里再补两条兜底——
      * {@code CUSTOM_DATA}（战利品表路径 / 旧物品）与物品数据组件里的流体（被管道灌过、还没落进 NBT）。
+     *
+     * <p>数据组件的优先级<b>高于</b>两种 NBT 兜底：{@link #setFluid} 每次写组件都会清掉 NBT 里的旧流体键，
+     * 所以「组件存在 = 物品当前真实内容」；组件不存在时才让 NBT 说了算（兼容 1.1.7 之前的老物品）。</p>
      */
     @Override
     protected boolean updateCustomBlockEntityTag(BlockPos pos, Level level, @Nullable Player player,
@@ -231,15 +267,18 @@ public class FluidVesselItem extends BlockItem {
         }
         HolderLookup.Provider registries = level.registryAccess();
 
+        // ① CUSTOM_DATA 里的固体槽位（以及老物品的流体）——只覆盖 NBT 里确实存在的键
         CompoundTag custom = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         if (!custom.isEmpty()) {
             vessel.loadContent(custom, registries);
             handled = true;
         }
-        FluidStack fluid = getFluid(stack);
-        if (!fluid.isEmpty() && vessel.tank().isEmpty()) {
-            vessel.tank().setFluid(fluid.copy());
+
+        // ② 数据组件是权威内容：非空就覆盖 NBT 里可能残留的旧流体（见 setFluid 的清理逻辑）
+        if (stack.has(VesselFluidComponents.VESSEL_FLUID.get())) {
+            vessel.tank().setFluid(getFluid(stack));
             vessel.setChanged();
+            level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
             handled = true;
         }
         return handled;

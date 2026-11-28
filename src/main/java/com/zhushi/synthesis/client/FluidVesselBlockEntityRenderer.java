@@ -36,6 +36,31 @@ import java.util.List;
  */
 public class FluidVesselBlockEntityRenderer implements BlockEntityRenderer<FluidVesselBlockEntity> {
 
+    /**
+     * 内腔几何常量（方块局部坐标）。这些值只由容器种类决定、每帧不变 —— 提成 static final 常量
+     * 避免每帧 {@code new float[6]}（BER 每帧都跑，分配次数 × 可见容器数）。
+     *
+     * <p>流体盒顺序同 {@link FluidRenderUtil#drawFluidBox}：{x0, yTop, z0, x1, yBottom, z1}；
+     * 固体盒顺序：{x0, y0, z0, x1, y1, z1}。见 {@link FluidRenderUtil#vesselFluidBox} 与
+     * {@link #solidBox} 的几何说明。</p>
+     */
+    private static final float[] FLASK_FLUID_BOX = {
+            4.6f / 16f, 9.4f / 16f, 4.6f / 16f,   // x0, yTop(满), z0
+            11.4f / 16f, 2.6f / 16f, 11.4f / 16f  // x1, yBottom, z1
+    };
+    private static final float[] BEAKER_FLUID_BOX = {
+            4.1f / 16f, 9.7f / 16f, 4.1f / 16f,
+            11.9f / 16f, 1.1f / 16f, 11.9f / 16f
+    };
+    private static final float[] FLASK_SOLID_BOX = {
+            5.6f / 16f, 3.0f / 16f, 5.6f / 16f,
+            10.4f / 16f, 6.0f / 16f, 10.4f / 16f
+    };
+    private static final float[] BEAKER_SOLID_BOX = {
+            4.4f / 16f, 1.2f / 16f, 4.4f / 16f,
+            11.6f / 16f, 6.0f / 16f, 11.6f / 16f
+    };
+
     public FluidVesselBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
     }
 
@@ -46,8 +71,8 @@ public class FluidVesselBlockEntityRenderer implements BlockEntityRenderer<Fluid
         FluidStack fluid = be.tank().getFluid();
         int capacity = be.tank().getCapacity();
         FluidLayer layer = GlassContentsRenderer.layer(fluid, fluid.getAmount(), capacity);
-        // box 顺序：{x0, yTop, z0, x1, yBottom, z1} —— 固体浮沉用的液体剖面也按同一区间算
-        float[] box = FluidRenderUtil.vesselFluidBox(be.kind(), 1f);
+        // 常量数组（只读，渲染时不会改它）—— 顺序 {x0, yTop, z0, x1, yBottom, z1}
+        float[] box = fluidBox(be.kind());
         if (layer != null) {
             GlassContentsRenderer.renderFluidLayers(pose, buffer, packedLight,
                     box[0], box[4], box[2], box[3], box[1], box[5], List.of(layer));
@@ -63,6 +88,11 @@ public class FluidVesselBlockEntityRenderer implements BlockEntityRenderer<Fluid
                     be.getLevel(), solidsBox[0], solidsBox[1], solidsBox[2],
                     solidsBox[3], solidsBox[4], solidsBox[5], solids, profile);
         }
+    }
+
+    private static float[] fluidBox(com.zhushi.synthesis.content.vessel.VesselKind kind) {
+        return kind == com.zhushi.synthesis.content.vessel.VesselKind.ROUND_BOTTOM_FLASK
+                ? FLASK_FLUID_BOX : BEAKER_FLUID_BOX;
     }
 
     /** 收集内部固体槽里的非空物品（玻璃容器最多 8 / 4 格）。 */
@@ -81,14 +111,12 @@ public class FluidVesselBlockEntityRenderer implements BlockEntityRenderer<Fluid
     /**
      * 固体物品的摆放盒 {x0, y0, z0, x1, y1, z1}（方块局部坐标）。
      *
-     * <p>圆底烧瓶底部是球面收窄的（模型 Bulb0/Bulb1 内径只有 3~5px），所以物品盒取球体下半部
-     * 较宽的位置；烧杯是直筒，取内壁以内的区域。</p>
+     * <p>按 #25 新模型的玻璃内腔取（烧瓶内腔 x/z 4.5..11.5、y 2.5..9.5；烧杯内腔 4..12、y 1..10），
+     * 物品盒再比内腔收一点，避免小物品从玻璃轮廓里穿出去。</p>
      */
     private static float[] solidBox(com.zhushi.synthesis.content.vessel.VesselKind kind) {
-        if (kind == com.zhushi.synthesis.content.vessel.VesselKind.ROUND_BOTTOM_FLASK) {
-            return new float[]{5.6f / 16f, 3.0f / 16f, 5.6f / 16f, 10.4f / 16f, 6.0f / 16f, 10.4f / 16f};
-        }
-        return new float[]{4.4f / 16f, 1.2f / 16f, 4.4f / 16f, 11.6f / 16f, 6.0f / 16f, 11.6f / 16f};
+        return kind == com.zhushi.synthesis.content.vessel.VesselKind.ROUND_BOTTOM_FLASK
+                ? FLASK_SOLID_BOX : BEAKER_SOLID_BOX;
     }
 
     @Override

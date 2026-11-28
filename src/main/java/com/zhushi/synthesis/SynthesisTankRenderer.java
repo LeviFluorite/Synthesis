@@ -60,6 +60,9 @@ public class SynthesisTankRenderer implements BlockEntityRenderer<BlockEntity> {
     @Override
     public void render(BlockEntity be, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffer, int packedLight, int packedOverlay) {
+        // #18 渲染层防御：方块实体已从世界移除时不要再画任何内容物
+        //（旧版液化塔/分馏塔方块仍保留注册，老存档里的塔还会走到这个渲染器）
+        if (be == null || be.isRemoved()) return;
         if (!(be instanceof SynthesisTankBlockEntity tank)) return;
 
         BlockState state = be.getBlockState();

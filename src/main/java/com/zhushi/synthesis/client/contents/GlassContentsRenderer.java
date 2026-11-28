@@ -54,6 +54,17 @@ import java.util.List;
  * 流体面会写深度，因此「固体被不透明液体挡住」是正常物理表现（液面下降后自然露出来）。
  * 同一叠流体的相邻层之间不画封口面（只画最底层的底面和最顶层的顶面），避免共面 z-fighting。</p>
  *
+ * <h2>性能约束（#26 渲染/显存审计）</h2>
+ * <ul>
+ *   <li><b>渲染层</b>：世界内流体统一用 {@link FluidRenderUtil#WORLD_FLUID_RENDER_TYPE} 静态常量，
+ *       本类不做任何 {@code RenderType} / {@code VertexFormat} / {@code BufferBuilder} 的新建；</li>
+ *   <li><b>数量硬上限</b>：单次渲染最多 {@value #MAX_FLUID_LAYERS} 层流体、{@value #MAX_SOLIDS} 个固体，
+ *       超出按体积合并 / 截断（见各常量注释）；</li>
+ *   <li><b>零分配热路径</b>：tint 拆包用 {@link #TINT_SCRATCH} 复用数组，不每层 new float[4]；</li>
+ *   <li><b>不该缓存的东西</b>：流体贴图 / tint 依赖 FluidStack（药水色在栈上），这里每帧按栈查询，
+ *       不做跨帧缓存（缓存的正确性风险远大于这点查询开销）。</li>
+ * </ul>
+ *
  * <p>本类只做绘制，不做任何状态判断：调用方负责「没有内容就直接 return」的性能优化。</p>
  */
 public final class GlassContentsRenderer {
@@ -64,8 +75,25 @@ public final class GlassContentsRenderer {
     /** 低于这个比例的层视为「空」，跳过（避免 0 高度面片产生 NaN 法线 / 无意义顶点）。 */
     private static final float MIN_FRACTION = 1.0e-4f;
 
-    /** 内腔里最多同时展示的固体物品数量（3×3 网格）。 */
+    /**
+     * 单次 {@code renderFluidLayers} 最多绘制的流体层数（<b>硬上限</b>）。
+     *
+     * <p>每层 = 6 个面 = 24 个顶点。正常机器最多 4 个罐（工业反应釜 2 进 2 出，按密度分层后
+     * 液体 + 气体合计 ≤ 4 层；精馏柱每格 1 液 + 1 气 = 2 层），所以这个上限对现有内容
+     * <b>永不触发</b>。它的作用是防止未来出现「一个内腔挂几十个罐」时无限制提交半透明几何
+     * （Iris 下每层都要做混合 + 排序，顶点/带宽会线性涨）。</p>
+     *
+     * <p>超出时保留体积最大的前 {@code N-1} 层，把被裁掉各层的体积<b>合并进第 N 层</b>
+     * （只借用第 N 层的流体贴图），因此总液面高度、压缩系数都不变，只是被合并那几层看不出
+     * 各自的颜色 —— 属于极端情况下「按比例合并」的近似，正常机器不会看到。</p>
+     */
+    private static final int MAX_FLUID_LAYERS = 8;
+
+    /** 内腔里最多同时展示的固体物品数量（3×3 网格；硬上限，超出直接截断）。 */
     private static final int MAX_SOLIDS = 9;
+
+    /** 渲染线程复用的 tint 拆包数组（{@link FluidRenderUtil#unpackTint} 写入，避免每层每帧 new float[4]）。 */
+    private static final float[] TINT_SCRATCH = new float[4];
 
     /**
      * 一层流体。
@@ -239,8 +267,35 @@ public final class GlassContentsRenderer {
         }
         liquids.sort(LAYER_ORDER);
         gases.sort(LAYER_ORDER);
+        // ★ 硬上限：单次渲染最多 MAX_FLUID_LAYERS 层流体（液体优先占预算，剩下的给气体）。
+        //   只在理论上的「超大混罐」触发；合并后各组 fraction 之和不变，故总高度/压缩系数不变。
+        liquids = capLayers(liquids, MAX_FLUID_LAYERS);
+        gases = capLayers(gases, Math.max(0, MAX_FLUID_LAYERS - liquids.size()));
         float scale = (liquidTotal + gasTotal) > 1f ? 1f / (liquidTotal + gasTotal) : 1f;
         return new Partition(liquids, gases, liquidTotal, gasTotal, scale);
+    }
+
+    /**
+     * 把已排序的层列表压到 {@code budget} 层以内（{@link #MAX_FLUID_LAYERS} 的落地实现）。
+     *
+     * <p>保留前 {@code budget-1} 层，最后第 {@code budget} 层吃掉被裁掉所有层的体积之和
+     * （{@code fraction} 相加）—— 这样总高度不变，液面位置与 {@link #liquidProfile} 仍一致。</p>
+     */
+    private static List<FluidLayer> capLayers(List<FluidLayer> sorted, int budget) {
+        if (budget <= 0) {
+            return List.of();
+        }
+        if (sorted.size() <= budget) {
+            return sorted;
+        }
+        List<FluidLayer> capped = new ArrayList<>(budget);
+        capped.addAll(sorted.subList(0, budget - 1));
+        float rest = 0f;
+        for (int i = budget - 1; i < sorted.size(); i++) {
+            rest += sorted.get(i).fraction();
+        }
+        capped.add(new FluidLayer(sorted.get(budget - 1).stack(), rest));
+        return capped;
     }
 
     /** 分层结果：两组层（已排序：重→轻）+ 各自体积占比 + 溢出压缩系数。 */
@@ -316,7 +371,10 @@ public final class GlassContentsRenderer {
         // 两组之间是否有空隙：有缝隙时两组的水平封口面都要画；正好接上时不画（避免共面 z-fighting）
         boolean gap = gasBottom > liquidTop + 0.001f;
 
-        VertexConsumer consumer = buffer.getBuffer(RenderType.translucent());
+        // 世界内流体统一走 FluidRenderUtil 的共享半透明 RenderType 常量：
+        // 绝不在 render 里 RenderType.create / 新建 RenderType（Iris 下每个 RenderType 对应一套
+        // shader program / 缓冲状态，每帧新建会持续泄漏 GPU 资源；常量本身只是 static 单例）。
+        VertexConsumer consumer = buffer.getBuffer(FluidRenderUtil.WORLD_FLUID_RENDER_TYPE);
         Matrix4f mat = pose.last().pose();
 
         // ① 液体：从底往上
@@ -352,9 +410,11 @@ public final class GlassContentsRenderer {
         if (sprite == null) {
             return;
         }
-        float[] tint = FluidRenderUtil.tint(stack, 0.8f);
+        // 复用静态数组拆 tint，避免每层每帧 new float[4]（渲染热路径，见 TINT_SCRATCH）
+        FluidRenderUtil.unpackTint(FluidRenderUtil.tintColor(stack), 0.8f, TINT_SCRATCH);
         drawLayerBox(consumer, mat, x0, yBottom, z0, x1, yTop, z1, sprite,
-                tint[0], tint[1], tint[2], tint[3], light, drawTop, drawBottom);
+                TINT_SCRATCH[0], TINT_SCRATCH[1], TINT_SCRATCH[2], TINT_SCRATCH[3], light,
+                drawTop, drawBottom);
     }
 
     /**

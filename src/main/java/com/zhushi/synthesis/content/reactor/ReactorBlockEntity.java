@@ -65,7 +65,8 @@ import java.util.Map;
  *
  * <p>条件：底面（width×width）下方一层用 {@link BoilerHeater#findHeat} 逐列求和
  * （&gt;0 主动热累加、==0 被动热、&lt;0 忽略）→ 映射到 {@link BlazeBurnerBlock.HeatLevel}；
- * 结构速度（<b>v3：外挂加压阀上报的转速取绝对值最大者</b>，没有阀 = 0）决定压力等级与处理时长。
+ * 结构速度（<b>v3：外挂加压阀上报的转速取绝对值最大者</b>，没有阀 = 0）决定压力等级与
+ * <b>反应速率</b>（需求 #32：热源 × 压力 → {@link ReactorRate}，不再按转速线性折算处理时长）。
  * 反应器自身不再是动能输入端（{@link ReactorBlock#hasShaftTowards} 恒 false），
  * 部件的 {@link #getSpeed()} <b>不再参与</b>结构速度计算。
  *
@@ -142,15 +143,23 @@ public class ReactorBlockEntity extends KineticBlockEntity
     public float progress = 0f;
     public int processingTime = -1;
     public int processingDuration = -1;
+    /**
+     * 当前速率因子 f（需求 #32）—— 服务端每 tick 按「热源等级 × 结构转速 × 配方压力要求」重算，
+     * 并随同步包下发（NBT 键 {@code RateFactor}）。
+     *
+     * <p>护目镜 tooltip 在客户端构建，而 {@code currentRecipe}（配方条件）不会同步到客户端；
+     * 客户端拿它显示「反应速率 / 预估剩余 / 条件不足」，不需要也不可能在客户端重算速率方程。</p>
+     */
+    public float rateFactor = 0f;
     public BlazeBurnerBlock.HeatLevel highestHeatLevel = BlazeBurnerBlock.HeatLevel.NONE;
     /**
-     * 主动热累加值（m4 护目镜展示「被动/主动 x」用）：{@link #detectHeat()} 在 controller 上
-     * 把底面每列 {@link BoilerHeater#findHeat} 的 {@code >0} 结果累加进这里，随同步包下发。
-     */
-    public int activeHeat = 0;
-    /**
-     * 底面是否存在被动热源（m4 护目镜展示用）：{@link #detectHeat()} 遇到 {@code heat == 0}
-     * （Create 的 PASSIVE_BOILER_HEATERS 等）时置 true，随同步包下发。
+     * 底面是否存在「被动热源」（{@link BoilerHeater#findHeat} 返回 {@code 0}，例如
+     * <b>有烈焰人但没燃料/未点燃</b>的烈焰人燃烧室、岩浆块 / 火 / 营火等
+     * {@code create:passive_boiler_heaters} 标签方块）：<b>只用于护目镜提示</b>。
+     *
+     * <p>按需求 #28，被动热<b>不算</b>反应釜的热源，不参与 {@link #highestHeatLevel} 判定；
+     * 护目镜在「检测到被动热但没有任何主动热」时用它提示玩家「被动热源不计入加热」。
+     * 随同步包下发。
      */
     public boolean passiveHeat = false;
 
@@ -1063,25 +1072,38 @@ public class ReactorBlockEntity extends KineticBlockEntity
 
         if (processingTime < 0) tryStartProcessing();
 
+        // ★ 需求 #32：热源 / 压力不再是「中断条件」，而是折算成速率因子 f → 条件不符时进度
+        // 仍以 0.001 倍极慢推进（护目镜会标「条件不足：反应极慢」）。只有硬条件（输入物品 /
+        // 输入流体 / 转速归零）失效才整批作废 —— 产物的每 tick 校验同样不在这里（见 s4b 说明）。
+        if (processingTime > 0) {
+            if (!canContinueHard(currentRecipe)) {
+                resetProcessing();
+            } else {
+                float factor = ReactorRate.factor(highestHeatLevel,
+                        getStructureSpeed(), currentRecipe, hasStirringRod());
+                rateFactor = factor;
+                // 进度按「f / 基准处理时长」累积（等价于旧的每 tick 倒计时，但速率可变、带保底下限）
+                progress += ReactorRate.progressPerTick(currentRecipe, factor);
+                if (progress >= 1f) {
+                    progress = 1f;
+                    processingTime = 0;   // 进入「完成判定」分支
+                } else {
+                    // 剩余时间按「当前 f」动态估算（放慢 / 加速都会即时反映到护目镜）
+                    processingTime = ReactorRate.remainingTicks(progress, currentRecipe, factor);
+                }
+            }
+        }
+
         // ★ s4b：产物空间不再参与「处理中」的每 tick 校验（canProcess 仍用它做开工闸门）。
         // 空间不足时也要让进度正常走到 100%，然后由 completeProcessing() 在完成那一刻
         // 检查所有产物是否放得下：放不下就停在 100% 等待（processingTime 保持 0），
         // 不消耗输入、不丢弃产物；空间腾出来后下一 tick 直接补完成。
-        if (processingTime > 0) {
-            if (!currentRecipeValid()) {
-                resetProcessing();
-            } else {
-                processingTime--;
-                progress = 1f - (float) processingTime / processingDuration;
-            }
-        }
-
-        // 进度到 100%（processingTime == 0）：尝试完成。completeProcessing() 内部先查产物空间，
-        // 放不下就原样返回 false（不乱动处理状态），本 tick 什么都不消耗。
+        //
+        // 需求 #32：完成瞬间仍要求配方条件（热源 / 压力 / 输入）有效 —— 失效就整批作废
+        // （沿用原来的中断逻辑；输入本来就没扣，不会损失材料），所以「极慢」不能绕过条件白嫖产物。
         if (processingTime == 0) {
             progress = 1f;
             if (!currentRecipeValid()) {
-                // 配方前置条件（转速/热/压力/输入）已失效：这一批作废（输入本来就没扣）
                 resetProcessing();
             } else {
                 completeProcessing();
@@ -1123,6 +1145,7 @@ public class ReactorBlockEntity extends KineticBlockEntity
         processingDuration = -1;
         progress = 0f;
         currentRecipe = null;
+        rateFactor = 0f;
         setChanged();
     }
 
@@ -1137,21 +1160,41 @@ public class ReactorBlockEntity extends KineticBlockEntity
     }
 
     /**
-     * 热源检测（m3 / 企划 v2 §4.2）：底面 {@code width×width} 每一列向下取一格，用 Create 公开的
-     * {@link BoilerHeater#findHeat} 查询（第三方注册的热源自动兼容）：
-     * <ul>
-     *   <li>{@code >0}：主动热，累加（与 Create {@code BoilerData} 的 f2i 累加方式一致）</li>
-     *   <li>{@code ==0}：被动热（Create 的 PASSIVE_BOILER_HEATERS 方块标签等）</li>
-     *   <li>{@code <0}：无热（{@code BoilerHeater.NO_HEAT = -1}），忽略</li>
-     * </ul>
-     * 映射到现有 {@link BlazeBurnerBlock.HeatLevel} 语义，保证 9 条配方的 {@code min_heat}
-     * （none / kindled / seething）判定不变：
-     * 主动热 ≥2 → SEETHING（superheated）；主动热 ≥1 或有被动热 → KINDLED（heated）；否则 NONE。
+     * 热源检测（m3 / 企划 v2 §4.2 + 需求 #28）：底面 {@code width×width} 每一列向下取一格，
+     * 用 Create 公开的 {@link BoilerHeater#findHeat} 查询（第三方注册的热源自动兼容）。
+     *
+     * <p><b>Create 6.0.10 的真实返回语义</b>（{@code javap -c} 反编译
+     * {@code com.simibubi.create.content.fluids.tank.BoilerHeaters#blazeBurner}，
+     * 即 {@link BoilerHeater#BLAZE_BURNER} 的实现）：
+     * <pre>
+     *   HeatLevel v = state.getValue(BlazeBurnerBlock.HEAT_LEVEL);
+     *   if (v == HeatLevel.NONE)           return -1; // BoilerHeater.NO_HEAT：空燃烧室
+     *   if (v == HeatLevel.SEETHING)       return  2; // 超级加热（烈焰蛋糕）
+     *   if (v.isAtLeast(HeatLevel.FADING)) return  1; // 普通加热：FADING（燃料将尽）/ KINDLED
+     *   return 0;                                     // SMOULDERING -> PASSIVE_HEAT（有烈焰人但没燃料）
+     * </pre>
+     * 而 {@code BlazeBurnerBlockEntity#getHeatLevel()}（同样 javap）只在
+     * {@code activeFuel == NORMAL} 时给 KINDLED / FADING、{@code SPECIAL} 时给 SEETHING，
+     * 无燃料（{@code activeFuel == NONE}）时给 SMOULDERING，并由 {@code updateBlockState()} 写回方块状态。
+     * 因此：<b>{@code findHeat == 1} 必然来自「燃烧中」的燃烧室</b>，{@code findHeat == 2} 必然来自
+     * 「超级加热」的燃烧室；{@code findHeat == 0} 是「有烈焰人但没燃料/未点燃」的被动热，{@code -1}
+     * 是空燃烧室或未注册方块。
+     *
+     * <p>Create 自己的锅炉把 0 当「被动热」用（{@code BoilerData.updateTemperature}：
+     * {@code passiveHeat = (heat == 0) && activeHeat == 0}，被动热按 1/8 引擎效率折算）；但按
+     * <b>需求 #28</b>，反应釜只认 1 / 2 为热源，<b>0（被动热）与 -1（无热）一律视为无热</b>。
+     * 旧实现把 {@code passive} 也映射成 KINDLED，导致「未点燃/无燃料的烈焰人燃烧室」被当成普通加热
+     * ——这就是本次修复的根因。
+     *
+     * <p>另外：超级加热只认「某一格 {@code findHeat ≥ 2}」（真正处于 SEETHING 的燃烧室），
+     * 不再把多格普通热累加成过热（旧实现按累加值 ≥2 判定，两个普通燃烧室也会满足
+     * {@code min_heat: seething}，与需求 #28「超级加热状态的燃烧室才提供超级加热」不符）。
      */
     private void detectHeat() {
         if (level == null) return;
-        int active = 0;
-        boolean passive = false;
+        int normalSources = 0;   // findHeat == 1：燃烧中的普通加热（KINDLED / FADING）
+        int seethingSources = 0; // findHeat >= 2：超级加热（SEETHING）
+        boolean passive = false; // findHeat == 0：被动热，仅护目镜提示用，不参与判定
         BlockPos selfPos = getBlockPos();
         for (int dx = 0; dx < Math.max(1, width); dx++) {
             for (int dz = 0; dz < Math.max(1, width); dz++) {
@@ -1159,32 +1202,47 @@ public class ReactorBlockEntity extends KineticBlockEntity
                 // 排除「没有下方位置」的列（低于世界最低建筑高度）
                 if (level.isOutsideBuildHeight(heaterPos)) continue;
                 float heat = BoilerHeater.findHeat(level, heaterPos, level.getBlockState(heaterPos));
-                if (heat == 0) {
+                if (heat >= 2f) {
+                    seethingSources++;
+                } else if (heat > 0f) {
+                    normalSources++;
+                } else if (heat == 0f) {
                     passive = true;
-                } else if (heat > 0) {
-                    active = (int) (active + heat);
                 }
+                // heat < 0（BoilerHeater.NO_HEAT）：不是热源，直接忽略
             }
         }
-        this.activeHeat = active;
         this.passiveHeat = passive;
-        highestHeatLevel = heatLevelFor(activeHeat, passiveHeat);
+        highestHeatLevel = heatLevelFor(normalSources, seethingSources);
     }
 
-    /** 热值 → 现有配方的 HeatLevel 语义（见 {@link #detectHeat()}）。 */
-    private static BlazeBurnerBlock.HeatLevel heatLevelFor(int activeHeat, boolean passiveHeat) {
-        if (activeHeat >= 2) return BlazeBurnerBlock.HeatLevel.SEETHING;              // superheated
-        if (activeHeat >= 1 || passiveHeat) return BlazeBurnerBlock.HeatLevel.KINDLED; // heated
+    /**
+     * 每格热源 → 反应釜有效热等级（需求 #28）：
+     * 任一格 {@code findHeat ≥ 2} → SEETHING；否则任一格 {@code == 1}（燃烧中）→ KINDLED；
+     * 其余（只有 0 被动热 / -1 无热）→ NONE。多个普通加热源不会叠加成超级加热。
+     */
+    private static BlazeBurnerBlock.HeatLevel heatLevelFor(int normalSources, int seethingSources) {
+        if (seethingSources > 0) return BlazeBurnerBlock.HeatLevel.SEETHING;
+        if (normalSources > 0) return BlazeBurnerBlock.HeatLevel.KINDLED;
         return BlazeBurnerBlock.HeatLevel.NONE;
     }
 
     // ========== 配方（数据包驱动） ==========
 
+    /**
+     * 找当前输入（物品 / 催化剂 / 流体）能匹配上的配方。
+     *
+     * <p><b>需求 #32 起</b>热源 / 压力不再参与开工硬判定，所以这里多了一层偏好：
+     * 优先返回「热 / 压力条件也满足」的配方，其次才退到第一条输入匹配的配方（那条会以
+     * 0.001 倍极慢推进，完成瞬间条件仍不满足则整批作废）。这样同一组输入对应多条配方时，
+     * 不会因为数据包顺序而随机挑到一条条件不足的配方。</p>
+     */
     @Nullable
     private ReactorRecipe findRecipe() {
         if (level == null) return null;
         ItemStack inputItem = itemInventory.getStackInSlot(ITEM_INPUT_SLOT);
         ItemStack catalyst = itemInventory.getStackInSlot(CATALYST_SLOT);
+        ReactorRecipe fallback = null;
         for (RecipeHolder<ReactorRecipe> holder :
                 level.getRecipeManager().getAllRecipesFor(SynthesisRecipes.REACTOR_TYPE.get())) {
             ReactorRecipe recipe = holder.value();
@@ -1196,9 +1254,12 @@ public class ReactorBlockEntity extends KineticBlockEntity
             if (recipe.hasCatalyst()) {
                 if (catalyst.isEmpty() || !recipe.catalystMatches(catalyst)) continue;
             }
-            if (inputFluidsMatch(recipe)) return recipe;
+            if (!inputFluidsMatch(recipe)) continue;
+            // 条件满足的配方优先（见方法注释）；都不满足时用第一条输入匹配的兜底
+            if (conditionsMet(recipe)) return recipe;
+            if (fallback == null) fallback = recipe;
         }
-        return null;
+        return fallback;
     }
 
     /**
@@ -1229,31 +1290,48 @@ public class ReactorBlockEntity extends KineticBlockEntity
         return true;
     }
 
+    /**
+     * 开工闸门：<b>硬条件</b>（能跑）+ 产物放得下（产物空间不足就不开工，护目镜走
+     * {@code info.synthesis.reactor.no_space}）。
+     *
+     * <p>需求 #32：热源 / 压力<b>不再参与开工判定</b>——条件不满足时也会开工，只是以 0.001 倍
+     * 极慢推进（护目镜提示「条件不足：反应极慢」），完成瞬间再由 {@link #currentRecipeValid()}
+     * 校验配方条件。处理中每 tick 只做硬条件校验，不含产物空间（见 tick() 里 s4b 的注释）。</p>
+     */
     private boolean canProcess(ReactorRecipe recipe) {
-        // 开工闸门：除了「能不能跑」，还要求产物放得下（产物空间不足就不开工，
-        // 护目镜走 info.synthesis.reactor.no_space）。处理中的每 tick 校验用 canContinue()，
-        // 不含产物空间 —— 见 tick() 里 s4b 的注释。
-        return canContinue(recipe) && hasOutputSpace(recipe);
+        return canContinueHard(recipe) && hasOutputSpace(recipe);
     }
 
     /**
-     * 配方是否还能继续处理（<b>不含产物空间</b>）：结构速度 / 热 / 压力 / 输入物品 / 输入流体。
+     * 硬条件：配方的输入（物品 / 催化剂 / 流体）还在、结构转速没归零。
      *
-     * <p>s4b 起「产物空间」不再参与处理中的每 tick 校验：处理途中产物罐被填满时，
-     * 进度仍会正常走到 100%，由 {@link #completeProcessing()} 在扣输入之前统一检查；
-     * 放不下就停在 100% 等待，而不是像旧实现那样在 tick 里把整批进度清零。
+     * <p>需求 #32 起热源 / 压力从本方法移出（它们只影响速率，不中断整批）；转速归零仍然算硬条件：
+     * 加压阀是反应釜唯一的转速来源，没有转速 = 机器没开（「无阀 = 0 速度，不处理配方」是终版方案约定）。
+     * 传 {@code null} 返回 false（读档后 / 竞态下 currentRecipe 可能还没赋值）。</p>
      */
-    private boolean canContinue(ReactorRecipe recipe) {
+    private boolean canContinueHard(@Nullable ReactorRecipe recipe) {
+        if (recipe == null) return false;
         // m3：开工条件用「结构速度」（部件最大值），不是本格转速
         if (getStructureSpeed() == 0f) return false;
-        if (!recipe.heatMatches(highestHeatLevel)) return false;
-        if (!recipe.pressureMatches(getPressureLevel())) return false;
         if (!inputItemMatches(recipe)) return false;
         return inputFluidsMatch(recipe);
     }
 
+    /** 需求 #32：配方要求的热源 / 压力条件是否都满足（用于「完成瞬间」校验，不用于开工判定）。 */
+    private boolean conditionsMet(ReactorRecipe recipe) {
+        if (!recipe.heatMatches(highestHeatLevel)) return false;
+        return recipe.pressureMatches(getPressureLevel());
+    }
+
+    /**
+     * 当前这一批是否仍可完成：硬条件 + 配方热源 / 压力条件。
+     *
+     * <p>需求 #32：这是<b>完成瞬间</b>的校验（沿用原有中断逻辑：不满足就整批作废、不扣输入），
+     * 与处理中的 {@link #canContinueHard(ReactorRecipe)} 区分开——处理中条件不满足只降速，
+     * 不在中途清零进度。</p>
+     */
     private boolean currentRecipeValid() {
-        return currentRecipe != null && canContinue(currentRecipe);
+        return currentRecipe != null && canContinueHard(currentRecipe) && conditionsMet(currentRecipe);
     }
 
     /**
@@ -1285,30 +1363,33 @@ public class ReactorBlockEntity extends KineticBlockEntity
         return true;
     }
 
+    /**
+     * 开一炉。
+     *
+     * <p><b>需求 #32</b>：基准时长 = 配方 {@code processing_time}；机器侧<b>不再</b>按转速
+     * {@code speedLevel} 线性折算（旧实现让高转速接近瞬发），实际速度由 {@link ReactorRate}
+     * 的速率因子 f 决定，并且保底 {@link ReactorRate#MIN_TICKS} tick。搅拌子由速率方程里的
+     * {@link ReactorRate#STIRRING_MULTIPLIER} 表达（等价于旧的「时间减半」）。</p>
+     */
     private void tryStartProcessing() {
         ReactorRecipe recipe = findRecipe();
         if (recipe == null) return;
         if (!canProcess(recipe)) return;
         currentRecipe = recipe;
 
-        // m3：压力等级与处理时长都按「结构速度」（部件最大值）计算，接在哪一格都一致
-        float structureSpeed = Math.abs(getStructureSpeed());
-        PressureLevel pressure = getPressureLevel();
-        int speedLevel = switch (pressure) {
-            case HIGH_PRESSURE -> Math.max(2, Math.round(structureSpeed / 8f));
-            default -> Math.max(1, Math.round(structureSpeed / 16f));
-        };
-
-        int duration = Math.max(2, recipe.processingTime() / speedLevel);
-        // 搅拌子加速：催化剂槽里放着搅拌子时，反应时间减半
-        if (itemInventory.getStackInSlot(CATALYST_SLOT).is(SynthesisItems.STIRRING_ROD.get())) {
-            duration = Math.max(1, duration / 2);
-        }
-        processingTime = duration;
-        processingDuration = duration;
+        float factor = ReactorRate.factor(highestHeatLevel, getStructureSpeed(), recipe, hasStirringRod());
+        rateFactor = factor;
+        // processingDuration 仍是「配方基准 tick」（不含速率），progress / processingTime 才是实际进度与剩余
+        processingDuration = Math.max(1, recipe.processingTime());
+        processingTime = ReactorRate.remainingTicks(0f, recipe, factor);
         progress = 0f;
         setChanged();
         sendData();
+    }
+
+    /** 催化剂槽是否放着搅拌子（速率 ×2，见 {@link ReactorRate#STIRRING_MULTIPLIER}）。 */
+    private boolean hasStirringRod() {
+        return itemInventory.getStackInSlot(CATALYST_SLOT).is(SynthesisItems.STIRRING_ROD.get());
     }
 
     /**
@@ -1410,10 +1491,10 @@ public class ReactorBlockEntity extends KineticBlockEntity
                         Component.translatable("info.synthesis.reactor.pressure." + pressure.name)
                                 .withStyle(pressure.color)).withStyle(ChatFormatting.GRAY)));
 
+        // 需求 #28：热源行必须写清状态 —— 只有「燃烧中」的燃烧室算普通加热，只有 SEETHING 的燃烧室
+        // 算超级加热，被动热/无热一律显示「无热源」。措辞见 heatSourceKey()。
         tooltip.add(Component.literal(SPACING)
-                .append(Component.translatable("info.synthesis.reactor.heat",
-                        Component.translatable(heatKey(highestHeatLevel)).withStyle(heatColor(highestHeatLevel)))
-                        .withStyle(ChatFormatting.GRAY)));
+                .append(Component.translatable(heatSourceKey(highestHeatLevel))));
 
         // ===== 结构信息（m4）：controller 在现有信息后追加 =====
         // 「结构 3×3×4（36 格）」：宽×宽×高（ConnectivityHandler 的正方截面方柱）
@@ -1430,16 +1511,12 @@ public class ReactorBlockEntity extends KineticBlockEntity
                                 tankCapacityForBlocks(getBlockCount()))
                         .withStyle(ChatFormatting.GRAY)));
 
-        // 「热：被动/主动 x（有效 KINDLED/SEETHING）」：主动热为底面各列 BoilerHeater 的 >0 累加值，
-        // 有效等级沿用 heatKey()，与配方 min_heat 判定完全一致。
-        tooltip.add(Component.literal(SPACING)
-                .append(Component.translatable("info.synthesis.reactor.heat_detail",
-                                Component.translatable(passiveHeat
-                                        ? "info.synthesis.reactor.heat.passive_on"
-                                        : "info.synthesis.reactor.heat.passive_off"),
-                                activeHeat,
-                                Component.translatable(heatKey(highestHeatLevel)).withStyle(heatColor(highestHeatLevel)))
-                        .withStyle(ChatFormatting.GRAY)));
+        // 需求 #28：被动热源（未点燃/无燃料的烈焰人燃烧室等）不算热源。玩家最常见的困惑是
+        // 「我明明放了燃烧室怎么还是不热」——只在「检测到被动热但没有任何主动热」时提示一次。
+        if (passiveHeat && highestHeatLevel == BlazeBurnerBlock.HeatLevel.NONE) {
+            tooltip.add(Component.literal(SPACING)
+                    .append(Component.translatable("info.synthesis.reactor.heat.passive_ignored")));
+        }
 
         // 「结构速度 x RPM」：v3 起 = 所有加压阀上报转速的绝对值最大者（可为负，表示反向）
         tooltip.add(Component.literal(SPACING)
@@ -1454,11 +1531,14 @@ public class ReactorBlockEntity extends KineticBlockEntity
                             .withStyle(ChatFormatting.RED)));
         }
 
-        if (processingTime > 0 && currentRecipe != null) {
+        // 需求 #32：处理中显示进度 + 速率因子 + 预估剩余；条件不足时另起一行提示「反应极慢」。
+        // 注意条件不能写 currentRecipe != null：currentRecipe 只在服务端有，客户端护目镜永远看不到。
+        if (processingTime > 0) {
             int pct = (int) (progress * 100);
             tooltip.add(Component.literal(SPACING)
                     .append(Component.translatable("info.synthesis.reactor.progress", pct)
                             .withStyle(ChatFormatting.YELLOW)));
+            addRateLines(tooltip);
         }
 
         // s4b：进度停在 100% 等产物空间（completeProcessing 的空间守卫会置 processingTime=0 / progress=1f）。
@@ -1528,6 +1608,34 @@ public class ReactorBlockEntity extends KineticBlockEntity
         }
     }
 
+    /**
+     * 需求 #32：处理中显示「反应速率 / 预估剩余」；条件不足（f &lt; 1）时明确提示「反应极慢」。
+     *
+     * <p>客户端不能自己算速率（配方条件 {@code currentRecipe} 不同步），直接读服务端每 tick
+     * 同步下来的 {@link #rateFactor} 与剩余 tick 估计 {@link #processingTime}（NBT 键
+     * {@code RateFactor} / {@code ProcessingTime}）。</p>
+     */
+    private void addRateLines(List<Component> tooltip) {
+        tooltip.add(Component.literal(SPACING)
+                .append(Component.translatable("info.synthesis.reactor.rate",
+                        ReactorRate.formatFactor(rateFactor)).withStyle(ChatFormatting.GRAY)));
+        if (rateFactor < 1f) {
+            // 无热源是最常见的原因（f_heat 直接 0.001），单独给一条不用玩家自己推断
+            String key = highestHeatLevel == BlazeBurnerBlock.HeatLevel.NONE
+                    ? "info.synthesis.reactor.rate.slow.no_heat"
+                    : "info.synthesis.reactor.rate.slow";
+            tooltip.add(Component.translatable(key, ReactorRate.formatDuration(processingTime))
+                    .withStyle(ChatFormatting.RED));
+            tooltip.add(Component.literal(SPACING)
+                    .append(Component.translatable("info.synthesis.reactor.rate.hint")
+                            .withStyle(ChatFormatting.DARK_GRAY)));
+        } else {
+            tooltip.add(Component.literal(SPACING)
+                    .append(Component.translatable("info.synthesis.reactor.eta",
+                            ReactorRate.formatDuration(processingTime)).withStyle(ChatFormatting.YELLOW)));
+        }
+    }
+
     private static String heatKey(BlazeBurnerBlock.HeatLevel heat) {
         return switch (heat) {
             case KINDLED -> "info.synthesis.reactor.heat.kindled";
@@ -1536,11 +1644,16 @@ public class ReactorBlockEntity extends KineticBlockEntity
         };
     }
 
-    private static ChatFormatting heatColor(BlazeBurnerBlock.HeatLevel heat) {
+    /**
+     * 护目镜「热源」行的措辞（需求 #28）：kindled 必须写明「燃烧中」，便于玩家区分
+     * 「未点燃/无燃料」的被动热（显示为无热源）与真正在燃烧的燃烧室。
+     * 注意：{@link #heatKey} 仍给 JEI 配方标注用（「热度要求」），不要混用。
+     */
+    private static String heatSourceKey(BlazeBurnerBlock.HeatLevel heat) {
         return switch (heat) {
-            case KINDLED -> ChatFormatting.GOLD;
-            case SEETHING -> ChatFormatting.RED;
-            default -> ChatFormatting.GRAY;
+            case KINDLED -> "info.synthesis.reactor.heat.source.kindled";
+            case SEETHING -> "info.synthesis.reactor.heat.source.seething";
+            default -> "info.synthesis.reactor.heat.source.none";
         };
     }
 
@@ -1560,6 +1673,9 @@ public class ReactorBlockEntity extends KineticBlockEntity
         tag.putInt("ProcessingTime", processingTime);
         tag.putInt("ProcessingDuration", processingDuration);
         tag.putFloat("Progress", progress);
+        // 需求 #32：速率因子 f 随同步包下发（护目镜显示「反应速率 / 预估剩余 / 条件不足」，
+        // 客户端没有 currentRecipe，无法自己重算）。
+        tag.putFloat("RateFactor", rateFactor);
         if (isController()) {
             // 结构速度由服务端算好随同步包下发（客户端算不准：阀可能未加载 / 转速未同步）。
             // 用 getter 而不是裸字段：缓存可能还没重算（valveSpeeds 刚被改过），
@@ -1570,8 +1686,8 @@ public class ReactorBlockEntity extends KineticBlockEntity
         }
         tag.put("ItemInventory", itemInventory.serializeNBT(registries));
         tag.putInt("HeatLevel", highestHeatLevel.ordinal());
-        // m4：护目镜的「被动/主动 x」明细（与 HeatLevel 一起同步，客户端直接读）
-        tag.putInt("ActiveHeat", activeHeat);
+        // 需求 #28：被动热源标记（仅护目镜提示用，与 HeatLevel 一起同步，客户端直接读）。
+        // 旧版同步过的 "ActiveHeat"（主动热累加值）已废弃：热等级改按单格 findHeat 判定，不再累加。
         tag.putBoolean("PassiveHeat", passiveHeat);
         for (int i = 0; i < INPUT_TANKS; i++) {
             tag.put("InputTank" + i, inputTanks[i].writeToNBT(registries, new CompoundTag()));
@@ -1604,14 +1720,16 @@ public class ReactorBlockEntity extends KineticBlockEntity
         processingTime = tag.getInt("ProcessingTime");
         processingDuration = tag.getInt("ProcessingDuration");
         progress = tag.getFloat("Progress");
+        // 需求 #32：速率因子（旧存档没有该键 → 0，服务端下一次同步会覆盖；空闲时本来就是 0）
+        rateFactor = tag.getFloat("RateFactor");
         if (tag.contains("ItemInventory")) {
             itemInventory.deserializeNBT(registries, tag.getCompound("ItemInventory"));
         }
         if (tag.contains("HeatLevel")) {
             highestHeatLevel = BlazeBurnerBlock.HeatLevel.values()[tag.getInt("HeatLevel")];
         }
-        // m4：旧存档没有这两个键 → 默认「无主动热 / 无被动热」，下一次 detectHeat 重算后覆盖
-        if (tag.contains("ActiveHeat")) activeHeat = tag.getInt("ActiveHeat");
+        // 需求 #28：旧存档没有 PassiveHeat 键（或旧版只写了已废弃的 ActiveHeat）→ 默认无被动热，
+        // 下一次 detectHeat 重算后覆盖。旧版 "ActiveHeat" 键直接忽略（热等级不再按累加值判定）。
         passiveHeat = tag.contains("PassiveHeat") && tag.getBoolean("PassiveHeat");
         // v3：护目镜提示用的「是否有加压阀」（旧存档 / 部件没有该键 → false，服务端会重新同步）
         hasValve = tag.contains("HasValve") && tag.getBoolean("HasValve");

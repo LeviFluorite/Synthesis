@@ -230,18 +230,19 @@ public class KeroseneLampBlockEntity extends SmartBlockEntity implements IHaveGo
     /**
      * 计算这次要放哪几格：
      * 主光源（最靠火焰侧、向外、不被闷住的空气格）+ 满档补偿光源（把光程再往外推一格）。
+     *
+     * <p><b>只对「还合法的旧光源位置」保持粘性</b>（#23 同类闪烁）：旧位置既然通过了
+     * {@link #pruneInvalidSources()} 的校验（仍是「我们放的那颗 light」），就说明它上一轮已经选过、
+     * 没被占，本轮直接沿用即可 —— 不再用「开放度」二次筛选。否则在壁挂/吊挂灯被放进只有一个开口的
+     * 墙洞这类「没有开放格」的场景里，会走兜底分支：兜底扫描只看「第一格空气」，而旧格因为我们自己的
+     * light 不再是空气，于是每 20 tick 在两个兜底格之间来回搬家，形成 1 次/秒的方块灯闪烁。
+     * 选新格（首次放置 / 旧格真的失效）时才用开放度过滤。</p>
      */
     private List<BlockPos> findLightTargets(int desired, List<BlockPos> preferred) {
         List<BlockPos> targets = new ArrayList<>(2);
 
-        BlockPos primary = null;
-        // 优先沿用已有合法位置（不闪灯）
-        for (BlockPos pos : preferred) {
-            if (isOpenEnough(pos)) {
-                primary = pos;
-                break;
-            }
-        }
+        // 1) 主光源：优先沿用第一个仍合法的旧位置（已由 pruneInvalidSources 筛过，不再二次判断开放度）
+        BlockPos primary = preferred.isEmpty() ? null : preferred.get(0);
         if (primary == null) {
             for (BlockPos pos : primaryCandidates()) {
                 if (isUsableLightCell(pos)) {
@@ -262,10 +263,11 @@ public class KeroseneLampBlockEntity extends SmartBlockEntity implements IHaveGo
         if (primary == null) return targets;
         targets.add(primary);
 
-        // 满油（15 级）：再补 1 个光源，把照亮范围往外推，但不铺光（每盏最多 2 个）
+        // 2) 满油（15 级）：再补 1 个光源，把照亮范围往外推，但不铺光（每盏最多 2 个）。
+        //    同样优先沿用另一条合法的旧记录，保证两个光点的格子都不变。
         if (desired >= KeroseneLampLight.LEVEL_HIGH) {
             for (BlockPos pos : preferred) {
-                if (!pos.equals(primary) && isOpenEnough(pos)) {
+                if (!pos.equals(primary)) {
                     targets.add(pos);
                     return targets;
                 }

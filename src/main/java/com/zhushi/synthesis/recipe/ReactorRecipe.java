@@ -399,6 +399,43 @@ public class ReactorRecipe implements Recipe<SingleRecipeInput> {
     public ItemStack outputItem() { return outputItem; }
     public int processingTime() { return processingTime; }
 
+    /**
+     * 配方隐含的<b>最小转速</b>（RPM，需求 #32 的速率方程用）。
+     *
+     * <p>数据包格式里<b>没有</b>独立的「最小转速」字段（{@code min_rpm}），所以按现有
+     * {@code min_pressure} 等级映射默认阈值；以后若加 {@code min_rpm} 字段，只需改这一个方法，
+     * 机器侧 / JEI / 护目镜都走它，不会出现两套阈值：</p>
+     * <ul>
+     *   <li>{@code idle}（无压力要求）→ {@code 0}：转速不参与速率方程，f_pressure 恒 1.0；</li>
+     *   <li>{@code pressurized} → {@code 32} RPM（需求里给的默认值）：低于 32 视为「条件不足」，
+     *       反应极慢（×0.001）；</li>
+     *   <li>{@code high_pressure} → {@code 65} RPM：取「严格大于 64」的整数档，与
+     *       {@link ReactorBlockEntity.PressureLevel} 的既有边界（{@code PRESSURIZED_THRESHOLD = 64}，
+     *       &gt;64 才算高压）对齐 —— 这样不会出现「速率已按 f=1.0 跑，但完成瞬间
+     *       {@link #pressureMatches} 仍为 false」的 64.0 RPM 死循环。</li>
+     * </ul>
+     *
+     * <p>速率方程的完整口径见 {@code com.zhushi.synthesis.content.reactor.ReactorRate}。</p>
+     */
+    public float minRpm() {
+        return switch (minPressure) {
+            case PRESSURIZED -> 32f;
+            case HIGH_PRESSURE -> 65f;
+            default -> 0f;
+        };
+    }
+
+    /**
+     * 热量匹配（需求 #28）：反应釜的有效热等级只会是 NONE / KINDLED / SEETHING 三档
+     * （见 {@code ReactorBlockEntity#detectHeat()} 与 {@code ReactorData#detectHeat()}）：
+     * <ul>
+     *   <li>无热（含被动热：未点燃/无燃料的燃烧室等）→ 只满足 {@code min_heat = none}；</li>
+     *   <li>普通加热（燃烧中的燃烧室，findHeat == 1）→ 满足 none / kindled；</li>
+     *   <li>超级加热（SEETHING 燃烧室，findHeat >= 2）→ 全部满足。</li>
+     * </ul>
+     * 被动热不会以任何 HeatLevel 传进来（已按无热处理），所以这里沿用
+     * {@link BlazeBurnerBlock.HeatLevel#isAtLeast} 即可，不需要额外判断。
+     */
     public boolean heatMatches(BlazeBurnerBlock.HeatLevel current) {
         return current.isAtLeast(minHeat);
     }

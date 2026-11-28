@@ -18,6 +18,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * 反应釜配方 — 物品 + 双流体输入 → 多流体/物品输出。
@@ -185,15 +186,29 @@ public class ReactorRecipeCategory extends SynthesisRecipeCategory<ReactorRecipe
         // 底部条件条：左「热度要求」右「压力要求」（右对齐，不再写死 x=112）
         drawHeatBar(guiGraphics, noHeat);
         drawHeatRequirement(guiGraphics, noHeat, Component.translatable(heatKey(heat)));
-        Component pressText = Component.translatable(switch (recipe.minPressure()) {
-            case HIGH_PRESSURE -> "jei.synthesis.pressure.high_pressure";
-            case PRESSURIZED -> "jei.synthesis.pressure.pressurized";
-            default -> "jei.synthesis.pressure.idle";
-        });
+        // 需求 #32：有压力要求的配方直接把「最小转速阈值」写出来（阈值见 ReactorRecipe#minRpm，
+        // 缺省按压力等级映射：加压 32 RPM / 高压 65 RPM（>64 的整数档）；低于阈值反应极慢，所以
+        // 必须让玩家看到）。无压力要求仍显示「无需加压」——那类配方的 f_pressure 恒 1.0，转速不影响速率。
+        Component pressText = switch (recipe.minPressure()) {
+            case HIGH_PRESSURE, PRESSURIZED -> Component.translatable("jei.synthesis.min_rpm",
+                    (int) Math.ceil(recipe.minRpm()));
+            default -> Component.translatable("jei.synthesis.pressure.idle");
+        };
         drawRightAligned(guiGraphics, pressText, WIDTH - 5, HEAT_BAR_Y + 6, COLOR_GRAY);
 
-        // 处理时间（右上角）
-        drawTimeTopRight(guiGraphics, recipe.processingTime());
+        // 处理时间（右上角）——需求 #32：processing_time 只是「基准时间」，实际时长由速率方程
+        // （热源 × 转速）决定，所以这里明确标注「基准」+「受热源/转速影响」，不再冒充固定耗时。
+        // 基准秒数保留 1 位小数（50 tick = 2.5s，不能像旧版那样截断成 2s）。
+        drawRightAligned(guiGraphics,
+                Component.translatable("jei.synthesis.time_base", formatBaseSeconds(recipe.processingTime())),
+                WIDTH - 4, 4, COLOR_GRAY);
+    }
+
+    /** tick → 基准秒数字符串：整除时给整数（5），否则保留 1 位小数（2.5）。 */
+    private static String formatBaseSeconds(int ticks) {
+        float seconds = Math.max(0.05f, ticks / 20f);
+        if (seconds == Math.round(seconds)) return Integer.toString((int) seconds);
+        return String.format(Locale.ROOT, "%.1f", seconds);
     }
 
     private static String heatKey(BlazeBurnerBlock.HeatLevel heat) {

@@ -123,7 +123,7 @@ public class LiquefierControllerItem extends Item {
         BlockPos controllerPos = controller.getBlockPos();
         level.playSound(null, controllerPos, SoundEvents.WIND_CHARGE_BURST.value(),
                 SoundSource.BLOCKS, 0.6f, 0.9f);
-        sendActionBar(player, Component.literal(String.format(MSG_ACTIVATED, height))
+        sendActionBar(player, Component.literal(String.format(MSG_ACTIVATED, height, height))
                 .withStyle(ChatFormatting.GREEN));
         return InteractionResult.SUCCESS;
     }

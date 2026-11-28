@@ -57,7 +57,7 @@ import java.util.Locale;
  * <p>激活 / 结构变化时把整柱每个储罐格写成「每层独立 1 格高储罐段」：
  * {@code TOP = true 且 BOTTOM = true}（层高恒为 1，所以两者都 true），
  * 水平 {@code SHAPE} 仍交给 Create 按层内相邻连续性计算 —— 见
- * {@link #applyLayerBlockStates(Level, BlockPos, int, int)}。
+ * {@link #applyLayerBlockStates(Level, com.simibubi.create.content.fluids.tank.FluidTankBlockEntity)}。
  *
  * <h2>#17 护目镜</h2>
  * <p>本类现在会写进 NBT（旧实现只有 {@code ReactorData} 有 write 注入，LiquefierData 从来没写过，
@@ -141,6 +141,24 @@ public class LiquefierData {
         return height;
     }
 
+    /**
+     * 本数据当前挂载的 controller BE（结构迁移后由 {@link #rebind(FluidTankBlockEntity)} 更新）。
+     *
+     * <p><b>#18 幽灵方块深挖</b>：结构拆分时 Create 会先给旧 controller 调 {@code removeController}、
+     * 再在下一 tick / 同 tick 的 formMulti 里给新 controller 调 {@code setController}。
+     * 这一段窗口里「数据还活着、但 owner 已经不是当前结构的 controller」。
+     * 所有对世界写方块状态的路径都必须先用 {@link #isOwnedBy(FluidTankBlockEntity)} 校验归属，
+     * 否则就会拿旧 controller 的坐标/尺寸去覆盖新结构的方块状态（客户端显示与服务器不一致的根源）。
+     */
+    public FluidTankBlockEntity getOwner() {
+        return owner;
+    }
+
+    /** 本数据是否仍由给定 BE 承载（不是它 → 说明结构已迁移或被拆掉，禁止再写世界）。 */
+    public boolean isOwnedBy(FluidTankBlockEntity be) {
+        return be != null && owner == be;
+    }
+
     /** 每格单罐容量（mB） = Create 单块储罐容量（默认 8000，跟配置走）。 */
     public static int perBlockCapacity() {
         return Math.max(1, FluidTankBlockEntity.getCapacityMultiplier());
@@ -169,6 +187,11 @@ public class LiquefierData {
      */
     public boolean isPartOfStructure(FluidTankBlockEntity be) {
         if (owner == null || be == null) return false;
+        // 已从世界移除的 BE / 已经不再是 controller 的宿主：一律不算本柱成员
+        // （#18 幽灵方块终局防御：拆掉的 controller 不能再把任何格子认成自己的结构）
+        if (owner.isRemoved() || !owner.isController()) return false;
+        if (be.isRemoved()) return false;
+        if (!(be.getBlockState().getBlock() instanceof FluidTankBlock)) return false;
         BlockPos base = owner.getBlockPos();
         if (!be.getController().equals(base)) return false;
         BlockPos pos = be.getBlockPos();
@@ -197,9 +220,10 @@ public class LiquefierData {
         this.ensureCooldown = 20;
 
         Level level = owner.getLevel();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide && !owner.isRemoved()) {
             ensureStructureTanks(level);
-            applyLayerBlockStates(level, owner.getBlockPos(), width, height);
+            // 用 controller 上的**真实结构尺寸**写方块状态（不再用本类字段拼一个"声明尺寸"）
+            applyLayerBlockStates(level, owner);
             refreshStructureCapabilities(level, 0, 0, width, height);
             updateSnapshots(level);
         }
@@ -232,12 +256,15 @@ public class LiquefierData {
     // ========== tick（只由储罐 controller 调用，且只在服务端跑逻辑） ==========
 
     public void tick(FluidTankBlockEntity tank) {
+        if (owner == null || tank == null) return;
         Level level = owner.getLevel();
         if (level == null || level.isClientSide) return;
         if (!active) return;
         // 兜底：数据应该随 controller 迁移（见 Mixin 的 setController 注入），
-        // 若这里发现自己已不是 controller / 已被删除，停止一切世界写入（幽灵方块防护）
-        if (owner.isRemoved() || !owner.isController()) {
+        // 若这里发现自己已不是 controller / 已被删除 / 脚下已不是储罐方块，
+        // 停止一切世界写入（#18 幽灵方块防护：绝不往空气/别的方块上刷状态）
+        if (owner.isRemoved() || !owner.isController()
+                || !(owner.getBlockState().getBlock() instanceof FluidTankBlock)) {
             active = false;
             return;
         }
@@ -247,6 +274,14 @@ public class LiquefierData {
         if (newHeight < MIN_HEIGHT) {
             // 结构已经拆到不足两层：不再是一条精馏柱，回收流体并恢复原版储罐外观。
             // （旧实现这里会把 height 夹到 2 继续「假装」是两层的柱子，是幽灵状态的来源之一）
+            //
+            // #18 深挖 · 关键顺序修正：**先把本类字段对齐到现存结构的真实宽高，再 deactivate()**。
+            // 旧顺序用拆之前缓存的 height（可能是 8）去 restoreTankBlockStates，会把残存方块
+            // 写成一栋"还没拆完"的错误 TOP/BOTTOM（表现为顶盖缺失/多层盖板，客户端看起来像
+            // 拆掉的位置仍有一块方块）。对齐到 1×1（或现存真实尺寸）后，恢复出来的是
+            // "它现在到底是什么结构"的正确外观。
+            width = newWidth;
+            height = Math.max(1, newHeight);
             deactivate();
             return;
         }
@@ -258,7 +293,7 @@ public class LiquefierData {
             width = newWidth;
             height = newHeight;
             resizeLayers(level, oldWidth, oldHeight);
-            applyLayerBlockStates(level, owner.getBlockPos(), width, height);
+            applyLayerBlockStates(level, owner);
             refreshStructureCapabilities(level, oldWidth, oldHeight, width, height);
             ensureCooldown = 20;
             changed = true;
@@ -299,13 +334,21 @@ public class LiquefierData {
     /**
      * 停用本柱：把各格层罐里的流体尽量并回 controller 的 {@code tankInventory}
      * （恢复成普通 Create 储罐后仍然看得见），清掉层罐，恢复 Create 原版的顶层/底层外观。
+     *
+     * <p><b>#18 防御</b>：所有世界写入都要求「宿主仍在、仍是 controller、仍是储罐方块」。
+     * 已从世界移除的 BE 一律不写方块状态（它脚下的方块已经被玩家拆掉/换成别的方块了，
+     * 再写就是往空气/别的方块上刷状态，客户端会留下一块"拆不掉"的假方块）。
      */
     public void deactivate() {
         if (!active) return;
-        Level level = owner.getLevel();
-        if (level != null && !level.isClientSide) {
+        Level level = owner == null ? null : owner.getLevel();
+        boolean canTouchWorld = level != null && !level.isClientSide && owner != null
+                && !owner.isRemoved() && owner.isController()
+                && owner.getBlockState().getBlock() instanceof FluidTankBlock;
+        if (canTouchWorld) {
             recoverLayersIntoInventory(level);
-            restoreTankBlockStates(level, owner.getBlockPos(), width, height);
+            // 用 controller 上的**真实结构尺寸**恢复（不再用本类里可能已经过期的 width/height）
+            restoreTankBlockStates(level, owner);
             // 层罐已被清空/回收：把「没有层罐」这个结果也推给客户端，
             // 否则客户端会继续按旧 NBT 渲染窗户液面（直到区块重载）
             syncLayerTankData(level);
@@ -314,8 +357,44 @@ public class LiquefierData {
         progress = 0f;
         liquidCarry = new double[0];
         snapshots = new LayerSnapshot[0];
-        markDirty();
-        sendData();
+        if (owner != null && !owner.isRemoved()) {
+            markDirty();
+        }
+        if (canTouchWorld) {
+            sendData();
+        }
+    }
+
+    /**
+     * <b>拆除专用停用</b>：controller 这一格正在被拆掉（BE 已被 {@code removeBlockEntity} 标记移除，
+     * 方块已经被换成空气/别的方块），调用点见 {@code mixin/SmartBlockEntityMixin#synthesis$onRemoved}。
+     *
+     * <p>与 {@link #deactivate()} 的区别 —— 这是 #18 幽灵方块的关键一步：</p>
+     * <ol>
+     *   <li><b>绝不写方块状态</b>：本格已是空气；其余格子的 TOP/BOTTOM 由 Create 紧接着的
+     *       {@code ConnectivityHandler.splitMulti()} → {@code removeController(true)} 统一重置成
+     *       "单格储罐"，下一 tick 的 formMulti 再按新结构重算。我们插进来写只会用旧尺寸覆盖它。</li>
+     *   <li><b>先把层罐流体并回 controller 的 tankInventory</b>：{@code splitMulti} 紧接着会按
+     *       Create 原生逻辑把这部分流体分给残存格子；不回收就随 BE 一起消失。</li>
+     *   <li><b>清掉每格层罐并向客户端补发包</b>：否则残存格子的 BE NBT 里还留着
+     *       {@code SynthesisGasTank/SynthesisLiquidTank}，客户端窗户会一直画已经不存在的液体。</li>
+     * </ol>
+     * <p>调用时机：{@code SmartBlockEntity.setRemoved()} 内（chunkUnloaded=false 时才调 {@code remove()}），
+     * 早于 Create 的 {@code splitMulti}，所以此时同柱其它格子的 controller 引用还指向本格、可以安全回收。</p>
+     */
+    public void deactivateForRemoval(Level level) {
+        if (!active) return;
+        if (owner != null && level != null && !level.isClientSide) {
+            // ① 回收：此时同柱各格 controller 引用仍指向 owner，LiquefierLayerStorage 能取到层罐
+            recoverLayersIntoInventory(level);
+            // ② 层罐引用已清，给每一格补发一次 BE 数据包（Create 自带 8t 节流，不会刷屏）
+            syncLayerTankData(level);
+        }
+        active = false;
+        progress = 0f;
+        liquidCarry = new double[0];
+        snapshots = new LayerSnapshot[0];
+        // 不 markDirty/sendData：宿主 BE 正在被移除，写它没有任何意义（也不该再碰 world）
     }
 
     /** 结构不再成立时，把结构内还存在的层罐流体并回 controller 原罐（best effort，只收一种流体）。 */
@@ -544,10 +623,15 @@ public class LiquefierData {
      * controller 自己那格不在这里发 —— 由 tick 末尾的 {@link #sendData()} 统一处理。
      */
     private void syncLayerTankData(Level level) {
+        if (level == null || owner == null) return;
+        // 用 controller 的实时尺寸（拆/合过程中 data 字段可能还停在旧尺寸，用旧尺寸遍历会漏格）
+        int[] dims = liveDims(owner);
+        int w = dims == null ? Math.max(1, width) : dims[0];
+        int h = dims == null ? Math.max(1, height) : dims[1];
         BlockPos base = owner.getBlockPos();
-        for (int y = 0; y < height; y++) {
-            for (int x = 0; x < width; x++) {
-                for (int z = 0; z < width; z++) {
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                for (int z = 0; z < w; z++) {
                     BlockEntity be = level.getBlockEntity(base.offset(x, y, z));
                     if (!(be instanceof FluidTankBlockEntity tankBE) || tankBE == owner) continue;
                     if (!tankBE.getController().equals(base)) continue;
@@ -587,11 +671,22 @@ public class LiquefierData {
      * 水平 {@code SHAPE}（窗户/实心）保持 Create 自己按层内相邻连续性算出的值不动。
      *
      * <p><b>安全约束（#18 幽灵方块）</b>：只在服务端跑；只改「当前方块仍是 Create 储罐、
-     * 且 BE 属于本 controller 结构、且坐标在声明尺寸内」的格子；用 flag 2（只发客户端、
-     * 不触发邻居 updateShape），因此<b>不可能</b>在空气位置写出方块。
+     * 且 BE 属于本 controller 结构、且坐标在<b>controller 上的真实尺寸</b>内」的格子；
+     * 用 flag 2（只发客户端、不触发邻居 updateShape），因此<b>不可能</b>在空气位置写出方块。</p>
+     *
+     * <p><b>为什么不传入 width/height 参数（2026-11-28 第二轮修正）</b>：结构拆分/重组时
+     * Create 的 {@code notifyMultiUpdated()} 会在**同 tick** 内被调用，而 {@code LiquefierData}
+     * 的 width/height 要到 controller 下一次 {@code tick()} 才更新。旧实现拿 data 里过期的
+     * width/height 去遍历，一边是旧尺寸、一边是新结构，会写出"结构已经不存在的那几格"
+     * 的 TOP/BOTTOM（被成员校验挡掉是运气，挡不掉就是错状态）。现在一律以 controller BE
+     * 上的实时 width/height 为准 —— 它和方块/结构永远同源。</p>
      */
-    public static void applyLayerBlockStates(Level level, BlockPos base, int width, int height) {
-        if (level == null || level.isClientSide || base == null) return;
+    public static void applyLayerBlockStates(Level level, FluidTankBlockEntity controller) {
+        int[] dims = liveDims(controller);
+        if (level == null || level.isClientSide || dims == null) return;
+        int width = dims[0];
+        int height = dims[1];
+        BlockPos base = controller.getBlockPos();
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
                 for (int z = 0; z < width; z++) {
@@ -601,9 +696,18 @@ public class LiquefierData {
         }
     }
 
-    /** 停用后恢复 Create 原版整列外观：只有最顶一格 TOP=true、最底一格 BOTTOM=true。 */
-    public static void restoreTankBlockStates(Level level, BlockPos base, int width, int height) {
-        if (level == null || level.isClientSide || base == null) return;
+    /**
+     * 停用后恢复 Create 原版整列外观：只有最顶一格 TOP=true、最底一格 BOTTOM=true。
+     *
+     * <p>尺寸同样取 controller 的实时宽高（见 {@link #applyLayerBlockStates} 的说明）；
+     * 已经是 1×1（整柱拆到只剩一格）时恢复结果就是 Create 单格储罐的 TOP=BOTTOM=true。</p>
+     */
+    public static void restoreTankBlockStates(Level level, FluidTankBlockEntity controller) {
+        int[] dims = liveDims(controller);
+        if (level == null || level.isClientSide || dims == null) return;
+        int width = dims[0];
+        int height = dims[1];
+        BlockPos base = controller.getBlockPos();
         for (int y = 0; y < height; y++) {
             boolean top = y == height - 1;
             boolean bottom = y == 0;
@@ -615,11 +719,44 @@ public class LiquefierData {
         }
     }
 
+    /**
+     * 取 controller BE 上<b>实时</b>（已夹到本模组上限）的 {width, height}；
+     * controller 无效/已被移除/方块已不是储罐时返回 {@code null}，调用方直接放弃本次世界写入。
+     */
+    @Nullable
+    private static int[] liveDims(@Nullable FluidTankBlockEntity controller) {
+        if (controller == null || controller.isRemoved()) return null;
+        if (!(controller.getBlockState().getBlock() instanceof FluidTankBlock)) return null;
+        int width = Math.max(1, Math.min(MAX_WIDTH, controller.getWidth()));
+        int height = Math.max(1, Math.min(MAX_HEIGHT, controller.getHeight()));
+        // 不是 controller 的 BE（结构迁移窗口期）不做整柱写入：它自己那一格的尺寸没有意义
+        if (!controller.isController()) {
+            return new int[]{1, 1};
+        }
+        return new int[]{width, height};
+    }
+
+    /**
+     * 单格 TOP/BOTTOM 写入 —— <b>唯一的方块状态写入口</b>，所有防御集中在这里：
+     * <ol>
+     *   <li>必须服务端；坐标所在区块必须已加载（{@code level.isLoaded(pos)}，顺带避免加载区块）；</li>
+     *   <li>该坐标当前方块必须仍是 Create 储罐；</li>
+     *   <li>BE 必须存在、未被移除、且缓存状态与区块状态一致（防止 BE 被换掉但残留引用）；</li>
+     *   <li>BE 的 controller 必须仍是给定 controller（结构拆分后残留在旧坐标的 BE 一律不写）。</li>
+     * </ol>
+     * 任一条不满足就静默跳过 —— 宁可少写一块状态，也绝不往空气/别人的结构上写。
+     */
     private static void setTankCaps(Level level, BlockPos controllerPos, BlockPos pos,
                                     boolean top, boolean bottom) {
+        if (level == null || level.isClientSide || pos == null) return;
+        if (!level.isLoaded(pos)) return;
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof FluidTankBlock)) return;
-        if (!(level.getBlockEntity(pos) instanceof FluidTankBlockEntity tank)) return;
+        BlockEntity be = level.getBlockEntity(pos);
+        if (!(be instanceof FluidTankBlockEntity tank) || tank.isRemoved()) return;
+        // BE 缓存状态必须与区块里的真实状态一致；不一致说明这一格正在被替换（拆/放/换方块），
+        // 本轮不写，等结构稳定后的下一次 tick 再写（避免和同 tick 的方块更新打架）。
+        if (!tank.getBlockState().equals(state)) return;
         if (!tank.getController().equals(controllerPos)) return;
         BlockState newState = state
                 .setValue(FluidTankBlock.TOP, top)
@@ -672,6 +809,7 @@ public class LiquefierData {
      * tick 里还有「有变化 + 每 8 tick」的周期同步；这里用于那些不等周期、需要立刻刷新客户端的时机。
      */
     public void syncLayerTanksToClients() {
+        if (owner == null || owner.isRemoved()) return;
         Level level = owner.getLevel();
         if (level == null || level.isClientSide) return;
         syncLayerTankData(level);

@@ -1,6 +1,7 @@
 package com.zhushi.synthesis.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import com.simibubi.create.content.fluids.tank.FluidTankBlock;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.zhushi.synthesis.content.liquefier.column.LiquefierData;
 import com.zhushi.synthesis.content.liquefier.column.LiquefierDataHolder;
@@ -241,8 +242,9 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
     private void synthesis$tickLiquefierColumn(CallbackInfo ci) {
         if (synthesis$liquefierData == null || !synthesis$liquefierData.isActive()) return;
         FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
+        if (self.isRemoved()) return;
         // 结构数据只挂在 controller 上：部件 tick 不跑任何冷凝逻辑；
-        // LiquefierData#tick 内部还会兜底校验 isRemoved / isController，
+        // LiquefierData#tick 内部还会兜底校验 isRemoved / isController / 数据归属，
         // 保证「已删除/已迁移走的 controller」绝不会再往世界里写任何东西（幽灵方块防护）。
         if (!self.isController()) return;
         synthesis$liquefierData.tick(self);
@@ -259,17 +261,22 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
         FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
         Level level = self.getLevel();
         if (level == null || level.isClientSide) return;
+        if (self.isRemoved()) return;
         FluidTankBlockEntity controller = self.getControllerBE();
-        // controller 不在（所在区块未加载 / 位置失效）时无法判断本格归属，不能误删层罐
-        if (controller == null) return;
-        LiquefierData data = controller instanceof LiquefierDataHolder holder
-                ? holder.synthesis$getLiquefierData() : null;
-        if (data != null && data.isActive() && data.isPartOfStructure(self)) return;
-        // 本格已经不属于激活中的精馏柱：先把残留流体尽量并回它现在所属储罐的 tankInventory
-        // （拆掉 controller 后剩下的格子还能保住一部分流体，不至于凭空消失），再清引用。
-        if (controller != null && controller != self) {
-            synthesis$recoverLayerTank(synthesis$layerGasTank, controller);
-            synthesis$recoverLayerTank(synthesis$layerLiquidTank, controller);
+        // #18 第二轮修正：controller 引用可能指向一个**已经被拆掉**的坐标（Create 的 splitMulti
+        // 没覆盖到本格 / controller BE 被移除且本格没被重连）。旧实现在这里直接 return，
+        // 结果这些格子的层罐引用与 NBT 永远留着 —— 客户端窗户会一直画早已不存在的液面。
+        // 现在 controller 为 null 一律视为「本格不属于任何激活中的精馏柱」，清掉层罐并补发包。
+        if (controller != null) {
+            LiquefierData data = controller instanceof LiquefierDataHolder holder
+                    ? holder.synthesis$getLiquefierData() : null;
+            if (data != null && data.isActive() && data.isPartOfStructure(self)) return;
+            // 本格已经不属于激活中的精馏柱：先把残留流体尽量并回它现在所属储罐的 tankInventory
+            // （拆掉 controller 后剩下的格子还能保住一部分流体，不至于凭空消失），再清引用。
+            if (controller != self) {
+                synthesis$recoverLayerTank(synthesis$layerGasTank, controller);
+                synthesis$recoverLayerTank(synthesis$layerLiquidTank, controller);
+            }
         }
         synthesis$clearLayerTanks();
         self.setChanged();
@@ -306,9 +313,12 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
         if (level == null || level.isClientSide) return;
         LiquefierData data = synthesis$liquefierData;
         if (data == null || !data.isActive()) return;
+        if (!data.isOwnedBy(self)) return;
+        if (self.isRemoved()) return;
         if (self.isController()) return;
         FluidTankBlockEntity controller = self.getControllerBE();
-        if (controller == null || controller == self) return;
+        if (controller == null || controller == self || controller.isRemoved()) return;
+        if (!(controller.getBlockState().getBlock() instanceof FluidTankBlock)) return;
         LiquefierData target = controller instanceof LiquefierDataHolder holder
                 ? holder.synthesis$getLiquefierData() : null;
         if (controller instanceof LiquefierDataHolder holder && (target == null || !target.isActive())) {
@@ -340,8 +350,15 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
         LiquefierData data = controller instanceof LiquefierDataHolder holder
                 ? holder.synthesis$getLiquefierData() : null;
         if (data == null || !data.isActive()) return;
-        LiquefierData.applyLayerBlockStates(level, controller.getBlockPos(),
-                data.getWidth(), data.getHeight());
+        // #18 幽灵方块第二轮加固（2026-11-28）：notifyMultiUpdated 会在拆/合的**同一 tick**里
+        // 被 Create 对**每一格**调用，而 LiquefierData 的 width/height 要等 controller 下一次
+        // tick 才更新。旧实现拿 data 里的过期尺寸遍历 —— 正是"方块状态被我们写脏"的来源。
+        // 现在要求：数据仍由这个 controller 承载 + controller 没被移除 + 方块还是储罐，
+        // 然后一律按 controller 上的**实时 width/height** 写（见 LiquefierData#applyLayerBlockStates）。
+        if (!data.isOwnedBy(controller)) return;
+        if (controller.isRemoved()) return;
+        if (!(controller.getBlockState().getBlock() instanceof FluidTankBlock)) return;
+        LiquefierData.applyLayerBlockStates(level, controller);
     }
 
     // ========== 注入：NBT ==========
@@ -377,8 +394,10 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
     private void synthesis$readIndustrialReactor(CompoundTag tag, HolderLookup.Provider registries,
                                                  boolean clientPacket, CallbackInfo ci) {
         if (tag.contains("Reactor")) {
+            // 需求 #32：把 clientPacket 传下去 —— 读档时在处理中的那一批要作废（currentRecipe 不持久化），
+            // 但客户端同步包必须保留 ProcessingTime / RateFactor，否则护目镜的「速率 / 预估剩余」永远为空。
             synthesis$reactorData = ReactorData.read(registries, tag.getCompound("Reactor"),
-                    (FluidTankBlockEntity) (Object) this);
+                    (FluidTankBlockEntity) (Object) this, clientPacket);
         } else {
             synthesis$reactorData = null;
         }
@@ -438,8 +457,10 @@ public abstract class FluidTankBlockEntityMixin implements ReactorDataHolder, Li
     private void synthesis$serveLiquefierLayer(CallbackInfoReturnable<IFluidHandler> cir) {
         FluidTankBlockEntity self = (FluidTankBlockEntity) (Object) this;
         if (self.isRemoved()) return;
+        // 防御：BE 还在但方块已经不是储罐（拆/换代窗口）时不给层能力，避免管道拿着"幽灵罐"抽液
+        if (!(self.getBlockState().getBlock() instanceof FluidTankBlock)) return;
         FluidTankBlockEntity controller = self.getControllerBE();
-        if (controller == null) return;
+        if (controller == null || controller.isRemoved()) return;
         if (!(controller instanceof LiquefierDataHolder holder)) return;
         LiquefierData data = holder.synthesis$getLiquefierData();
         if (data == null || !data.isActive()) return;

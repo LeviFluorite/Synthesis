@@ -46,11 +46,13 @@ public class FluidVesselBlock extends Block implements EntityBlock {
     public FluidVesselBlock(Properties properties, VesselKind kind) {
         super(properties);
         this.kind = kind;
-        // 简单几何：烧瓶按球体近似占 4..12，烧杯开口圆柱占 3..13；高度都按 16 格算
+        // 碰撞/选中形状按 #25 新模型的外轮廓近似：烧瓶 = 底盘+腹体 / 肩部 / 瓶颈三段；
+        // 烧杯 = 直筒 3..13 高 10
         this.shape = kind == VesselKind.ROUND_BOTTOM_FLASK
                 ? Shapes.or(
-                        Shapes.box(4 / 16f, 0f, 4 / 16f, 12 / 16f, 1 / 16f, 12 / 16f),
-                        Shapes.box(3.5 / 16f, 1 / 16f, 3.5 / 16f, 12.5 / 16f, 15.5 / 16f, 12.5 / 16f))
+                        Shapes.box(3.5 / 16f, 0f, 3.5 / 16f, 12.5 / 16f, 9.5 / 16f, 12.5 / 16f),
+                        Shapes.box(4 / 16f, 9.5 / 16f, 4 / 16f, 12 / 16f, 12.25f / 16f, 12 / 16f),
+                        Shapes.box(5.5 / 16f, 12.25f / 16f, 5.5 / 16f, 10.5 / 16f, 16 / 16f, 10.5 / 16f))
                 : Shapes.box(3 / 16f, 0f, 3 / 16f, 13 / 16f, 10 / 16f, 13 / 16f);
     }
 

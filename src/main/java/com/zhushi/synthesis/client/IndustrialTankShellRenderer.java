@@ -10,6 +10,8 @@ import com.zhushi.synthesis.SynthesisBlocks;
 import com.zhushi.synthesis.client.contents.GlassContentsRenderer;
 import com.zhushi.synthesis.client.contents.GlassContentsRenderer.FluidLayer;
 import com.zhushi.synthesis.content.common.SynthesisTankBlock;
+import com.zhushi.synthesis.content.liquefier.column.LiquefierData;
+import com.zhushi.synthesis.content.liquefier.column.LiquefierDataHolder;
 import com.zhushi.synthesis.content.liquefier.column.LiquefierLayerTanks;
 import com.zhushi.synthesis.content.reactor.industrial.ReactorData;
 import com.zhushi.synthesis.content.reactor.industrial.ReactorDataHolder;
@@ -23,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -90,6 +93,12 @@ public class IndustrialTankShellRenderer implements BlockEntityRenderer<FluidTan
     @Override
     public void render(FluidTankBlockEntity be, float partialTick, PoseStack poseStack,
                        MultiBufferSource bufferSource, int light, int overlay) {
+        // #18 渲染层防御：BE 已从世界移除 / 方块已经不是 Create 储罐时，渲染器可能还会被
+        // 排进本帧（Create 的 SafeBlockEntityRenderer 只挡 AIR，且我们是代理渲染器）——
+        // 这里统一兜底，避免在"已经拆掉的位置"画出任何储罐内容物/外壳。
+        if (be == null || be.isRemoved()) return;
+        if (!(be.getBlockState().getBlock() instanceof FluidTankBlock)) return;
+
         // ① Create 原生渲染（液面 / 火焰 / 窗户）—— 普通储罐到此结束，行为与不装本模组完全一致
         delegate.render(be, partialTick, poseStack, bufferSource, light, overlay);
 
@@ -125,6 +134,7 @@ public class IndustrialTankShellRenderer implements BlockEntityRenderer<FluidTan
 
     @Override
     public boolean shouldRenderOffScreen(FluidTankBlockEntity be) {
+        if (be == null || be.isRemoved()) return false;
         return delegate.shouldRenderOffScreen(be);
     }
 
@@ -157,6 +167,15 @@ public class IndustrialTankShellRenderer implements BlockEntityRenderer<FluidTan
             boolean hasGas = gas != null && !gas.isEmpty();
             boolean hasLiquid = liquid != null && !liquid.isEmpty();
             if (hasGas || hasLiquid) {
+                // #18 渲染层根因修复（2026-11-28 第二轮）：光凭「层罐非空」不能画。
+                // 拆结构 / 停用 controller 时，服务端清空层罐靠的是给每格补发 BE 数据包；
+                // 只要有一个包没到（拆得太快、控制器的包还没发、客户端区块里是旧 NBT），
+                // 这一格客户端层罐就会永远留着旧液体 —— 视觉上就是"方块拆掉了，窗户里/方块上
+                // 还显示着东西"。这里强制以 controller 上同步下来的**激活中数据**为准：
+                // 数据没了 / 不活跃 / 本格已不属于该柱 → 一律不画内容物。
+                if (activeLiquefierData(be) == null) {
+                    return;
+                }
                 List<FluidLayer> layers = new ArrayList<>(2);
                 if (hasLiquid) {
                     FluidLayer layer = GlassContentsRenderer.layer(liquid.getFluid(),
@@ -277,10 +296,32 @@ public class IndustrialTankShellRenderer implements BlockEntityRenderer<FluidTan
         };
     }
 
+    /**
+     * 本格是否仍属于某根<b>激活中</b>的液化精馏柱。
+     *
+     * <p>判定来源是 controller BE 上随同步包下发的 {@link LiquefierData}（客户端也有），
+     * 而不是本格 BE 自己的 {SynthesisGasTank/SynthesisLiquidTank} 字段 —— 后者只是"曾经装过什么"，
+     * 拆/停用后要靠服务端补发包才会清，包没到就会残留。以 controller 数据为准可以从根上
+     * 保证「柱已经没了 → 客户端一个字都不画」。</p>
+     *
+     * @return 激活中的精馏柱数据；本格不属于它 / controller 不在客户端 / 已停用 → {@code null}
+     */
+    @Nullable
+    private static LiquefierData activeLiquefierData(FluidTankBlockEntity be) {
+        FluidTankBlockEntity controller = be.getControllerBE();
+        if (controller == null || controller.isRemoved()) return null;
+        if (!(controller instanceof LiquefierDataHolder holder)) return null;
+        LiquefierData data = holder.synthesis$getLiquefierData();
+        if (data == null || !data.isActive()) return null;
+        if (!data.isPartOfStructure(be)) return null;
+        return data;
+    }
+
     /** 从结构任意一格解析 controller 上已激活的工业反应釜数据；未激活返回 {@code null}。 */
     private static ReactorData activeReactorData(FluidTankBlockEntity be) {
         FluidTankBlockEntity controller = be.getControllerBE();
         if (controller == null) controller = be;
+        if (controller.isRemoved()) return null;
         if (!(controller instanceof ReactorDataHolder holder)) return null;
         ReactorData data = holder.synthesis$getReactorData();
         return data != null && data.isActive() ? data : null;

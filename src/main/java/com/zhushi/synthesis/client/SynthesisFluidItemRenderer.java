@@ -31,6 +31,15 @@ import org.jetbrains.annotations.Nullable;
  */
 public class SynthesisFluidItemRenderer extends BlockEntityWithoutLevelRenderer {
 
+    /**
+     * 渲染线程复用的临时数组：物品每帧都渲染，几何 {x0,yTop,z0,x1,yBottom,z1} / tint {r,g,b,a} /
+     * 平面四边形 {x0,yTop,z,x1,yBottom} 一直在变，但没必要每帧 new float[]（GC 压力 + 分配抖动）。
+     * 只在渲染线程使用，不跨线程共享。
+     */
+    private static final float[] TINT_SCRATCH = new float[4];
+    private static final float[] BOX_SCRATCH = new float[6];
+    private static final float[] QUAD_SCRATCH = new float[5];
+
     public SynthesisFluidItemRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(),
                 Minecraft.getInstance().getEntityModels());
@@ -56,13 +65,14 @@ public class SynthesisFluidItemRenderer extends BlockEntityWithoutLevelRenderer 
                 FluidStack fluid = SampleVialItem.getFluid(stack, registries);
                 if (!fluid.isEmpty()) {
                     float fill = Math.min(1f, (float) fluid.getAmount() / SampleVialItem.CAPACITY);
-                    drawFluid(fluid, FluidRenderUtil.vialFluidBox(fill), pose, consumer, light);
+                    // #24：平铺物品只画一个平面四边形，3D 盒会从 1px 厚的贴图边上穿出来
+                    drawFlatFluid(fluid, fill, pose, consumer, light);
                 }
             } else if (stack.getItem() instanceof FluidVesselItem vessel) {
                 FluidStack fluid = FluidVesselItem.getFluid(stack, registries);
                 if (!fluid.isEmpty()) {
                     float fill = Math.min(1f, (float) fluid.getAmount() / vessel.capacity());
-                    drawFluid(fluid, FluidRenderUtil.vesselFluidBox(vessel.kind(), fill), pose, consumer, light);
+                    drawFluid(fluid, vessel.kind(), fill, pose, consumer, light);
                 }
             }
             // 玻璃模型最后画：透明像素不挡流体，玻璃/描边像素盖住流体边缘
@@ -72,14 +82,29 @@ public class SynthesisFluidItemRenderer extends BlockEntityWithoutLevelRenderer 
         }
     }
 
-    private static void drawFluid(FluidStack fluid, float[] box, PoseStack pose,
-                                  VertexConsumer consumer, int light) {
+    /** 3D 玻璃容器：几何 / tint 都写进复用数组，不每帧 new float[]。 */
+    private static void drawFluid(FluidStack fluid, com.zhushi.synthesis.content.vessel.VesselKind kind,
+                                  float fill, PoseStack pose, VertexConsumer consumer, int light) {
         TextureAtlasSprite sprite = FluidRenderUtil.stillSprite(fluid);
         if (sprite == null) {
             return;
         }
-        float[] tint = FluidRenderUtil.tint(fluid, 0.8f);
-        FluidRenderUtil.drawFluidBox(consumer, pose.last().pose(), box, sprite,
-                tint[0], tint[1], tint[2], tint[3], light);
+        FluidRenderUtil.unpackTint(FluidRenderUtil.tintColor(fluid), 0.8f, TINT_SCRATCH);
+        FluidRenderUtil.vesselFluidBoxInto(kind, fill, BOX_SCRATCH);
+        FluidRenderUtil.drawFluidBox(consumer, pose.last().pose(), BOX_SCRATCH, sprite,
+                TINT_SCRATCH[0], TINT_SCRATCH[1], TINT_SCRATCH[2], TINT_SCRATCH[3], light);
+    }
+
+    /** #24：平铺模型（样品瓶）只画一个平面四边形，不画 6 面盒。 */
+    private static void drawFlatFluid(FluidStack fluid, float fill, PoseStack pose,
+                                      VertexConsumer consumer, int light) {
+        TextureAtlasSprite sprite = FluidRenderUtil.stillSprite(fluid);
+        if (sprite == null) {
+            return;
+        }
+        FluidRenderUtil.unpackTint(FluidRenderUtil.tintColor(fluid), 0.8f, TINT_SCRATCH);
+        FluidRenderUtil.vialFluidQuadInto(fill, QUAD_SCRATCH);
+        FluidRenderUtil.drawFluidQuad(consumer, pose.last().pose(), QUAD_SCRATCH, sprite,
+                TINT_SCRATCH[0], TINT_SCRATCH[1], TINT_SCRATCH[2], TINT_SCRATCH[3], light);
     }
 }
