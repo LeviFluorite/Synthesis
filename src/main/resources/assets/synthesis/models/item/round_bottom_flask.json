@@ -1,13 +1,13 @@
 {
-	"credit": "Made with Blockbench; recentred for the synthesis mod",
+	"credit": "Model by the user (Blockbench); elements and display transforms kept verbatim",
 	"textures": {
 		"1": "synthesis:item/round_bottom_flask",
 		"particle": "synthesis:item/round_bottom_flask"
 	},
 	"elements": [
 		{
-			"from": [6, 2.5, 6],
-			"to": [10, 3.5, 10],
+			"from": [0, 0, 0],
+			"to": [4, 1, 4],
 			"faces": {
 				"north": {
 					"uv": [2, 7.5, 4, 8],
@@ -36,8 +36,8 @@
 			}
 		},
 		{
-			"from": [6, 8.5, 6],
-			"to": [10, 9.5, 10],
+			"from": [0, 6, 0],
+			"to": [4, 7, 4],
 			"faces": {
 				"north": {
 					"uv": [2, 12.5, 4, 13],
@@ -66,8 +66,8 @@
 			}
 		},
 		{
-			"from": [9, 12.5, 7],
-			"to": [10, 13.5, 9],
+			"from": [3, 10, 1],
+			"to": [4, 11, 3],
 			"faces": {
 				"north": {
 					"uv": [9, 12, 9.5, 12.5],
@@ -96,8 +96,8 @@
 			}
 		},
 		{
-			"from": [6, 12.5, 9],
-			"to": [10, 13.5, 10],
+			"from": [0, 10, 3],
+			"to": [4, 11, 4],
 			"faces": {
 				"north": {
 					"uv": [8.5, 7, 10.5, 7.5],
@@ -126,8 +126,8 @@
 			}
 		},
 		{
-			"from": [6, 12.5, 6],
-			"to": [10, 13.5, 7],
+			"from": [0, 10, 0],
+			"to": [4, 11, 1],
 			"faces": {
 				"north": {
 					"uv": [8.5, 6, 10.5, 6.5],
@@ -156,8 +156,8 @@
 			}
 		},
 		{
-			"from": [6, 12.5, 7],
-			"to": [7, 13.5, 9],
+			"from": [0, 10, 1],
+			"to": [1, 11, 3],
 			"faces": {
 				"north": {
 					"uv": [9, 10.5, 9.5, 11],
@@ -186,8 +186,8 @@
 			}
 		},
 		{
-			"from": [6, 11.5, 6],
-			"to": [10, 12.5, 10],
+			"from": [0, 9, 0],
+			"to": [4, 10, 4],
 			"faces": {
 				"north": {
 					"uv": [2, 10, 4, 10.5],
@@ -216,8 +216,8 @@
 			}
 		},
 		{
-			"from": [6.5, 9, 6.5],
-			"to": [9.5, 12, 9.5],
+			"from": [0.5, 6.5, 0.5],
+			"to": [3.5, 9.5, 3.5],
 			"faces": {
 				"north": {
 					"uv": [14, 6, 16, 8],
@@ -246,8 +246,8 @@
 			}
 		},
 		{
-			"from": [5, 3.5, 5],
-			"to": [11, 8.5, 11],
+			"from": [-1, 1, -1],
+			"to": [5, 6, 5],
 			"faces": {
 				"north": {
 					"uv": [3, 3, 6, 5.5],
@@ -278,44 +278,38 @@
 	],
 	"display": {
 		"thirdperson_righthand": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 2, 1],
-			"scale": [0.62, 0.62, 0.62]
+			"rotation": [50, 16, 0],
+			"translation": [-7, -2.75, 1.75],
+			"scale": [0.7, 0.7, 0.7]
 		},
 		"thirdperson_lefthand": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 2, 1],
-			"scale": [0.62, 0.62, 0.62]
+			"rotation": [50, 16, 0],
+			"translation": [-15, -4.25, 3.25],
+			"scale": [0.7, 0.7, 0.7]
 		},
 		"firstperson_righthand": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 2, 0],
-			"scale": [0.55, 0.55, 0.55]
+			"rotation": [0, 26, 0],
+			"translation": [7.5, 4.25, -1.75]
 		},
 		"firstperson_lefthand": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 2, 0],
-			"scale": [0.55, 0.55, 0.55]
+			"rotation": [0, 42, 0],
+			"translation": [0, 3.25, 2.75]
 		},
 		"ground": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 4, 0],
-			"scale": [0.62, 0.62, 0.62]
+			"rotation": [0, 86, 90],
+			"translation": [6, 5.5, 11.5]
 		},
 		"gui": {
-			"rotation": [30, 225, 0],
-			"translation": [0, 0, 0],
-			"scale": [0.95, 0.95, 0.95]
-		},
-		"fixed": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 4, 0],
-			"scale": [1.25, 1.25, 1.25]
+			"rotation": [0, 22, 0],
+			"translation": [10, 2.5, 0],
+			"scale": [1.2, 1.2, 1.2]
 		},
 		"head": {
-			"rotation": [0, 180, 0],
-			"translation": [0, 0, 0],
-			"scale": [1, 1, 1]
+			"translation": [6, 14.25, 6.5]
+		},
+		"fixed": {
+			"rotation": [0, 38, 0],
+			"translation": [8.25, 2.5, 0]
 		}
 	}
 }

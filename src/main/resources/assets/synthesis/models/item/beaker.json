@@ -1,13 +1,13 @@
 {
-	"credit": "Made with Blockbench; recentred for the synthesis mod",
+	"credit": "Model by the user (Blockbench); elements and display transforms kept verbatim",
 	"textures": {
 		"0": "synthesis:item/beaker",
 		"particle": "synthesis:item/beaker"
 	},
 	"elements": [
 		{
-			"from": [6, 3.5, 6],
-			"to": [10, 4.5, 10],
+			"from": [0, 0, 0],
+			"to": [4, 1, 4],
 			"faces": {
 				"north": {
 					"uv": [2, 13, 4, 13.5],
@@ -36,8 +36,8 @@
 			}
 		},
 		{
-			"from": [5, 4.5, 5],
-			"to": [11, 11.5, 11],
+			"from": [-1, 1, -1],
+			"to": [5, 8, 5],
 			"faces": {
 				"north": {
 					"uv": [3, 3, 6, 6.5],
@@ -66,8 +66,8 @@
 			}
 		},
 		{
-			"from": [5, 11.5, 6],
-			"to": [6, 12.5, 9],
+			"from": [-1, 8, 0],
+			"to": [0, 9, 3],
 			"faces": {
 				"north": {
 					"uv": [5.5, 10, 6, 10.5],
@@ -96,8 +96,8 @@
 			}
 		},
 		{
-			"from": [5, 11.5, 5],
-			"to": [11, 12.5, 6],
+			"from": [-1, 8, -1],
+			"to": [5, 9, 0],
 			"faces": {
 				"north": {
 					"uv": [3, 10, 6, 10.5],
@@ -126,8 +126,8 @@
 			}
 		},
 		{
-			"from": [10, 11.5, 6],
-			"to": [11, 12.5, 10],
+			"from": [4, 8, 0],
+			"to": [5, 9, 4],
 			"faces": {
 				"north": {
 					"uv": [3, 10, 3.5, 10.5],
@@ -156,8 +156,8 @@
 			}
 		},
 		{
-			"from": [7, 11.5, 10],
-			"to": [11, 12.5, 11],
+			"from": [1, 8, 4],
+			"to": [5, 9, 5],
 			"faces": {
 				"north": {
 					"uv": [3, 10, 5, 10.5],
@@ -186,8 +186,8 @@
 			}
 		},
 		{
-			"from": [5, 11.5, 9],
-			"to": [6, 12.1, 10],
+			"from": [-1, 8, 3],
+			"to": [0, 8.6, 4],
 			"faces": {
 				"north": {
 					"uv": [5.5, 10, 6, 10.5],
@@ -216,8 +216,8 @@
 			}
 		},
 		{
-			"from": [5, 11.5, 10],
-			"to": [7, 12.1, 11],
+			"from": [-1, 8, 4],
+			"to": [1, 8.6, 5],
 			"faces": {
 				"north": {
 					"uv": [5, 10, 6, 10.5],
@@ -248,44 +248,36 @@
 	],
 	"display": {
 		"thirdperson_righthand": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 2, 1],
-			"scale": [0.62, 0.62, 0.62]
+			"rotation": [47, 0, 6],
+			"translation": [3.75, 0, 4.25],
+			"scale": [0.7, 0.7, 0.7]
 		},
 		"thirdperson_lefthand": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 2, 1],
-			"scale": [0.62, 0.62, 0.62]
+			"rotation": [47, 0, 6],
+			"translation": [-6.5, -0.75, 4.75]
 		},
 		"firstperson_righthand": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 2, 0],
-			"scale": [0.55, 0.55, 0.55]
+			"rotation": [0, 10, 0],
+			"translation": [7.75, 0, 0]
 		},
 		"firstperson_lefthand": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 2, 0],
-			"scale": [0.55, 0.55, 0.55]
+			"rotation": [0, 25, 0],
+			"translation": [0, 0.75, 1]
 		},
 		"ground": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 4, 0],
-			"scale": [0.62, 0.62, 0.62]
+			"translation": [6.5, 4.75, 5.75]
 		},
 		"gui": {
-			"rotation": [30, 225, 0],
-			"translation": [0, 0, 0],
-			"scale": [0.95, 0.95, 0.95]
-		},
-		"fixed": {
-			"rotation": [0, 0, 0],
-			"translation": [0, 4, 0],
-			"scale": [1.25, 1.25, 1.25]
+			"rotation": [0, 22, 0],
+			"translation": [11.75, 4.25, 0],
+			"scale": [1.5, 1.5, 1.5]
 		},
 		"head": {
-			"rotation": [0, 180, 0],
-			"translation": [0, 0, 0],
-			"scale": [1, 1, 1]
+			"translation": [5.75, 14, 6]
+		},
+		"fixed": {
+			"rotation": [0, 21, 0],
+			"translation": [8.25, 4.5, 2]
 		}
 	}
 }

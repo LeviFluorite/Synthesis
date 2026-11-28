@@ -103,6 +103,10 @@ public final class FluidRenderUtil {
      * 因此这里除以 16 即可与模型严格共面）。改动这两个物品模型的壁厚/直径/高度时，
      * 必须同步改这里，否则流体会穿出玻璃。</p>
      *
+     * <p><b>坐标就是 Blockbench 导出的原始坐标</b>：这两个模型没有把几何挪到方块中心
+     * （模型的 x/z 轴心在 2,2），居中/缩放/朝向全部由模型 JSON 的 {@code display} 变换负责
+     * （作者在 Blockbench 里调好导出的，别在几何上再做偏移，否则手持/掉落物的位置会整体跑掉）。</p>
+     *
      * <p><b>只服务物品形态</b>：方块形态（世界里的 BE）用自己的常量
      * （{@link FluidVesselBlockEntityRenderer} 里的 {@code FLASK_FLUID_BOX} /
      * {@code BEAKER_FLUID_BOX}），那边对应的是 16×16 方块模型，不要混用。</p>
@@ -124,42 +128,42 @@ public final class FluidRenderUtil {
     public static int vesselFluidBoxesInto(VesselKind kind, float fill, float[] outA, float[] outB) {
         float clamped = Math.min(1f, Math.max(0f, fill));
         if (kind == VesselKind.ROUND_BOTTOM_FLASK) {
-            // 圆底烧瓶物品模型（models/item/round_bottom_flask.json，坐标已归中到 x/z=8）：
-            //   金属托板 y 2.5..3.5；玻璃瓶身 y 3.5..8.5、外径 5..11；
-            //   球腹 y 9..12、外径 6.5..9.5；颈部卡箍 y 11.5..12.5。
-            // 内腔两段：下段 x/z 5.55..10.45、y 3.75..8.45；上段 x/z 6.75..9.25、y 8.45..11.35。
-            // （8.45..9.0 这段被 4px 宽的金属卡箍挡住，看不见，正好当过渡。）
-            final float bottom = 3.75f / 16f;
-            final float mid = 8.45f / 16f;
-            final float top = 11.35f / 16f;
+            // 圆底烧瓶物品模型（models/item/round_bottom_flask.json，Blockbench 原始坐标）：
+            //   金属托板 y 0..1；玻璃瓶身 y 1..6、外径 -1..5；
+            //   球腹 y 6.5..9.5、外径 0.5..3.5；颈部卡箍 y 9..10、颈口 y 10..11。
+            // 内腔两段：下段 x/z -0.45..4.45、y 1.25..5.95；上段 x/z 0.75..3.25、y 5.95..8.85。
+            // （5.95..6.5 这段被 4px 宽的金属卡箍挡住，看不见，正好当过渡。）
+            final float bottom = 1.25f / 16f;
+            final float mid = 5.95f / 16f;
+            final float top = 8.85f / 16f;
             float level = bottom + clamped * (top - bottom);
-            outA[0] = 5.55f / 16f;
+            outA[0] = -0.45f / 16f;
             outA[1] = Math.min(level, mid);
-            outA[2] = 5.55f / 16f;
-            outA[3] = 10.45f / 16f;
+            outA[2] = -0.45f / 16f;
+            outA[3] = 4.45f / 16f;
             outA[4] = bottom;
-            outA[5] = 10.45f / 16f;
+            outA[5] = 4.45f / 16f;
             if (level <= mid + 1e-4f) {
                 return 1;
             }
-            outB[0] = 6.75f / 16f;
+            outB[0] = 0.75f / 16f;
             outB[1] = level;
-            outB[2] = 6.75f / 16f;
-            outB[3] = 9.25f / 16f;
+            outB[2] = 0.75f / 16f;
+            outB[3] = 3.25f / 16f;
             outB[4] = mid;
-            outB[5] = 9.25f / 16f;
+            outB[5] = 3.25f / 16f;
             return 2;
         }
-        // 烧杯物品模型（models/item/beaker.json）：金属底圈 y 3.5..4.5；玻璃筒 y 4.5..11.5、
-        // 外径 5..11；杯沿/倒嘴 y 11.5..12.5。流体盒 x/z 5.55..10.45，竖直 4.75..11.35。
-        final float bottom = 4.75f / 16f;
-        float top = bottom + clamped * ((11.35f - 4.75f) / 16f);
-        outA[0] = 5.55f / 16f;
+        // 烧杯物品模型（models/item/beaker.json，Blockbench 原始坐标）：金属底圈 y 0..1；
+        // 玻璃筒 y 1..8、外径 -1..5；杯沿/倒嘴 y 8..9。流体盒 x/z -0.45..4.45，竖直 1.25..7.85。
+        final float bottom = 1.25f / 16f;
+        float top = bottom + clamped * ((7.85f - 1.25f) / 16f);
+        outA[0] = -0.45f / 16f;
         outA[1] = top;
-        outA[2] = 5.55f / 16f;
-        outA[3] = 10.45f / 16f;
+        outA[2] = -0.45f / 16f;
+        outA[3] = 4.45f / 16f;
         outA[4] = bottom;
-        outA[5] = 10.45f / 16f;
+        outA[5] = 4.45f / 16f;
         return 1;
     }
 
