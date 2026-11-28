@@ -23,7 +23,9 @@ import org.jetbrains.annotations.Nullable;
  * <p>三个物品共用同一个渲染器类、靠物品类型分派：</p>
  * <ul>
  *   <li>{@link SampleVialItem}：平铺 {@code item/generated} 模型，流体画在贴图透明窗口里；</li>
- *   <li>{@link FluidVesselItem}：3D 玻璃模型（方块模型 parent），流体画在玻璃内腔，液面按填充率抬升。</li>
+ *   <li>{@link FluidVesselItem}：Blockbench 自定义物品模型（{@code models/item/beaker.json} /
+ *       {@code models/item/round_bottom_flask.json}，不再 parent 方块模型），流体画在玻璃内腔，
+ *       液面按填充率抬升，几何见 {@link FluidRenderUtil#vesselFluidBox}。</li>
  * </ul>
  *
  * <p>和 {@code SyringeRenderer} 一样，进入 {@code renderByItem} 前 ItemRenderer 已经应用好相机

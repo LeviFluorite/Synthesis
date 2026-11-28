@@ -19,7 +19,9 @@ import java.util.List;
  * <h2>渲染内容</h2>
  * <ul>
  *   <li><b>流体</b>：玻璃内腔里的液面高度 = {@code 流体量 / 容量}（几何沿用 #13 定的内腔 AABB，
- *       见 {@link FluidRenderUtil#vesselFluidBox}，不改变已有视觉）；</li>
+ *       见本类的 {@code FLASK_FLUID_BOX} / {@code BEAKER_FLUID_BOX} 常量，不改变已有视觉）。
+ *       <b>注意</b>：物品形态用的是另一套内腔盒（{@link FluidRenderUtil#vesselFluidBox}，
+ *       对应 {@code models/item/*} 的 Blockbench 物品模型），两者互不影响；</li>
  *   <li><b>固体</b>：方块实体自带 8 格（烧瓶）/ 4 格（烧杯）固体槽，其中的物品以缩小模型摆在内腔里；
  *       <b>（#22）按密度决定浮沉</b>——物品密度小于所在液体密度时浮在液面，否则沉底，
  *       未知密度（没有物质数据的物品）默认沉底。判定用的液体剖面由

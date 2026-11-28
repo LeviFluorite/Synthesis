@@ -94,7 +94,19 @@ public final class FluidRenderUtil {
         out[4] = bottom;
     }
 
-    /** 方块空间（0..1）里容器内部空腔：不同容器用不同近似几何，液面按 fill 从底部抬升。 */
+    /**
+     * <b>物品形态</b>容器内腔：不同容器用不同近似几何，液面按 fill 从底部抬升。
+     *
+     * <p>这里的数值对应 {@code models/item/beaker.json} 与
+     * {@code models/item/round_bottom_flask.json} 这两个 Blockbench 自定义物品模型的
+     * <b>玻璃内腔</b>（模型坐标 0..16；物品烘出来的 quad 也是 0..1 = 模型坐标/16，
+     * 因此这里除以 16 即可与模型严格共面）。改动这两个物品模型的壁厚/直径/高度时，
+     * 必须同步改这里，否则流体会穿出玻璃。</p>
+     *
+     * <p><b>只服务物品形态</b>：方块形态（世界里的 BE）用自己的常量
+     * （{@link FluidVesselBlockEntityRenderer} 里的 {@code FLASK_FLUID_BOX} /
+     * {@code BEAKER_FLUID_BOX}），那边对应的是旧的 16×16 方块模型，不要混用。</p>
+     */
     public static float[] vesselFluidBox(VesselKind kind, float fill) {
         float[] box = new float[6];
         vesselFluidBoxInto(kind, fill, box);
@@ -108,28 +120,29 @@ public final class FluidRenderUtil {
     public static void vesselFluidBoxInto(VesselKind kind, float fill, float[] out) {
         float clamped = Math.min(1f, Math.max(0f, fill));
         if (kind == VesselKind.ROUND_BOTTOM_FLASK) {
-            // 圆底烧瓶（#25 新模型）：腹体直筒 y 2.5..9.5、壁厚 1px → 内腔 x/z ∈ [4.5, 11.5]；
-            // 流体盒比内腔再收 0.1px 防共面闪烁，竖直区间 [2.6, 9.4]（肩部收口之下，圆底收口之上）
-            float bottom = 2.6f / 16f;
-            float top = bottom + clamped * (6.8f / 16f);
-            out[0] = 4.6f / 16f;
+            // 圆底烧瓶物品模型：圆底球腹直筒段 y 2.72..8.95、壁厚 0.42px，
+            // 圆角方形截面（内切正方形半宽 3.45）。流体盒 x/z ∈ [4.55, 11.45]，
+            // 竖直 [2.85, 8.90]（腹部起止各让 0.13 / 0.05 防共面）。
+            float bottom = 2.85f / 16f;
+            float top = bottom + clamped * (6.05f / 16f);
+            out[0] = 4.55f / 16f;
             out[1] = top;
-            out[2] = 4.6f / 16f;
-            out[3] = 11.4f / 16f;
+            out[2] = 4.55f / 16f;
+            out[3] = 11.45f / 16f;
             out[4] = bottom;
-            out[5] = 11.4f / 16f;
+            out[5] = 11.45f / 16f;
             return;
         }
-        // 烧杯：直筒，壁厚 1px，内腔 x/z ∈ [4, 12]，底 1px（金属底盘上表面 y=1）；
-        // 竖直区间 [1.1, 9.7]
-        float bottom = 1.1f / 16f;
-        float top = bottom + clamped * (8.6f / 16f);
-        out[0] = 4.1f / 16f;
+        // 烧杯物品模型：广口直筒玻璃杯 y 1.45..13.82、壁厚 0.40px，厚玻璃底上表面 y=1.50；
+        // 流体盒 x/z ∈ [4.55, 11.45]，竖直 [1.55, 13.75]（底部让出玻璃底，顶部让出杯沿）。
+        float bottom = 1.55f / 16f;
+        float top = bottom + clamped * (12.20f / 16f);
+        out[0] = 4.55f / 16f;
         out[1] = top;
-        out[2] = 4.1f / 16f;
-        out[3] = 11.9f / 16f;
+        out[2] = 4.55f / 16f;
+        out[3] = 11.45f / 16f;
         out[4] = bottom;
-        out[5] = 11.9f / 16f;
+        out[5] = 11.45f / 16f;
     }
 
     // ==================== 流体贴图 ====================
