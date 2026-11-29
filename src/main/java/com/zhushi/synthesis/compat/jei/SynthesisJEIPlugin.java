@@ -9,10 +9,12 @@ import com.zhushi.synthesis.recipe.SynthesisRecipes;
 import com.mojang.logging.LogUtils;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -92,6 +94,25 @@ public class SynthesisJEIPlugin implements IModPlugin {
                 SynthesisRecipeTypes.BLEACHING,
                 recipeManager.getAllRecipesFor(SynthesisRecipes.BLEACHING_TYPE.get())
                         .stream().map(RecipeHolder::value).toList()
+        );
+
+        // 需求 #11：研究笔记没有「合成配方」，JEI 里查这张纸会一片空白。
+        // 先给一条通用说明（来源 = 哪台仪器、样品怎么来、为什么每张笔记只对应一种物质）；
+        // 以后要做「每物质一条」再按物质数据逐条注册。
+        registration.addIngredientInfo(
+                new ItemStack(SynthesisItems.MASS_SPEC_NOTE.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("jei.synthesis.info.mass_spec_note")
+        );
+        registration.addIngredientInfo(
+                new ItemStack(SynthesisItems.NMR_NOTE.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("jei.synthesis.info.nmr_note")
+        );
+        registration.addIngredientInfo(
+                new ItemStack(SynthesisItems.ACADEMIC_JOURNAL.get()),
+                VanillaTypes.ITEM_STACK,
+                Component.translatable("jei.synthesis.info.academic_journal")
         );
     }
 

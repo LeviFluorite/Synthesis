@@ -108,8 +108,11 @@ public class BleachingRecipeCategory extends SynthesisRecipeCategory<BleachingRe
         addSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, ITEM_IN_Y)
                 .addIngredients(recipe.ingredient());
 
-        // 漂白液：催化剂角色（不消耗），mol 显示沿用 ChemUnits 的 2 位小数口径
-        addFluidSlotWithMol(builder, RecipeIngredientRole.CATALYST, INPUT_X, FLUID_IN_Y, bleachDisplayFluid());
+        // 漂白液：按<b>输入</b>角色展示（需求 #10：漂白液也是这台机器的输入条件之一，
+        // 否则在 JEI 里查漂白液的「用途」根本查不到漂白配方）。它不是被消耗的原料，
+        // 而是「风扇正下方必须有一格漂白液」的气流介质（机器端见 {@code BleachingFanType#isValidAt}），
+        // 用量固定取 1 桶（1000 mB）仅用于「mB ≈ mol」换算显示。
+        addFluidSlotWithMol(builder, RecipeIngredientRole.INPUT, INPUT_X, FLUID_IN_Y, bleachDisplayFluid());
 
         // 产物
         addItemSlot(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUTPUT_Y, recipe.result());
