@@ -87,6 +87,10 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisItems.LIQUEFIED_AMMONIA_BUCKET.get());
                         output.accept(SynthesisItems.DRY_ICE.get());
                         output.accept(SynthesisItems.IRON_DUST.get());
+                        output.accept(SynthesisItems.SILVER_DUST.get());
+                        output.accept(SynthesisItems.PALLADIUM_DUST.get());
+                        output.accept(SynthesisItems.COBALT_DUST.get());
+                        output.accept(SynthesisItems.MANGANESE_DUST.get());
 
                         // 煤油灯
                         output.accept(SynthesisBlocks.KEROSENE_LAMP.get());

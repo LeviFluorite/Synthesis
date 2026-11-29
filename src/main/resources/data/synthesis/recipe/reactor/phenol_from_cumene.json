@@ -11,7 +11,7 @@
     }
   ],
   "catalyst": {
-    "item": "synthesis:iron_dust"
+    "item": "synthesis:cobalt_dust"
   },
   "min_heat": "kindled",
   "min_pressure": "pressurized",

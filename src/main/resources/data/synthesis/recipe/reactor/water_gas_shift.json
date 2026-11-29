@@ -21,5 +21,8 @@
       "mol": 0.1
     }
   ],
-  "processing_time": 50
+  "processing_time": 50,
+  "catalyst": {
+    "item": "synthesis:iron_dust"
+  }
 }

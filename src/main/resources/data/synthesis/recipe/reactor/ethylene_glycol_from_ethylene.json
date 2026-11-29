@@ -1,16 +1,33 @@
 {
   "type": "synthesis:reactor",
-  "input_item": { "item": "minecraft:water_bucket" },
+  "input_item": {
+    "item": "minecraft:water_bucket"
+  },
   "input_count": 1,
   "input_mols": [
-    { "fluid": "synthesis:ethylene", "mol": 1 },
-    { "fluid": "synthesis:oxygen", "mol": 0.5 }
+    {
+      "fluid": "synthesis:ethylene",
+      "mol": 1
+    },
+    {
+      "fluid": "synthesis:oxygen",
+      "mol": 0.5
+    }
   ],
   "min_heat": "kindled",
   "min_pressure": "pressurized",
-  "output_item": { "item": "minecraft:bucket", "count": 1 },
+  "output_item": {
+    "item": "minecraft:bucket",
+    "count": 1
+  },
   "output_mols": [
-    { "fluid": "synthesis:ethylene_glycol", "mol": 1 }
+    {
+      "fluid": "synthesis:ethylene_glycol",
+      "mol": 1
+    }
   ],
-  "processing_time": 100
+  "processing_time": 100,
+  "catalyst": {
+    "item": "synthesis:silver_dust"
+  }
 }

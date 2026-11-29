@@ -1,13 +1,25 @@
 {
   "type": "synthesis:reactor",
   "input_mols": [
-    { "fluid": "synthesis:mixed_c3", "mol": 1 },
-    { "fluid": "synthesis:oxygen", "mol": 0.5 }
+    {
+      "fluid": "synthesis:mixed_c3",
+      "mol": 1
+    },
+    {
+      "fluid": "synthesis:oxygen",
+      "mol": 0.5
+    }
   ],
   "min_heat": "kindled",
   "min_pressure": "pressurized",
   "output_mols": [
-    { "fluid": "synthesis:acetone", "mol": 1 }
+    {
+      "fluid": "synthesis:acetone",
+      "mol": 1
+    }
   ],
-  "processing_time": 100
+  "processing_time": 100,
+  "catalyst": {
+    "item": "synthesis:palladium_dust"
+  }
 }

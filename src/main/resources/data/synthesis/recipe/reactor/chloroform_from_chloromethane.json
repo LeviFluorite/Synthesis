@@ -1,13 +1,25 @@
 {
   "type": "synthesis:reactor",
   "input_mols": [
-    { "fluid": "synthesis:chloromethane", "mol": 0.5 },
-    { "fluid": "synthesis:chlorine", "mol": 1 }
+    {
+      "fluid": "synthesis:chloromethane",
+      "mol": 0.5
+    },
+    {
+      "fluid": "synthesis:chlorine",
+      "mol": 1
+    }
   ],
   "min_heat": "kindled",
   "output_mols": [
-    { "fluid": "synthesis:chloroform", "mol": 0.5 },
-    { "fluid": "synthesis:hydrochloric_acid", "mol": 1 }
+    {
+      "fluid": "synthesis:chloroform",
+      "mol": 0.5
+    },
+    {
+      "fluid": "synthesis:hydrochloric_acid",
+      "mol": 1
+    }
   ],
   "processing_time": 100
 }

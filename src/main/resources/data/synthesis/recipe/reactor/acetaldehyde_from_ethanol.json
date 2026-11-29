@@ -1,15 +1,29 @@
 {
   "type": "synthesis:reactor",
   "input_mols": [
-    { "fluid": "synthesis:ethanol", "mol": 2 },
-    { "fluid": "synthesis:oxygen", "mol": 1 }
+    {
+      "fluid": "synthesis:ethanol",
+      "mol": 2
+    },
+    {
+      "fluid": "synthesis:oxygen",
+      "mol": 1
+    }
   ],
-  "catalyst": { "item": "synthesis:iron_dust" },
+  "catalyst": {
+    "item": "synthesis:silver_dust"
+  },
   "min_heat": "kindled",
   "min_pressure": "pressurized",
   "output_mols": [
-    { "fluid": "synthesis:acetaldehyde", "mol": 2 },
-    { "fluid": "minecraft:water", "mol": 2 }
+    {
+      "fluid": "synthesis:acetaldehyde",
+      "mol": 2
+    },
+    {
+      "fluid": "minecraft:water",
+      "mol": 2
+    }
   ],
   "processing_time": 100
 }

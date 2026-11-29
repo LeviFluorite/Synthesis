@@ -1,0 +1,30 @@
+{
+  "type": "synthesis:reactor",
+  "input_item": {
+    "item": "minecraft:gravel"
+  },
+  "input_count": 1,
+  "input_mols": [
+    {
+      "fluid": "synthesis:hydrochloric_acid",
+      "mol": 0.4
+    },
+    {
+      "fluid": "synthesis:hydrogen",
+      "mol": 0.4
+    }
+  ],
+  "min_heat": "kindled",
+  "min_pressure": "pressurized",
+  "output_item": {
+    "item": "synthesis:manganese_dust",
+    "count": 1
+  },
+  "output_mols": [
+    {
+      "fluid": "minecraft:water",
+      "mol": 0.4
+    }
+  ],
+  "processing_time": 140
+}

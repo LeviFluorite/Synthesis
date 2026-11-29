@@ -1,14 +1,25 @@
 {
   "type": "synthesis:reactor",
   "input_mols": [
-    { "fluid": "synthesis:acetaldehyde", "mol": 2 },
-    { "fluid": "synthesis:oxygen", "mol": 1 }
+    {
+      "fluid": "synthesis:acetaldehyde",
+      "mol": 2
+    },
+    {
+      "fluid": "synthesis:oxygen",
+      "mol": 1
+    }
   ],
-  "catalyst": { "item": "synthesis:iron_dust" },
+  "catalyst": {
+    "item": "synthesis:cobalt_dust"
+  },
   "min_heat": "kindled",
   "min_pressure": "pressurized",
   "output_mols": [
-    { "fluid": "synthesis:acetic_acid", "mol": 2 }
+    {
+      "fluid": "synthesis:acetic_acid",
+      "mol": 2
+    }
   ],
   "processing_time": 100
 }

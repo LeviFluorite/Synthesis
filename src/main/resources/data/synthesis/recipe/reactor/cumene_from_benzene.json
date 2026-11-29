@@ -10,9 +10,6 @@
       "mol": 1
     }
   ],
-  "catalyst": {
-    "item": "synthesis:iron_dust"
-  },
   "min_heat": "kindled",
   "min_pressure": "pressurized",
   "output_mols": [

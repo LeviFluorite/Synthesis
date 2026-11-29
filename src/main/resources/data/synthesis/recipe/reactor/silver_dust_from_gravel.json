@@ -1,0 +1,29 @@
+{
+  "type": "synthesis:reactor",
+  "input_item": {
+    "item": "minecraft:gravel"
+  },
+  "input_count": 1,
+  "input_mols": [
+    {
+      "fluid": "synthesis:nitric_acid",
+      "mol": 0.2
+    },
+    {
+      "fluid": "synthesis:hydrogen",
+      "mol": 0.1
+    }
+  ],
+  "min_heat": "kindled",
+  "output_item": {
+    "item": "synthesis:silver_dust",
+    "count": 1
+  },
+  "output_mols": [
+    {
+      "fluid": "minecraft:water",
+      "mol": 0.2
+    }
+  ],
+  "processing_time": 120
+}

@@ -1,14 +1,25 @@
 {
   "type": "synthesis:reactor",
   "input_mols": [
-    { "fluid": "synthesis:water_gas", "mol": 2 },
-    { "fluid": "synthesis:hydrogen", "mol": 1 }
+    {
+      "fluid": "synthesis:water_gas",
+      "mol": 2
+    },
+    {
+      "fluid": "synthesis:hydrogen",
+      "mol": 1
+    }
   ],
-  "catalyst": { "item": "synthesis:iron_dust" },
+  "catalyst": {
+    "item": "synthesis:manganese_dust"
+  },
   "min_heat": "kindled",
   "min_pressure": "pressurized",
   "output_mols": [
-    { "fluid": "synthesis:methanol", "mol": 1 }
+    {
+      "fluid": "synthesis:methanol",
+      "mol": 1
+    }
   ],
   "processing_time": 80
 }

@@ -22,5 +22,8 @@
       "mol": 0.2
     }
   ],
-  "processing_time": 60
+  "processing_time": 60,
+  "catalyst": {
+    "item": "synthesis:palladium_dust"
+  }
 }

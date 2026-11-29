@@ -192,6 +192,15 @@ public class SynthesisItems {
             () -> new Item(new Item.Properties()));
     public static final DeferredItem<Item> IRON_DUST = ITEMS.register("iron_dust",
             () -> new Item(new Item.Properties()));
+    // ========== 催化剂（#9/#29）：4 种金属粉，由「砂砾 + 酸（+氢气）」在反应釜里浸出还原 ==========
+    public static final DeferredItem<Item> SILVER_DUST = ITEMS.register("silver_dust",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> PALLADIUM_DUST = ITEMS.register("palladium_dust",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> COBALT_DUST = ITEMS.register("cobalt_dust",
+            () -> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> MANGANESE_DUST = ITEMS.register("manganese_dust",
+            () -> new Item(new Item.Properties()));
 
     // ========== 氯碱工业物品 ==========
     /** 盐 — 水 + 搅拌子（耗耐久）搅拌获得，盐水/氯碱工艺的前置原料 */
