@@ -1,10 +1,10 @@
-# 推送 GitHub 的兜底脚本：本机 github.com 的默认 DNS 经常解析到连不上的 IP
+﻿# 推送 GitHub 的兜底脚本：本机 github.com 的默认 DNS 经常解析到连不上的 IP
 # （2026-11-29 实测：默认 20.27.177.113 超时，140.82.116.3 / 20.200.245.247 可用），
 # 而 git 自带的重试不会换 IP，于是表现为 `Connection was reset` / `Failed to connect`。
 #
 # 用法（在仓库任意目录）：
-#   pwsh -File tools/git_push.ps1            # push origin 当前分支
-#   pwsh -File tools/git_push.ps1 -Branch main
+#   powershell -File tools/git_push.ps1            # push origin 当前分支
+#   powershell -File tools/git_push.ps1 -Branch main
 #
 # 先试直连，再按 IP 列表逐个用 --resolve 方式重试；成功即停。
 param(
