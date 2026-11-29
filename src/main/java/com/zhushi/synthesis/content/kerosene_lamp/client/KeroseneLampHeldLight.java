@@ -103,6 +103,13 @@ public final class KeroseneLampHeldLight {
         if (++tickCounter < UPDATE_INTERVAL) return;
         tickCounter = 0;
 
+        // 开光影时交给 Iris 的手持光源 uniform（KeroseneLampItemIrisMixin），
+        // 客户端 light 方块在光影渲染里不参与光照，继续摆只会白增方块更新
+        if (com.zhushi.synthesis.client.IrisShaderState.isShaderPackInUse()) {
+            removeTracked(level);
+            return;
+        }
+
         int desired = desiredLightLevel(player, level);
         if (desired <= 0) {
             // 换手 / 熄灭 / 空油：删掉我们放的光

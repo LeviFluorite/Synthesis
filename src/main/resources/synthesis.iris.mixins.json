@@ -1,0 +1,13 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.zhushi.synthesis.mixin.iris",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "com.zhushi.synthesis.mixin.iris.SynthesisIrisMixinPlugin",
+  "client": [
+    "KeroseneLampItemIrisMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

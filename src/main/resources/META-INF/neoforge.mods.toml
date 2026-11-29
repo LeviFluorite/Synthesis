@@ -8,6 +8,10 @@ displayURL = "https://github.com/LeviFluorite/Synthesis"
 [[mixins]]
 config = "synthesis.mixins.json"
 
+# Iris 光影动态光源（只在装了 Iris 时应用，见 SynthesisIrisMixinPlugin）
+[[mixins]]
+config = "synthesis.iris.mixins.json"
+
 [[mods]]
 modId = "${mod_id}"
 version = "${mod_version}"

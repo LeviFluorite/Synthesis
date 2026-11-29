@@ -79,6 +79,8 @@ dependencies {
     // JEI
     compileOnly("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
     compileOnly("mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}")
+    // Iris 光影动态光源 API（compileOnly：仅用于编译 mixin 的 IrisItemLightProvider，运行期由 Iris 提供）
+    compileOnly(files("libs/iris-api-stub.jar"))
     runtimeOnly("mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}")
 }
 

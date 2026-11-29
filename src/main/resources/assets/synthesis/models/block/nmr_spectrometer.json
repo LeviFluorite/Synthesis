@@ -1,80 +1,290 @@
 {
-  "parent": "minecraft:block/block",
-  "credit": "Made with Blockbench / synthesis 1.1.5 - NMR spectrometer (idle). Casing = full housing; the BACK face (opposite FACING = the Create shaft face, authored on the model's south face z=14..16) is the same socket groove as the electrolyzer top: a raised 3px frame (z14..16) on all four sides with a 10x10 centre recessed 2px (floor z=14, socket plate electrolyzer_off_top). NmrSpectrometerRenderer draws the create:block/shaft inside that recess with its end face flush with the block boundary (z=16). Front face (model north, z=0) is the running screen texture electrolyzer_front_on. Recess inner walls use electrolysis_cell_side as a dark socket interior. All elements stay inside the 16^3 cube.",
-  "textures": {
-    "particle": "synthesis:block/industrial_tank_side",
-    "shell": "synthesis:block/industrial_tank_side",
-    "top": "synthesis:block/electrolysis_cell_top",
-    "bottom": "synthesis:block/industrial_tank_side",
-    "front": "synthesis:block/electrolyzer_front_on",
-    "inner": "synthesis:block/electrolysis_cell_side",
-    "socket": "synthesis:block/electrolyzer_off_top"
-  },
-  "elements": [
-    {
-      "name": "Casing",
-      "from": [0, 0, 0],
-      "to": [16, 16, 14],
-      "faces": {
-        "north": { "uv": [0, 0, 16, 16], "texture": "#front" },
-        "east": { "uv": [0, 0, 16, 14], "texture": "#shell" },
-        "south": { "uv": [0, 0, 16, 16], "texture": "#socket" },
-        "west": { "uv": [0, 0, 16, 14], "texture": "#shell" },
-        "up": { "uv": [0, 0, 16, 14], "texture": "#top" },
-        "down": { "uv": [0, 0, 16, 14], "texture": "#bottom" }
-      }
-    },
-    {
-      "name": "RimTop",
-      "from": [0, 13, 14],
-      "to": [16, 16, 16],
-      "faces": {
-        "north": { "uv": [0, 0, 16, 3], "texture": "#inner" },
-        "east": { "uv": [0, 0, 2, 3], "texture": "#shell" },
-        "south": { "uv": [0, 0, 16, 3], "texture": "#shell" },
-        "west": { "uv": [0, 0, 2, 3], "texture": "#shell" },
-        "up": { "uv": [0, 14, 16, 16], "texture": "#top" },
-        "down": { "uv": [0, 0, 16, 2], "texture": "#inner" }
-      }
-    },
-    {
-      "name": "RimBottom",
-      "from": [0, 0, 14],
-      "to": [16, 3, 16],
-      "faces": {
-        "north": { "uv": [0, 0, 16, 3], "texture": "#inner" },
-        "east": { "uv": [0, 0, 2, 3], "texture": "#shell" },
-        "south": { "uv": [0, 13, 16, 16], "texture": "#shell" },
-        "west": { "uv": [0, 0, 2, 3], "texture": "#shell" },
-        "up": { "uv": [0, 0, 16, 3], "texture": "#inner" },
-        "down": { "uv": [0, 14, 16, 16], "texture": "#bottom" }
-      }
-    },
-    {
-      "name": "RimWest",
-      "from": [0, 3, 14],
-      "to": [3, 13, 16],
-      "faces": {
-        "north": { "uv": [0, 3, 3, 13], "texture": "#inner" },
-        "east": { "uv": [0, 3, 2, 13], "texture": "#inner" },
-        "south": { "uv": [0, 3, 3, 13], "texture": "#shell" },
-        "west": { "uv": [0, 3, 2, 13], "texture": "#shell" },
-        "up": { "uv": [0, 0, 3, 2], "texture": "#inner" },
-        "down": { "uv": [0, 0, 3, 2], "texture": "#inner" }
-      }
-    },
-    {
-      "name": "RimEast",
-      "from": [13, 3, 14],
-      "to": [16, 13, 16],
-      "faces": {
-        "north": { "uv": [13, 3, 16, 13], "texture": "#inner" },
-        "east": { "uv": [14, 3, 16, 13], "texture": "#shell" },
-        "south": { "uv": [13, 3, 16, 13], "texture": "#shell" },
-        "west": { "uv": [14, 3, 16, 13], "texture": "#inner" },
-        "up": { "uv": [0, 0, 3, 2], "texture": "#inner" },
-        "down": { "uv": [0, 0, 3, 2], "texture": "#inner" }
-      }
-    }
-  ]
+	"credit": "Model & texture by the user (Blockbench). Machine housing with a 10x10x2 socket recess on the back face, which nmr-spectrometer renderer fills with the Create shaft.",
+	"parent": "minecraft:block/block",
+	"ambientocclusion": true,
+	"textures": {
+		"0": "synthesis:block/nmr_spectrometer",
+		"particle": "synthesis:block/nmr_spectrometer"
+	},
+	"elements": [
+		{
+			"name": "Casing",
+			"from": [0, 0, 0],
+			"to": [16, 2, 2],
+			"faces": {
+				"north": {
+					"uv": [4, 7.5, 8, 8],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [3.5, 7.5, 4, 8],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [12, 7.5, 16, 8],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [8, 7.5, 8.5, 8],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [8, 4, 4, 3.5],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [12, 3.5, 8, 4],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "Casing",
+			"from": [0, 14, 0],
+			"to": [16, 16, 2],
+			"faces": {
+				"north": {
+					"uv": [4, 4, 8, 4.5],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [3.5, 4, 4, 4.5],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [12, 4, 16, 4.5],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [8, 4, 8.5, 4.5],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [8, 4, 4, 3.5],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [12, 3.5, 8, 4],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "Casing",
+			"from": [0, 2, 1],
+			"to": [2, 14, 2],
+			"faces": {
+				"north": {
+					"uv": [7.5, 4.5, 8, 7.5],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [3.5, 4.5, 3.75, 7.5],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [12, 4.5, 12.5, 7.5],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [8.25, 4.5, 8.5, 7.5],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [8, 3.75, 7.5, 3.5],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [12, 3.5, 11.5, 3.75],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "Casing",
+			"from": [14, 2, 1],
+			"to": [16, 14, 2],
+			"faces": {
+				"north": {
+					"uv": [4, 4.5, 4.5, 7.5],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [3.5, 4.5, 3.75, 7.5],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [15.5, 4.5, 16, 7.5],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [8.25, 4.5, 8.5, 7.5],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [4.5, 3.75, 4, 3.5],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [8.5, 3.5, 8, 3.75],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "Casing",
+			"from": [0, 0, 2],
+			"to": [16, 16, 14],
+			"faces": {
+				"north": {
+					"uv": [4, 4, 8, 8],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [0.5, 4, 3.5, 8],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [12, 4, 16, 8],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [8.5, 4, 11.5, 8],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [8, 3.5, 4, 0.5],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [12, 0.5, 8, 3.5],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "Casing",
+			"from": [0, 0, 14],
+			"to": [3, 13, 16],
+			"faces": {
+				"north": {
+					"uv": [7.25, 4.75, 8, 8],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [0, 4.75, 0.5, 8],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [12, 4.75, 12.75, 8],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [11.5, 4.75, 12, 8],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [8, 0.5, 7.25, 0],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [12, 0, 11.25, 0.5],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "Casing",
+			"from": [0, 13, 14],
+			"to": [16, 16, 16],
+			"faces": {
+				"north": {
+					"uv": [4, 4, 8, 4.75],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [0, 4, 0.5, 4.75],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [12, 4, 16, 4.75],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [11.5, 4, 12, 4.75],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [8, 0.5, 4, 0],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [12, 0, 8, 0.5],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "Casing",
+			"from": [13, 0, 14],
+			"to": [16, 13, 16],
+			"faces": {
+				"north": {
+					"uv": [4, 4.75, 4.75, 8],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [0, 4.75, 0.5, 8],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [15.25, 4.75, 16, 8],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [11.5, 4.75, 12, 8],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [4.75, 0.5, 4, 0],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [8.75, 0, 8, 0.5],
+					"texture": "#0"
+				}
+			}
+		},
+		{
+			"name": "Casing",
+			"from": [3, 0, 14],
+			"to": [13, 3, 16],
+			"faces": {
+				"north": {
+					"uv": [4.75, 7.25, 7.25, 8],
+					"texture": "#0"
+				},
+				"east": {
+					"uv": [0, 7.25, 0.5, 8],
+					"texture": "#0"
+				},
+				"south": {
+					"uv": [12.75, 7.25, 15.25, 8],
+					"texture": "#0"
+				},
+				"west": {
+					"uv": [11.5, 7.25, 12, 8],
+					"texture": "#0"
+				},
+				"up": {
+					"uv": [7.25, 0.5, 4.75, 0],
+					"texture": "#0"
+				},
+				"down": {
+					"uv": [11.25, 0, 8.75, 0.5],
+					"texture": "#0"
+				}
+			}
+		}
+	]
 }
