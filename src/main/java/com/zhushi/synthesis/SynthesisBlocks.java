@@ -85,6 +85,7 @@ public class SynthesisBlocks {
     public static final DeferredBlock<LiquidBlock> CHLOROFORM_BLOCK = fluidBlock("chloroform", () -> SynthesisFluids.CHLOROFORM.get());
     public static final DeferredBlock<LiquidBlock> ETHYLENE_GLYCOL_BLOCK = fluidBlock("ethylene_glycol", () -> SynthesisFluids.ETHYLENE_GLYCOL.get());
     public static final DeferredBlock<LiquidBlock> GLYCEROL_BLOCK = fluidBlock("glycerol", () -> SynthesisFluids.GLYCEROL.get());
+    public static final DeferredBlock<LiquidBlock> CUMENE_BLOCK = fluidBlock("cumene", () -> SynthesisFluids.CUMENE.get());
 
     // ========== 合成氨工业流体方块 ==========
     public static final DeferredBlock<LiquidBlock> OXYGEN_BLOCK = fluidBlock("oxygen", () -> SynthesisFluids.OXYGEN.get());

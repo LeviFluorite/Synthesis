@@ -101,6 +101,8 @@
     {"type": "single", "resource": "synthesis:block/ethylene_glycol_still"},
     {"type": "single", "resource": "synthesis:block/ethylene_glycol_flow"},
     {"type": "single", "resource": "synthesis:block/glycerol_still"},
-    {"type": "single", "resource": "synthesis:block/glycerol_flow"}
+    {"type": "single", "resource": "synthesis:block/glycerol_flow"},
+    {"type": "single", "resource": "synthesis:block/cumene_still"},
+    {"type": "single", "resource": "synthesis:block/cumene_flow"}
   ]
 }

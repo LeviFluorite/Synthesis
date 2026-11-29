@@ -685,6 +685,18 @@ public class SynthesisFluids {
             () -> new BaseFlowingFluid.Flowing(SynthesisFluids.GLYCEROL_PROPS));
     static final BaseFlowingFluid.Properties GLYCEROL_PROPS = makeProps(GLYCEROL_FLUID_TYPE, GLYCEROL, GLYCEROL_FLOWING, SynthesisItems.GLYCEROL_BUCKET, SynthesisBlocks.GLYCEROL_BLOCK);
 
+    // ---- 异丙苯 C9H12（枯烯，液体；异丙苯法苯酚/丙酮的中间体） ----
+    public static final DeferredHolder<FluidType, FluidType> CUMENE_FLUID_TYPE = FLUID_TYPES.register("cumene",
+            () -> new BaseFluidType(FluidType.Properties.create().descriptionId("fluid.synthesis.cumene").density(862).viscosity(900).temperature(300),
+                    tex("cumene_still"), tex("cumene_flow"), 0xF0EDE6D6));
+
+    public static final DeferredHolder<Fluid, FlowingFluid> CUMENE = FLUIDS.register("cumene",
+            () -> new BaseFlowingFluid.Source(SynthesisFluids.CUMENE_PROPS));
+    public static final DeferredHolder<Fluid, FlowingFluid> CUMENE_FLOWING = FLUIDS.register("cumene_flowing",
+            () -> new BaseFlowingFluid.Flowing(SynthesisFluids.CUMENE_PROPS));
+    static final BaseFlowingFluid.Properties CUMENE_PROPS = makeProps(CUMENE_FLUID_TYPE, CUMENE, CUMENE_FLOWING, SynthesisItems.CUMENE_BUCKET, SynthesisBlocks.CUMENE_BLOCK);
+
+
     // ===================== 气体专用流体实现（#31） =====================
     // 气体方块仍然注册（桶倒出要能放下一格），但气体方块「不流动、不扩散」：
     // 只覆盖 FlowingFluid#spread —— 源方块 tick 时不做任何蔓延，流动方块（正常玩法里不会产生）

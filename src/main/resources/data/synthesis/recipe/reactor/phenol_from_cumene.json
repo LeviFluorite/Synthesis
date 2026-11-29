@@ -1,0 +1,29 @@
+{
+  "type": "synthesis:reactor",
+  "input_mols": [
+    {
+      "fluid": "synthesis:cumene",
+      "mol": 1
+    },
+    {
+      "fluid": "synthesis:oxygen",
+      "mol": 1
+    }
+  ],
+  "catalyst": {
+    "item": "synthesis:iron_dust"
+  },
+  "min_heat": "kindled",
+  "min_pressure": "pressurized",
+  "output_mols": [
+    {
+      "fluid": "synthesis:phenol",
+      "mol": 1
+    },
+    {
+      "fluid": "synthesis:acetone",
+      "mol": 1
+    }
+  ],
+  "processing_time": 120
+}

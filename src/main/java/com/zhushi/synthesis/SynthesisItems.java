@@ -165,6 +165,7 @@ public class SynthesisItems {
     public static final DeferredItem<CrudeOilBucketItem> CHLOROFORM_BUCKET = bucket("chloroform_bucket", () -> SynthesisFluids.CHLOROFORM.get());
     public static final DeferredItem<CrudeOilBucketItem> ETHYLENE_GLYCOL_BUCKET = bucket("ethylene_glycol_bucket", () -> SynthesisFluids.ETHYLENE_GLYCOL.get());
     public static final DeferredItem<CrudeOilBucketItem> GLYCEROL_BUCKET = bucket("glycerol_bucket", () -> SynthesisFluids.GLYCEROL.get());
+    public static final DeferredItem<CrudeOilBucketItem> CUMENE_BUCKET = bucket("cumene_bucket", () -> SynthesisFluids.CUMENE.get());
 
     // ========== 有机合成检测：固体样品（非流体） ==========
     /** 苯甲酸 — 室温固体粉末。样品瓶只能采流体，本物质走 item 通道（substance JSON 用 "item" 字段），暂不可采样检测。 */

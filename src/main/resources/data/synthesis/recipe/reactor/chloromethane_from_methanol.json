@@ -1,0 +1,28 @@
+{
+  "type": "synthesis:reactor",
+  "input_mols": [
+    {
+      "fluid": "synthesis:methanol",
+      "mol": 1
+    },
+    {
+      "fluid": "synthesis:hydrochloric_acid",
+      "mol": 1
+    }
+  ],
+  "catalyst": {
+    "item": "synthesis:iron_dust"
+  },
+  "min_heat": "kindled",
+  "output_mols": [
+    {
+      "fluid": "synthesis:chloromethane",
+      "mol": 1
+    },
+    {
+      "fluid": "minecraft:water",
+      "mol": 1
+    }
+  ],
+  "processing_time": 80
+}

@@ -129,6 +129,7 @@ public class SynthesisCreativeTab {
                         output.accept(SynthesisItems.CHLOROFORM_BUCKET.get());
                         output.accept(SynthesisItems.ETHYLENE_GLYCOL_BUCKET.get());
                         output.accept(SynthesisItems.GLYCEROL_BUCKET.get());
+                        output.accept(SynthesisItems.CUMENE_BUCKET.get());
                         output.accept(SynthesisItems.BENZOIC_ACID.get());
 
                         // 控制器物品

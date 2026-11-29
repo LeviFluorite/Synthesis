@@ -290,6 +290,7 @@ public final class ChemUnits {
                 entry("synthesis", "chloroform", 12.5),         // 1.489 kg/L，M=119.38 → 12500
                 entry("synthesis", "ethylene_glycol", 17.9),    // 1.113 kg/L，M=62.07 → 17900
                 entry("synthesis", "glycerol", 13.7),           // 1.261 kg/L，M=92.09 → 13700
+                entry("synthesis", "cumene", 7.17),             // 0.862 kg/L，M=120.19 → 7170
                 entry("synthesis", "phenol", 11.4),             // 1.070 kg/L（熔融），M=94.11 → 11400
 
                 // ---- 液化气体：旧表每桶 mol ÷ 1000 ----

@@ -65,6 +65,8 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
     private static final float SPEED_EPSILON = 1e-4f;
     /** 进度同步间隔（tick）。 */
     private static final int SYNC_RATE = 10;
+    /** 检测中「读数滴答」的间隔（tick）：1 秒一次，像仪器在扫谱。 */
+    private static final int RUNNING_SOUND_INTERVAL = 20;
     /** 热源显示上限，防止跨模组热值过大撑爆 tooltip。 */
     private static final int MAX_DISPLAYED_HEAT = 100;
 
@@ -125,6 +127,9 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
     private ResourceLocation currentSubstanceId;
 
     private int syncCooldown = 0;
+
+    /** 「读数滴答」冷却（仅服务端用）。 */
+    private int runningSoundCooldown = 0;
 
     protected AbstractSpectrometerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -308,6 +313,14 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
                 processingTime--;
                 processingDuration = Math.max(1, processingDuration);
                 progress = 1f - (float) processingTime / processingDuration;
+                // 检测中的「读数滴答」：音高随进度升高，听感上像仪器在扫谱
+                if (runningSoundCooldown > 0) {
+                    runningSoundCooldown--;
+                }
+                if (runningSoundCooldown <= 0) {
+                    runningSoundCooldown = RUNNING_SOUND_INTERVAL;
+                    playRunningSound();
+                }
                 if (processingTime <= 0) {
                     completeProcessing();
                 }
@@ -363,6 +376,8 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
         processingTime = duration;
         processingDuration = duration;
         progress = 0f;
+        runningSoundCooldown = 0;
+        playStartSound();
         setChanged();
         sendData();
     }
@@ -399,11 +414,32 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
         if (level != null) {
             level.playSound(null, worldPosition, SoundEvents.BREWING_STAND_BREW,
                     SoundSource.BLOCKS, 0.3f, 1.6f);
+            // 完成提示音：一声轻脆的「叮」，比单纯的酿造音更像仪器出结果
+            level.playSound(null, worldPosition, SoundEvents.EXPERIENCE_ORB_PICKUP,
+                    SoundSource.BLOCKS, 0.35f, 1.9f);
         }
 
         resetProcessing();
         setChanged();
         sendData();
+    }
+
+    /** 开始检测：机械启动音。 */
+    private void playStartSound() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        level.playSound(null, worldPosition, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.55f, 1.4f);
+    }
+
+    /** 检测中：每秒一次「读数滴答」，音高随进度从 1.05 升到 1.5（听感上像在扫谱）。 */
+    private void playRunningSound() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+        float clamped = Math.max(0f, Math.min(1f, progress));
+        level.playSound(null, worldPosition, SoundEvents.COMPARATOR_CLICK,
+                SoundSource.BLOCKS, 0.22f, 1.05f + 0.45f * clamped);
     }
 
     /**
@@ -427,6 +463,7 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
         processingDuration = -1;
         progress = 0f;
         currentSubstanceId = null;
+        runningSoundCooldown = 0;
         setChanged();
     }
 

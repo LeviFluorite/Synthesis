@@ -1,0 +1,39 @@
+{
+  "name": "异丙苯",
+  "formula": "C9H12",
+  "mass": 120,
+  "density": 0.862,
+  "fluid": "synthesis:cumene",
+  "ms_peaks": [
+    {
+      "mz": 120,
+      "intensity": 100
+    },
+    {
+      "mz": 105,
+      "intensity": 45
+    },
+    {
+      "mz": 91,
+      "intensity": 30
+    },
+    {
+      "mz": 77,
+      "intensity": 15
+    }
+  ],
+  "nmr_groups": [
+    {
+      "shift": 7.2,
+      "integral": 5
+    },
+    {
+      "shift": 2.87,
+      "integral": 1
+    },
+    {
+      "shift": 1.25,
+      "integral": 6
+    }
+  ]
+}

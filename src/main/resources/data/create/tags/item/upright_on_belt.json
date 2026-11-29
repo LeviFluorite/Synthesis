@@ -53,6 +53,7 @@
     "synthesis:liquefied_chloromethane_bucket",
     "synthesis:chloroform_bucket",
     "synthesis:ethylene_glycol_bucket",
-    "synthesis:glycerol_bucket"
+    "synthesis:glycerol_bucket",
+    "synthesis:cumene_bucket"
   ]
 }

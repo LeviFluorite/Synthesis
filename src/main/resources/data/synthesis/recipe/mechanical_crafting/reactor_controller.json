@@ -3,7 +3,7 @@
   "category": "misc",
   "pattern": [
     "ACA",
-    "CRC",
+    "CKC",
     "ACA"
   ],
   "key": {
@@ -13,8 +13,8 @@
     "C": {
       "item": "create:andesite_casing"
     },
-    "R": {
-      "item": "minecraft:redstone"
+    "K": {
+      "item": "minecraft:compass"
     }
   },
   "result": {

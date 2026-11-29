@@ -230,6 +230,7 @@ public class SynthesisClientEvents {
         setTranslucent(SynthesisFluids.CHLOROFORM, SynthesisFluids.CHLOROFORM_FLOWING, SynthesisBlocks.CHLOROFORM_BLOCK);
         setTranslucent(SynthesisFluids.ETHYLENE_GLYCOL, SynthesisFluids.ETHYLENE_GLYCOL_FLOWING, SynthesisBlocks.ETHYLENE_GLYCOL_BLOCK);
         setTranslucent(SynthesisFluids.GLYCEROL, SynthesisFluids.GLYCEROL_FLOWING, SynthesisBlocks.GLYCEROL_BLOCK);
+        setTranslucent(SynthesisFluids.CUMENE, SynthesisFluids.CUMENE_FLOWING, SynthesisBlocks.CUMENE_BLOCK);
 
         // 煤油灯渲染层
         ItemBlockRenderTypes.setRenderLayer(SynthesisBlocks.KEROSENE_LAMP.get(), RenderType.cutout());

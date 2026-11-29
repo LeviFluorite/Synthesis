@@ -106,6 +106,8 @@ JOBS = [
     ("chloroform",   "#DEE8F2", "#D6E2F0", 56),
     ("ethylene_glycol", "#DCF0DC", "#CFEBCF", 57),
     ("glycerol",     "#EEDFA8", "#E8DDA0", 58),
+    # ---- 第三轮：异丙苯（苯酚/丙酮的异丙苯法中间体，无色略带暖调） ----
+    ("cumene",       "#EDE6D6", "#E6DCC6", 59),
 ]
 
 
@@ -128,6 +130,8 @@ def benzoic_acid_texture():
 
 
 def main():
+    import sys
+    only = set(sys.argv[1:])          # 可选：只重生成指定流体（例如 `python tools/gen_organic_fluid_textures.py cumene`）
     ref_still = Image.open(os.path.join(BLOCK, "crude_oil_still.png"))
     ref_flow = Image.open(os.path.join(BLOCK, "crude_oil_flow.png"))
     ref_bucket = Image.open(os.path.join(ITEM, "crude_oil_bucket.png"))
@@ -136,6 +140,8 @@ def main():
 
     for job in JOBS:
         name, still_hex, bucket_hex, seed = job[0], job[1], job[2], job[3]
+        if only and name not in only:
+            continue
         flip = job[4] if len(job) > 4 else False
         still = fluid_texture(still_hex, still_size, variant=-0.02, seed=seed)
         flow = fluid_texture(still_hex, flow_size, variant=0.03, seed=seed + 100, streaks=True)
@@ -147,8 +153,9 @@ def main():
         bucket.save(os.path.join(ITEM, f"{name}_bucket.png"))
         print(f"[完成] {name}: still/flow {still_size}，bucket 目标色 {bucket_hex}")
 
-    benzoic_acid_texture().save(os.path.join(ITEM, "benzoic_acid.png"))
-    print("[完成] benzoic_acid: 固体粉末物品贴图")
+    if not only:
+        benzoic_acid_texture().save(os.path.join(ITEM, "benzoic_acid.png"))
+        print("[完成] benzoic_acid: 固体粉末物品贴图")
 
 
 if __name__ == "__main__":
