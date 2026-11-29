@@ -17,7 +17,7 @@
   "min_pressure": "high_pressure",
   "output_mols": [
     {
-      "fluid": "synthesis:ammonia",
+      "fluid": "synthesis:liquefied_ammonia",
       "mol": 0.2
     }
   ],

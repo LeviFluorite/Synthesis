@@ -2,7 +2,7 @@
   "type": "synthesis:reactor",
   "input_mols": [
     {
-      "fluid": "synthesis:ammonia",
+      "fluid": "synthesis:liquefied_ammonia",
       "mol": 2
     },
     {

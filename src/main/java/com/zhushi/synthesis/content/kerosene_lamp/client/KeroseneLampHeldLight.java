@@ -103,9 +103,10 @@ public final class KeroseneLampHeldLight {
         if (++tickCounter < UPDATE_INTERVAL) return;
         tickCounter = 0;
 
-        // 开光影时交给 Iris 的手持光源 uniform（KeroseneLampItemIrisMixin），
-        // 客户端 light 方块在光影渲染里不参与光照，继续摆只会白增方块更新
-        if (com.zhushi.synthesis.client.IrisShaderState.isShaderPackInUse()) {
+        // 开光影且 Iris 手持光源真的接上了，才停掉客户端 light 方块（避免双重打光）。
+        // 1.1.25 的 bug：这里没检查 handLightActive()，Iris 通路实际没接上时光照兜底却被关掉 → 完全没光
+        if (com.zhushi.synthesis.client.IrisIntegrationState.handLightActive()
+                && com.zhushi.synthesis.client.IrisShaderState.isShaderPackInUse()) {
             removeTracked(level);
             return;
         }
