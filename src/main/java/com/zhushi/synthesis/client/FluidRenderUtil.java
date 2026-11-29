@@ -294,7 +294,12 @@ public final class FluidRenderUtil {
 
     /**
      * 画一个流体长方体（6 面）。box 顺序：{x0, yTop, z0, x1, yBottom, z1}（与
-     * {@link #vesselFluidBox} 一致；yTop &gt; yBottom）。
+     * {@link #vesselFluidBoxesInto} 一致；yTop &gt; yBottom）。
+     *
+     * <p><b>注意参数顺序</b>：{@link #quad} 是「每个顶点 5 个参数：x,y,z,u,v」交替，
+     * 不是「先 12 个坐标、再 8 个 UV」。（1.1.12~1.1.17 这里传成了“坐标组 + UV 组”，
+     * 编译能过但坐标和 UV 全串位，游戏里表现为液体被拉成一条条彩色长条/扇形——
+     * 容器玻璃模型不走这条路径，所以只有“装满液体后”才看得出来。）</p>
      */
     public static void drawFluidBox(VertexConsumer consumer, Matrix4f matrix, float[] box,
                                     TextureAtlasSprite sprite, float r, float g, float b, float a,
@@ -311,23 +316,47 @@ public final class FluidRenderUtil {
         int lv = (light >>> 16) & 0xFFFF;
 
         // 顶面（液面）
-        quad(consumer, matrix, x0, yTop, z0, x0, yTop, z1, x1, yTop, z1, x1, yTop, z0,
-                u0, v0, u0, v1, u1, v1, u1, v0, r, g, b, a, lu, lv, 0, 1, 0);
+        quad(consumer, matrix,
+                x0, yTop, z0, u0, v0,
+                x0, yTop, z1, u0, v1,
+                x1, yTop, z1, u1, v1,
+                x1, yTop, z0, u1, v0,
+                r, g, b, a, lu, lv, 0, 1, 0);
         // 底面
-        quad(consumer, matrix, x0, yBottom, z1, x0, yBottom, z0, x1, yBottom, z0, x1, yBottom, z1,
-                u0, v0, u0, v1, u1, v1, u1, v0, r, g, b, a, lu, lv, 0, -1, 0);
+        quad(consumer, matrix,
+                x0, yBottom, z1, u0, v0,
+                x0, yBottom, z0, u0, v1,
+                x1, yBottom, z0, u1, v1,
+                x1, yBottom, z1, u1, v0,
+                r, g, b, a, lu, lv, 0, -1, 0);
         // 北（−Z）
-        quad(consumer, matrix, x0, yBottom, z0, x0, yTop, z0, x1, yTop, z0, x1, yBottom, z0,
-                u0, v1, u0, v1, u1, v1, u1, v0, r, g, b, a, lu, lv, 0, 0, -1);
+        quad(consumer, matrix,
+                x0, yBottom, z0, u0, v1,
+                x0, yTop, z0, u0, v0,
+                x1, yTop, z0, u1, v0,
+                x1, yBottom, z0, u1, v1,
+                r, g, b, a, lu, lv, 0, 0, -1);
         // 南（+Z）
-        quad(consumer, matrix, x1, yBottom, z1, x1, yTop, z1, x0, yTop, z1, x0, yBottom, z1,
-                u0, v0, u0, v0, u1, v0, u1, v1, r, g, b, a, lu, lv, 0, 0, 1);
+        quad(consumer, matrix,
+                x1, yBottom, z1, u0, v1,
+                x1, yTop, z1, u0, v0,
+                x0, yTop, z1, u1, v0,
+                x0, yBottom, z1, u1, v1,
+                r, g, b, a, lu, lv, 0, 0, 1);
         // 东（+X）
-        quad(consumer, matrix, x1, yBottom, z0, x1, yTop, z0, x1, yTop, z1, x1, yBottom, z1,
-                u0, v1, u0, v1, u1, v1, u1, v0, r, g, b, a, lu, lv, 1, 0, 0);
+        quad(consumer, matrix,
+                x1, yBottom, z0, u0, v1,
+                x1, yTop, z0, u0, v0,
+                x1, yTop, z1, u1, v0,
+                x1, yBottom, z1, u1, v1,
+                r, g, b, a, lu, lv, 1, 0, 0);
         // 西（−X）
-        quad(consumer, matrix, x0, yBottom, z1, x0, yTop, z1, x0, yTop, z0, x0, yBottom, z0,
-                u0, v0, u0, v0, u1, v0, u1, v1, r, g, b, a, lu, lv, -1, 0, 0);
+        quad(consumer, matrix,
+                x0, yBottom, z1, u0, v1,
+                x0, yTop, z1, u0, v0,
+                x0, yTop, z0, u1, v0,
+                x0, yBottom, z0, u1, v1,
+                r, g, b, a, lu, lv, -1, 0, 0);
     }
 
     /** 一个四边形；顶点格式 {@link DefaultVertexFormat#BLOCK}（pos / color / uv0 / uv2 / normal）。 */
