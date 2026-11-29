@@ -1,5 +1,6 @@
 package com.zhushi.synthesis.client;
 
+import com.zhushi.synthesis.SynthesisBlocks;
 import com.zhushi.synthesis.SynthesisMod;
 import com.zhushi.synthesis.util.ChemUnits;
 import net.minecraft.ChatFormatting;
@@ -31,6 +32,7 @@ public final class SynthesisItemTooltips {
 
     @SubscribeEvent
     public static void onItemTooltip(ItemTooltipEvent event) {
+        appendMachineHints(event);
         Double perItem = ChemUnits.molPerItem(event.getItemStack());
         if (perItem == null) return;
 
@@ -41,5 +43,14 @@ public final class SynthesisItemTooltips {
         event.getToolTip().add(Component
                 .translatable("tooltip.synthesis.substance_amount", mol)
                 .withStyle(ChatFormatting.GRAY));
+    }
+
+    /** 机器类的固定提示（与「物质的量」无关，单独一条）。 */
+    private static void appendMachineHints(ItemTooltipEvent event) {
+        if (event.getItemStack().is(SynthesisBlocks.NMR_SPECTROMETER.get().asItem())) {
+            event.getToolTip().add(Component
+                    .translatable("tooltip.synthesis.nmr_spectrometer.coolant")
+                    .withStyle(ChatFormatting.GRAY));
+        }
     }
 }

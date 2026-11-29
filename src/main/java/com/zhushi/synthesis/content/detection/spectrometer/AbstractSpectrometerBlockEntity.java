@@ -87,6 +87,8 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
         NO_SPEED("info.synthesis.spectrometer.status.no_speed"),
         /** 有样品但正下方没有热源（仅氢谱仪）。 */
         NO_HEAT("info.synthesis.spectrometer.status.no_heat"),
+        /** 冷却剂不够（氢谱仪：液氮）。 */
+        NO_COOLANT("info.synthesis.spectrometer.status.no_coolant"),
         /** 样品流体在物质表里查不到。 */
         UNKNOWN_SAMPLE("info.synthesis.spectrometer.status.unknown"),
         /** 产物槽放不下 / 物质不匹配。 */
@@ -146,6 +148,26 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
 
     /** 检测产物（质谱笔记 / 氢谱笔记）。 */
     protected abstract Item resultItem();
+
+    // ========== 冷却剂（子类按需覆写；质谱仪不需要） ==========
+
+    /** 运行时是否需要冷却剂（氢谱仪：液氮）。 */
+    protected boolean needsCoolant() {
+        return false;
+    }
+
+    /** 冷却剂是否够用（空罐 = false）。 */
+    protected boolean hasCoolant() {
+        return true;
+    }
+
+    /** 处理中每 tick 调用：子类按自己的节奏扣冷却剂。 */
+    protected void consumeCoolantTick() {
+    }
+
+    /** 护目镜追加冷却剂信息。 */
+    protected void appendCoolantTooltip(List<Component> tooltip) {
+    }
 
     // ========== 初始化 ==========
 
@@ -253,6 +275,7 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
 
         if (Math.abs(getSpeed()) < SPEED_EPSILON) return Status.NO_SPEED;
         if (requiresHeat() && heatValue <= 0) return Status.NO_HEAT;
+        if (needsCoolant() && !hasCoolant()) return Status.NO_COOLANT;
 
         Optional<Substance> substance = SynthesisSubstances.byFluid(fluid.getFluid());
         if (substance.isEmpty()) return Status.UNKNOWN_SAMPLE;
@@ -313,6 +336,7 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
                 processingTime--;
                 processingDuration = Math.max(1, processingDuration);
                 progress = 1f - (float) processingTime / processingDuration;
+                consumeCoolantTick();
                 // 检测中的「读数滴答」：音高随进度升高，听感上像仪器在扫谱
                 if (runningSoundCooldown > 0) {
                     runningSoundCooldown--;
@@ -351,6 +375,7 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
     private boolean isProcessingValid() {
         if (Math.abs(getSpeed()) < SPEED_EPSILON) return false;
         if (requiresHeat() && heatValue <= 0) return false;
+        if (needsCoolant() && !hasCoolant()) return false;
 
         FluidStack fluid = getInputFluid();
         if (fluid.isEmpty()) return false;
@@ -503,6 +528,9 @@ public abstract class AbstractSpectrometerBlockEntity extends KineticBlockEntity
         } else {
             tooltip.add(Component.translatable("info.synthesis.spectrometer.heat.not_required"));
         }
+
+        // 冷却剂（氢谱仪）
+        appendCoolantTooltip(tooltip);
 
         // 处理进度
         if (status == Status.PROCESSING) {

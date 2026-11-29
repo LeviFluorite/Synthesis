@@ -1,29 +1,47 @@
 {
   "type": "create:sequenced_assembly",
-  "ingredient": { "item": "synthesis:polyethylene_sheet" },
+  "ingredient": {
+    "item": "synthesis:polyethylene_sheet"
+  },
   "sequence": [
     {
       "type": "create:filling",
       "ingredients": [
-        { "item": "synthesis:coated_polyethylene_sheet" },
-        { "type": "neoforge:single", "amount": 50, "fluid": "synthesis:viscose" }
+        {
+          "item": "synthesis:coated_polyethylene_sheet"
+        },
+        {
+          "type": "neoforge:single",
+          "amount": 50,
+          "fluid": "synthesis:viscose"
+        }
       ],
       "results": [
-        { "id": "synthesis:coated_polyethylene_sheet" }
+        {
+          "id": "synthesis:coated_polyethylene_sheet"
+        }
       ]
     },
     {
       "type": "create:pressing",
       "ingredients": [
-        { "item": "synthesis:coated_polyethylene_sheet" }
+        {
+          "item": "synthesis:coated_polyethylene_sheet"
+        }
       ],
       "results": [
-        { "id": "synthesis:coated_polyethylene_sheet" }
+        {
+          "id": "synthesis:coated_polyethylene_sheet"
+        }
       ]
     }
   ],
-  "transitional_item": { "id": "synthesis:coated_polyethylene_sheet" },
+  "transitional_item": {
+    "id": "synthesis:coated_polyethylene_sheet"
+  },
   "results": [
-    { "id": "create:belt" }
+    {
+      "id": "create:belt_connector"
+    }
   ]
 }

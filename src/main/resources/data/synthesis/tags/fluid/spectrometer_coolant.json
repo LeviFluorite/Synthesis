@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "synthesis:liquefied_nitrogen",
+    "synthesis:liquefied_nitrogen_flowing"
+  ]
+}

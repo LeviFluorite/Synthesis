@@ -470,17 +470,19 @@ public final class GlassContentsRenderer {
             FluidRenderUtil.quad(c, mat, x0, yBottom, z1, u0, v0, x0, yBottom, z0, u0, v1,
                     x1, yBottom, z0, u1, v1, x1, yBottom, z1, u1, v0, r, g, b, a, lu, lv, 0, -1, 0);
         }
-        // 北（−Z）
-        FluidRenderUtil.quad(c, mat, x0, yBottom, z0, u0, v1, x0, yTop, z0, u0, v1,
-                x1, yTop, z0, u1, v1, x1, yBottom, z0, u1, v0, r, g, b, a, lu, lv, 0, 0, -1);
+        // 北（−Z）——UV 必须与 FluidRenderUtil#drawFluidBox 完全一致：
+        // 每个侧面都是 (u0,v1) (u0,v0) (u1,v0) (u1,v1)，四个顶点各用不同 v。
+        // 旧代码把侧面的 v 传成 (v1,v1,v1,v0)/(v0,v0,v0,v1)，UV 退化 → 液体侧面被拉成斜三角/条纹
+        FluidRenderUtil.quad(c, mat, x0, yBottom, z0, u0, v1, x0, yTop, z0, u0, v0,
+                x1, yTop, z0, u1, v0, x1, yBottom, z0, u1, v1, r, g, b, a, lu, lv, 0, 0, -1);
         // 南（+Z）
-        FluidRenderUtil.quad(c, mat, x1, yBottom, z1, u0, v0, x1, yTop, z1, u0, v0,
+        FluidRenderUtil.quad(c, mat, x1, yBottom, z1, u0, v1, x1, yTop, z1, u0, v0,
                 x0, yTop, z1, u1, v0, x0, yBottom, z1, u1, v1, r, g, b, a, lu, lv, 0, 0, 1);
         // 东（+X）
-        FluidRenderUtil.quad(c, mat, x1, yBottom, z0, u0, v1, x1, yTop, z0, u0, v1,
-                x1, yTop, z1, u1, v1, x1, yBottom, z1, u1, v0, r, g, b, a, lu, lv, 1, 0, 0);
+        FluidRenderUtil.quad(c, mat, x1, yBottom, z0, u0, v1, x1, yTop, z0, u0, v0,
+                x1, yTop, z1, u1, v0, x1, yBottom, z1, u1, v1, r, g, b, a, lu, lv, 1, 0, 0);
         // 西（−X）
-        FluidRenderUtil.quad(c, mat, x0, yBottom, z1, u0, v0, x0, yTop, z1, u0, v0,
+        FluidRenderUtil.quad(c, mat, x0, yBottom, z1, u0, v1, x0, yTop, z1, u0, v0,
                 x0, yTop, z0, u1, v0, x0, yBottom, z0, u1, v1, r, g, b, a, lu, lv, -1, 0, 0);
     }
 
