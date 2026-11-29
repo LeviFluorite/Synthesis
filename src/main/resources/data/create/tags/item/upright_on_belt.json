@@ -54,6 +54,7 @@
     "synthesis:chloroform_bucket",
     "synthesis:ethylene_glycol_bucket",
     "synthesis:glycerol_bucket",
-    "synthesis:cumene_bucket"
+    "synthesis:cumene_bucket",
+    "synthesis:sample_vial"
   ]
 }
