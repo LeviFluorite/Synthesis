@@ -97,7 +97,12 @@ public final class ChemUnits {
             "sample_vial",              // 样品瓶（容器）
             "mass_spec_note",           // 研究笔记（数据载体）
             "nmr_note",
-            "academic_journal"          // 学术期刊（工具/GUI 物品）
+                        "beaker",                   // 烧杯（容器，mol 由内容物决定）
+            "round_bottom_flask",       // 圆底烧瓶（容器）
+            "mass_spectrometer",        // 质谱仪（机器）
+            "nmr_spectrometer",         // 氢谱仪（机器）
+            "reactor_tank",             // 反应釜储罐段（多方块）
+"academic_journal"          // 学术期刊（工具/GUI 物品）
     );
 
     private ChemUnits() {

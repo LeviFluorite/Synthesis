@@ -361,6 +361,7 @@
   "tooltip.synthesis.vessel.empty": "空 (%s mB)",
   "tooltip.synthesis.vessel.fluid": "装有：%1$s %2$s/%3$s mB",
   "tooltip.synthesis.vessel.items": "内部固体：%1$s 件（共 %2$s 格）",
+  "tooltip.synthesis.vessel.fluid.mol": "≈ %s mol（内容物）",
   "tooltip.synthesis.research_note.empty": "§7未记录物质",
   "tooltip.synthesis.research_note.mass": "分子量：%s",
   "tooltip.synthesis.research_note.density": "常温密度：%s g/cm³",

@@ -361,6 +361,7 @@
   "tooltip.synthesis.vessel.empty": "Empty (%s mB)",
   "tooltip.synthesis.vessel.fluid": "Contains: %1$s %2$s/%3$s mB",
   "tooltip.synthesis.vessel.items": "Stored solids: %1$s item(s) in %2$s slots",
+  "tooltip.synthesis.vessel.fluid.mol": "≈ %s mol of contents",
   "tooltip.synthesis.research_note.empty": "§7No substance recorded",
   "tooltip.synthesis.research_note.mass": "Molar mass: %s",
   "tooltip.synthesis.research_note.density": "Density (RT): %s g/cm³",

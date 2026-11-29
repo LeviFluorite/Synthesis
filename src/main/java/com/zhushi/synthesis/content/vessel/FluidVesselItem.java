@@ -332,6 +332,14 @@ public class FluidVesselItem extends BlockItem {
             tooltip.add(Component.translatable("tooltip.synthesis.vessel.fluid",
                             fluid.getHoverName(), fluid.getAmount(), capacity)
                     .withStyle(ChatFormatting.AQUA));
+            // #39：物质量跟着「内容物」走（100 mB 气体 = 0.00446 mol 也显示得出来），
+            // 不再让通用 tooltip 给容器本体标一个「9 mol」
+            if (com.zhushi.synthesis.util.ChemUnits.hasMolTableEntry(fluid.getFluid())) {
+                tooltip.add(Component.translatable("tooltip.synthesis.vessel.fluid.mol",
+                                com.zhushi.synthesis.util.ChemUnits.formatMolTooltip(
+                                        com.zhushi.synthesis.util.ChemUnits.molOf(fluid)))
+                        .withStyle(ChatFormatting.GRAY));
+            }
         }
         int stored = countStoredItems(stack);
         if (stored > 0) {
