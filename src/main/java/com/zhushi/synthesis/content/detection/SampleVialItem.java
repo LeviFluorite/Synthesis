@@ -24,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
+import com.zhushi.synthesis.client.TooltipExpansion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.material.Fluid;
@@ -277,7 +278,15 @@ public class SampleVialItem extends Item {
                         .withStyle(ChatFormatting.DARK_GRAY));
             }
         }
-        tooltip.add(Component.translatable("tooltip.synthesis.sample_vial.hint")
-                .withStyle(ChatFormatting.DARK_GRAY));
+        // #38：默认只给一句「按住展开」，详细用法按住 Shift / Ctrl 才列出
+        if (TooltipExpansion.expanded()) {
+            tooltip.add(Component.translatable("tooltip.synthesis.sample_vial.usage.take")
+                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.synthesis.sample_vial.usage.analyze")
+                    .withStyle(ChatFormatting.GRAY));
+        } else {
+            tooltip.add(Component.translatable("tooltip.synthesis.usage.hold")
+                    .withStyle(ChatFormatting.DARK_GRAY));
+        }
     }
 }

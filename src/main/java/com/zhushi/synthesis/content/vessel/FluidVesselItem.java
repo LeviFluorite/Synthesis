@@ -22,6 +22,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import com.zhushi.synthesis.client.TooltipExpansion;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -337,7 +338,21 @@ public class FluidVesselItem extends BlockItem {
             tooltip.add(Component.translatable("tooltip.synthesis.vessel.items", stored, kind().slots())
                     .withStyle(ChatFormatting.GRAY));
         }
-        tooltip.add(Component.translatable("tooltip.synthesis.vessel.usage")
-                .withStyle(ChatFormatting.DARK_GRAY));
+        // #38：默认只给一句「按住展开」，详细用法按住 Shift / Ctrl 才逐条列出（Create 同款习惯）
+        if (TooltipExpansion.expanded()) {
+            tooltip.add(Component.translatable("tooltip.synthesis.vessel.usage.place")
+                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.synthesis.vessel.usage.stack")
+                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.synthesis.vessel.usage.tap")
+                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.synthesis.vessel.usage.take")
+                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("tooltip.synthesis.vessel.usage.other")
+                    .withStyle(ChatFormatting.GRAY));
+        } else {
+            tooltip.add(Component.translatable("tooltip.synthesis.usage.hold")
+                    .withStyle(ChatFormatting.DARK_GRAY));
+        }
     }
 }
