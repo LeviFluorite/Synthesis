@@ -268,9 +268,9 @@
 			"translation": [6.5, 4.75, 5.75]
 		},
 		"gui": {
-			"rotation": [0, 22, 0],
-			"translation": [11.75, 4.25, 0],
-			"scale": [1.5, 1.5, 1.5]
+			"rotation": [30, 225, 0],
+			"translation": [-11, 0, -0.8],
+			"scale": [1.2, 1.2, 1.2]
 		},
 		"head": {
 			"translation": [5.75, 14, 6]

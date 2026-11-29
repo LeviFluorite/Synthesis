@@ -256,12 +256,10 @@ public class FluidVesselBlock extends Block implements EntityBlock {
         if (seat == null) {
             return;
         }
-        boolean creative = player.getAbilities().instabuild;
-        if (!creative) {
-            stack.shrink(1);
-            if (stack.isEmpty()) {
-                player.setItemInHand(hand, ItemStack.EMPTY);
-            }
+        // #37：创造模式也要消耗（需求：放置/叠放都应扣掉手里的容器）
+        stack.shrink(1);
+        if (stack.isEmpty()) {
+            player.setItemInHand(hand, ItemStack.EMPTY);
         }
         level.setBlock(pos, state.setValue(VESSELS, vessel.seatCount()), Block.UPDATE_ALL);
         level.playSound(null, pos, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 0.8f, 1.2f);

@@ -247,6 +247,33 @@ public class FluidVesselItem extends BlockItem {
         return InteractionResult.SUCCESS;
     }
 
+    /**
+     * 放置成方块时的创造模式消耗（#37）。
+     *
+     * <p>原版 {@code ServerPlayerGameMode#useItemOn} 在创造模式下会先记下手持数量、调用
+     * {@code useOn}、再把数量<b>恢复</b>回去，所以无论 {@code place()} 里怎么 {@code shrink}
+     * 都会被抹掉。这里换个做法：<b>把整个手持槽换成新的栈</b>——原版恢复数量时改的是旧对象，
+     * 已经不在玩家手上了，于是消耗生效。</p>
+     */
+    @Override
+    public net.minecraft.world.InteractionResult place(net.minecraft.world.item.context.BlockPlaceContext context) {
+        net.minecraft.world.InteractionResult result = super.place(context);
+        Player player = context.getPlayer();
+        if (result.consumesAction() && player != null
+                && !context.getLevel().isClientSide
+                && player.getAbilities().instabuild) {
+            InteractionHand hand = context.getHand();
+            ItemStack held = player.getItemInHand(hand);
+            if (held.getItem() instanceof FluidVesselItem && !held.isEmpty()) {
+                ItemStack remaining = held.getCount() > 1
+                        ? held.copyWithCount(held.getCount() - 1)
+                        : ItemStack.EMPTY;
+                player.setItemInHand(hand, remaining);
+            }
+        }
+        return result;
+    }
+
     /** 把改好的 ItemStack 写回手上（部分第三方代码会传副本，写回最保险）。 */
     private static void syncHeld(@Nullable Player player, InteractionHand hand, ItemStack stack) {
         if (player != null) {
