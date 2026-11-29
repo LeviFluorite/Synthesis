@@ -166,7 +166,7 @@ public final class LiquefierLayerStorage {
         return FluidStack.EMPTY;
     }
 
-    private int liquidAmountOf(FluidStack kind) {
+    public int liquidAmountOf(FluidStack kind) {
         int total = 0;
         for (FluidTank tank : liquidTanks) {
             if (!tank.isEmpty() && FluidStack.isSameFluidSameComponents(tank.getFluid(), kind)) {
@@ -177,6 +177,18 @@ public final class LiquefierLayerStorage {
     }
 
     /** 本层还能接多少这种液体。 */
+    /** 抽走指定液体（最多 {@code max} mB），返回实际抽走量：反向气化用。 */
+    public int drainLiquid(FluidStack kind, int max) {
+        if (kind.isEmpty() || max <= 0) return 0;
+        int drained = 0;
+        for (FluidTank tank : liquidTanks) {
+            if (drained >= max) break;
+            if (tank.isEmpty() || !FluidStack.isSameFluid(tank.getFluid(), kind)) continue;
+            drained += tank.drain(max - drained, IFluidHandler.FluidAction.EXECUTE).getAmount();
+        }
+        return drained;
+    }
+
     public int liquidSpaceFor(FluidStack stack) {
         return spaceFor(liquidTanks, stack);
     }

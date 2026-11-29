@@ -93,6 +93,8 @@ public class LiquefierData {
     private static final String TAG_GAS = "LayerGas";
     private static final String TAG_LIQUID = "LayerLiquid";
     private static final String TAG_FLUID = "Fluid";
+    private static final String TAG_MODE = "Mode";
+    private static final String TAG_VAPOR_CARRY = "VaporCarry";
 
     // ========== 宿主 ==========
 
@@ -109,6 +111,10 @@ public class LiquefierData {
 
     /** 每层液体的比例换算零头（避免 0.5 mB 被反复截断丢掉） */
     private double[] liquidCarry = new double[0];
+    /** 每层「液体→气体」的比例换算零头（反向气化用） */
+    private double[] vaporCarry = new double[0];
+    /** 当前方向：AUTO 未定 / CONDENSE 冷凝（气→液）/ EVAPORATE 气化（液→气） */
+    private Mode mode = Mode.AUTO;
     /** 每层气液快照（服务端每 tick 更新，写进 NBT 供客户端护目镜显示） */
     private LayerSnapshot[] snapshots = new LayerSnapshot[0];
 
@@ -123,6 +129,14 @@ public class LiquefierData {
     }
 
     // ========== 查询 ==========
+
+    /** 液化器方向。同一台机器既能把气体冷凝成液体，也能把液体气化成气体。 */
+    public enum Mode { AUTO, CONDENSE, EVAPORATE }
+
+    /** 当前方向（护目镜/调试用）。 */
+    public Mode getMode() {
+        return mode;
+    }
 
     public boolean isActive() {
         return active;
@@ -213,6 +227,7 @@ public class LiquefierData {
         this.width = Math.max(1, Math.min(MAX_WIDTH, newWidth));
         this.height = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, newHeight));
         this.liquidCarry = new double[height];
+        this.vaporCarry = new double[height];
         this.snapshots = new LayerSnapshot[height];
         this.progress = 0f;
         this.active = true;
@@ -356,6 +371,8 @@ public class LiquefierData {
         active = false;
         progress = 0f;
         liquidCarry = new double[0];
+        vaporCarry = new double[0];
+        mode = Mode.AUTO;
         snapshots = new LayerSnapshot[0];
         if (owner != null && !owner.isRemoved()) {
             markDirty();
@@ -435,23 +452,119 @@ public class LiquefierData {
         for (int y = 0; y < h; y++) {
             layers[y] = LiquefierLayerStorage.of(level, base, width, y);
         }
+        updateMode(h, layers);
         boolean changed = false;
-        // ① 气体自下而上：每层先冷凝，再把没冷凝完的气体整体抬到上一层
-        for (int y = 0; y < h; y++) {
-            LiquefierLayerStorage current = layers[y];
-            if (current == null) continue;
-            changed |= condenseLayer(level, y, current);
-            if (y + 1 < h && layers[y + 1] != null) {
-                changed |= current.moveGasTo(layers[y + 1]) > 0;
+        if (mode == Mode.EVAPORATE) {
+            // 反向：液体（从下层喂入）→ 气体（往上升、从顶层抽走）
+            for (int y = 0; y < h; y++) {
+                LiquefierLayerStorage current = layers[y];
+                if (current == null) continue;
+                changed |= evaporateLayer(level, y, current);
+            }
+        } else {
+            // 正向：每层先冷凝，再把没冷凝完的气体整体抬到上一层
+            for (int y = 0; y < h; y++) {
+                LiquefierLayerStorage current = layers[y];
+                if (current == null) continue;
+                changed |= condenseLayer(level, y, current);
             }
         }
-        // ② 液体自上而下：每层只保留 LIQUID_KEEP_RATIO 的液体容量，超出溢流到下一层
+        // 气体始终自下而上（两个方向都适用：气化出来的气体靠这条往上走）
+        for (int y = 0; y < h - 1; y++) {
+            if (layers[y] == null || layers[y + 1] == null) continue;
+            changed |= layers[y].moveGasTo(layers[y + 1]) > 0;
+        }
+        // 液体自上而下：每层只保留 LIQUID_KEEP_RATIO 的液体容量，超出溢流到下一层
         for (int y = h - 1; y > 0; y--) {
             if (layers[y] == null || layers[y - 1] == null) continue;
             int keep = Math.max(1, (int) (layers[y].liquidCapacity() * LIQUID_KEEP_RATIO));
             changed |= layers[y].moveLiquidExcessTo(layers[y - 1], keep) > 0;
         }
         return changed;
+    }
+
+    /**
+     * 方向判定（带回滞，避免两种模式来回抖）：
+     * <ul>
+     *   <li>顶层有气体 → 这是「进气」或气化产物；若底部还有液体且当前不是冷凝，就切气化；</li>
+     *   <li>当前在气化：底部液体没抽干就一直气化（哪怕气体已经堆到顶层）；</li>
+     *   <li>当前在冷凝：只要顶部还有气体就继续冷凝（产物液体堆在底部也不会被自己气化回去）。</li>
+     * </ul>
+     */
+    private void updateMode(int h, LiquefierLayerStorage[] layers) {
+        if (h <= 0) return;
+        boolean topGas = layers[h - 1] != null && layers[h - 1].hasGas();
+        boolean bottomLiquid = layers[0] != null && !layers[0].snapshotLiquid().isEmpty();
+        if (mode == Mode.EVAPORATE) {
+            if (!bottomLiquid && topGas) mode = Mode.CONDENSE;
+        } else if (mode == Mode.CONDENSE) {
+            if (!topGas && bottomLiquid) mode = Mode.EVAPORATE;
+        } else {
+            mode = topGas ? Mode.CONDENSE : (bottomLiquid ? Mode.EVAPORATE : Mode.CONDENSE);
+        }
+    }
+
+    /**
+     * 某一层的气化结算（冷凝的反向）：拿本层第一种液体，找「它的产物就是这种液体」的液化配方，
+     * 按配方比例把液体变回气体，写回本层气罐；气体在 {@link #tickColumn} 里继续往上走。
+     */
+    private boolean evaporateLayer(Level level, int layer, LiquefierLayerStorage storage) {
+        FluidStack liquid = storage.snapshotLiquid().copy();
+        if (liquid.isEmpty()) return false;
+
+        LiquefactionRecipe recipe = findVaporizeRecipe(level, liquid);
+        if (recipe == null) return false;
+        FluidStack gasProduct = recipe.input().copy();       // 液化配方的「输入」= 气化产物
+        int liquidInput = recipe.output().getAmount();       // 液化配方的「输出」= 气化原料
+        int gasAmountPerBatch = gasProduct.getAmount();
+        if (liquidInput <= 0 || gasAmountPerBatch <= 0) return false;
+
+        double carry = layer < vaporCarry.length ? vaporCarry[layer] : 0d;
+        int budget = perLayerLiquidBudget(liquidInput, recipe.processingTime(), layer);
+        int gasSpace = storage.spaceForGas(gasProduct);
+        int maxBySpace = (int) Math.floor((double) gasSpace * liquidInput / gasAmountPerBatch);
+        int convert = Math.min(Math.min(storage.liquidAmountOf(liquid), budget), Math.max(0, maxBySpace));
+        if (convert <= 0) return false;
+
+        int drained = storage.drainLiquid(liquid, convert);
+        if (drained <= 0) return false;
+
+        double exact = (double) drained * gasAmountPerBatch / liquidInput + carry;
+        int gasAmount = (int) Math.floor(exact + 1e-9d);
+        if (layer < vaporCarry.length) {
+            vaporCarry[layer] = Math.max(0d, Math.min(1d, exact - gasAmount));
+        }
+        if (gasAmount > 0) {
+            storage.fillGas(new FluidStack(gasProduct.getFluid(), gasAmount));
+        }
+        progress += (float) drained / liquidInput;
+        if (progress >= 1f) progress -= (float) Math.floor(progress);
+        return true;
+    }
+
+    /** 找「产物是指定液体」的液化配方（气化的反向查询）。 */
+    @Nullable
+    private LiquefactionRecipe findVaporizeRecipe(Level level, FluidStack liquid) {
+        if (level == null || liquid.isEmpty()) return null;
+        for (RecipeHolder<LiquefactionRecipe> holder :
+                level.getRecipeManager().getAllRecipesFor(SynthesisRecipes.LIQUEFACTION_TYPE.get())) {
+            LiquefactionRecipe recipe = holder.value();
+            if (recipe.output().getFluid() == liquid.getFluid()) {
+                return recipe;
+            }
+        }
+        return null;
+    }
+
+    /** 每层每 tick 可气化的液体量（mB）= 结构倍率 × 每批液体 / 时长，按层均分。 */
+    private int perLayerLiquidBudget(int liquidAmount, int processingTime, int layer) {
+        long total = (long) getStructureMultiplier() * Math.max(1, liquidAmount)
+                / Math.max(1, processingTime);
+        if (total <= 0) return layer == 0 ? 1 : 0;
+        long base = total / Math.max(1, height);
+        long remainder = total % Math.max(1, height);
+        long quota = base + (layer < remainder ? 1L : 0L);
+        return (int) Math.max(0L, Math.min(MAX_GAS_PER_TICK, quota));
     }
 
     /**
@@ -910,6 +1023,9 @@ public class LiquefierData {
                     .withStyle(snapshot.liquid().isEmpty() ? ChatFormatting.DARK_GRAY : ChatFormatting.GOLD));
         }
 
+        tooltip.add(Component.literal(SPACING + "方向: "
+                        + (mode == Mode.EVAPORATE ? "气化（下进液、上出气）" : "冷凝（上进气、下出液）"))
+                .withStyle(ChatFormatting.AQUA));
         if (level != null) {
             addRecipeTooltip(tooltip, level);
         }
@@ -975,6 +1091,12 @@ public class LiquefierData {
             if (!snapshot.liquid().isEmpty()) liquidTag.put(TAG_FLUID, snapshot.liquid().save(registries));
             liquidLayers.add(liquidTag);
         }
+        tag.putString(TAG_MODE, mode.name());
+        ListTag vaporTag = new ListTag();
+        for (double carry : vaporCarry) {
+            vaporTag.add(DoubleTag.valueOf(carry));
+        }
+        tag.put(TAG_VAPOR_CARRY, vaporTag);
         tag.put(TAG_GAS, gasLayers);
         tag.put(TAG_LIQUID, liquidLayers);
         return tag;
@@ -992,6 +1114,16 @@ public class LiquefierData {
         data.liquidCarry = new double[data.height];
         for (int i = 0; i < Math.min(carryTag.size(), data.liquidCarry.length); i++) {
             data.liquidCarry[i] = Math.max(0d, Math.min(1d, carryTag.getDouble(i)));
+        }
+        try {
+            data.mode = Mode.valueOf(tag.getString(TAG_MODE));
+        } catch (IllegalArgumentException ignored) {
+            data.mode = Mode.AUTO;
+        }
+        ListTag vaporTag = tag.getList(TAG_VAPOR_CARRY, Tag.TAG_DOUBLE);
+        data.vaporCarry = new double[data.height];
+        for (int i = 0; i < Math.min(vaporTag.size(), data.vaporCarry.length); i++) {
+            data.vaporCarry[i] = Math.max(0d, Math.min(1d, vaporTag.getDouble(i)));
         }
         LayerSnapshot[] snapshots = new LayerSnapshot[data.height];
         ListTag gasLayers = tag.getList(TAG_GAS, Tag.TAG_COMPOUND);

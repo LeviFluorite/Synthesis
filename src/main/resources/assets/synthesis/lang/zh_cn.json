@@ -251,6 +251,7 @@
   "jei.synthesis.out_layers": "各层出料",
   "jei.synthesis.gas_in": "顶部进气",
   "jei.synthesis.liquid_out": "底部出液",
+  "jei.synthesis.liquefaction.reverse": "反向：液体从下部进 → 气体从上部出",
   "jei.synthesis.cooling": "❄ 冷却液化",
   "jei.synthesis.top_feed": "↑ 顶部进料",
   "jei.synthesis.tank_out": "↓ 内部储罐出料",

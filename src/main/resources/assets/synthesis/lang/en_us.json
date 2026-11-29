@@ -251,6 +251,7 @@
   "jei.synthesis.out_layers": "Output per layer",
   "jei.synthesis.gas_in": "Gas in (top)",
   "jei.synthesis.liquid_out": "Liquid out (bottom)",
+  "jei.synthesis.liquefaction.reverse": "Reverse: liquid in at the bottom → gas out at the top",
   "jei.synthesis.cooling": "❄ Cooling liquefaction",
   "jei.synthesis.top_feed": "↑ Top feed",
   "jei.synthesis.tank_out": "↓ Internal tanks out",

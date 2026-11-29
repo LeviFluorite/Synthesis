@@ -63,6 +63,8 @@ public class LiquefactionRecipeCategory extends SynthesisRecipeCategory<Liquefac
         drawLabelLeftOfMachine(guiGraphics, Component.translatable("jei.synthesis.liquid_out"), LABEL_ZONE_Y + 2, COLOR_OUT);
 
         // 底部标注：冷却液化
+        drawText(guiGraphics, Component.translatable("jei.synthesis.liquefaction.reverse"),
+                HEAT_BAR_X, LABEL_ZONE_Y + 30, COLOR_HINT);
         drawText(guiGraphics, Component.translatable("jei.synthesis.cooling"), HEAT_BAR_X, LABEL_ZONE_Y + 22, COLOR_HINT);
 
         // 处理时间
