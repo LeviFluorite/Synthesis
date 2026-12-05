@@ -1,7 +1,6 @@
 package com.zhushi.synthesis.compat.jei;
 
 import com.simibubi.create.foundation.gui.AllGuiTextures;
-import com.zhushi.synthesis.util.ChemUnits;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -68,8 +67,6 @@ public abstract class SynthesisRecipeCategory<T> implements IRecipeCategory<T> {
     protected static final int COLOR_IN = 0xFF55FF55;
     /** 产物类标注 */
     protected static final int COLOR_OUT = 0xFFFFAA00;
-    /** 装置说明类标注 */
-    protected static final int COLOR_HINT = 0xFF88BBCC;
     /** 中性灰（时间等） */
     protected static final int COLOR_GRAY = 0xFF888888;
     /** 热度要求 */
@@ -149,20 +146,9 @@ public abstract class SynthesisRecipeCategory<T> implements IRecipeCategory<T> {
                 .setFluidRenderer(1000, false, 16, 16);
     }
 
-    /**
-     * 流体槽 + 悬浮提示「X mB ≈ Y mol」（基准 B：1 mB = 1 mL）。
-     *
-     * <p>换算走 {@link ChemUnits}（docs/流体摩尔表.md 的每桶 mol 常量表 ÷1000），
-     * 只给槽位挂 tooltip 回调，<b>不改变槽位坐标与排版</b>。</p>
-     */
-    protected static IRecipeSlotBuilder addFluidSlotWithMol(IRecipeLayoutBuilder builder, RecipeIngredientRole role, int x, int y,
-                                                            FluidStack fluid) {
-        int amount = fluid.getAmount();
-        Component molLine = Component.translatable("jei.synthesis.fluid_mol",
-                ChemUnits.formatMb(amount), ChemUnits.formatMol(ChemUnits.molOf(fluid)));
-        return addFluidSlot(builder, role, x, y, fluid)
-                .addRichTooltipCallback((slotView, tooltip) -> tooltip.add(molLine));
-    }
+    // 流体槽的「mol / 物态」悬浮提示（A③ 全类目统一）不再由本基类各写一套 ——
+    // 统一走 {@link JeiFluidAmounts}：槽位仍用 addFluidSlot 建，再用
+    // JeiFluidAmounts.attach(slot, stack) 挂提示，保证所有类目输出同一格式。
 
     // ================= 装饰工具 =================
 

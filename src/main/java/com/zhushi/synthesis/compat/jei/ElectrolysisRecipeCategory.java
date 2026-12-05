@@ -3,15 +3,12 @@ package com.zhushi.synthesis.compat.jei;
 import com.zhushi.synthesis.SynthesisBlocks;
 import com.zhushi.synthesis.recipe.ElectrolysisRecipe;
 import com.zhushi.synthesis.recipe.SynthesisRecipeTypes;
-import com.zhushi.synthesis.util.ChemUnits;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -27,12 +24,16 @@ import java.util.List;
  * <pre>
  *   「输入」                           「产物」
  *   [输入 ]                        [产物 1]
- *   ≈ 27.778 mol（贴左边界）        [产物 2]
+ *   2.70 mol（液体）                 [产物 2]
  *                 3D 电解装置
  *              （电解器在上、电解槽在下，中间隔一格放电）
- *   「电解槽 + 电解器」                   ≈ 0.4445 mol
- *   「（隔一格放电）」                    ≈ 0.2222 mol
+ *                                  0.0112 mol（气体）
+ *                                  2.25 mol（液体）
  * </pre>
+ *
+ * <p><b>A③ 全类目统一：</b>页面上的 mol 旁注现在同时带物态（{@code X mol（气体/液体）}），
+ * 气体产物与液体电解液一眼可区分；槽位悬浮提示统一由 {@link JeiFluidAmounts} 产出
+ * （{@code X mol} 主行 + 各物态 {@code ≈ Y mB（物态）} 副行）。</p>
  *
  * <p><b>1.0.87 用户截图反馈：mol 文字压在电解槽模型上、底部说明贴近模型。</b>
  * 实测定位：3D 动画以 {@code MACHINE_X} 为「方块左下角」锚点（不是中心），
@@ -48,9 +49,10 @@ import java.util.List;
  * <ol>
  *   <li><b>输入 mol</b>：仍在输入槽下方，但<b>宽度按左列留白上限（x6..74）动态缩放</b>，
  *       右缘永远 ≤ {@value #MOL_INPUT_RIGHT}（模型带左界 76 之前）；</li>
- *   <li><b>产物 mol</b>：移到底部两行右侧（与底部说明同一行，右对齐到 172，
- *       左缘不低于 {@value #MOL_OUTPUT_MIN_LEFT}=84），完全落在投影下方，颜色保持加深后的深青；</li>
- *   <li><b>底部两行说明</b>：下移到 y=88/98（投影底边 79 之下留 9px 间距），仍在左列；</li>
+ *   <li><b>产物 mol</b>：移到底部两行右侧，右对齐到 172，
+ *       左缘不低于 {@value #MOL_OUTPUT_MIN_LEFT}=84，完全落在投影下方，颜色保持加深后的深青；</li>
+ *   <li><b>需求 #10</b>：「电解槽 + 电解器（隔一格放电）」「转速决定处理速度」这类说明性文字已删除，
+ *       底部只留产物 mol + 物态参数（y=88/98），引导交给 Ponder；</li>
  *   <li>槽位坐标 {@link #INPUT_Y}/{@link #OUT_Y} 保持不变，只重排文字。</li>
  * </ol>
  */
@@ -72,15 +74,13 @@ public class ElectrolysisRecipeCategory extends SynthesisRecipeCategory<Electrol
     // 产物槽（右侧，最多 2 个）——位置沿用旧布局
     private static final int[] OUT_Y = {26, 54};
 
-    // 常驻旁注 / 底部说明的配色
+    // 常驻旁注的配色
     //
     // 1.0.83 用户反馈：原来 mol 旁注 0xFF8FD4E8、底部说明 0xFFB8E2F2 都是浅蓝，JEI 配方页底色是
     // 浅灰（Create 类目页），浅蓝小字几乎看不清。这里统一改成深色系：
     //   - mol 旁注：用户指定深青 {@link #COLOR_MOL}；
-    //   - 底部说明：比 mol 旁注再深一档的深蓝灰 {@link #COLOR_NOTE}；
     //   - 「输入/产物」标签：同步换成深绿 / 深琥珀（原来亮绿/亮橙在浅灰底上对比不足）。
     private static final int COLOR_MOL = 0xFF206080;
-    private static final int COLOR_NOTE = 0xFF14394A;
     private static final int COLOR_IN_DARK = 0xFF1E6B1E;
     private static final int COLOR_OUT_DARK = 0xFF8A4A00;
 
@@ -103,18 +103,12 @@ public class ElectrolysisRecipeCategory extends SynthesisRecipeCategory<Electrol
     private static final int MOL_OUTPUT_MIN_LEFT = 84;
 
     /**
-     * 底部两行（说明 + 产物 mol）的起始行位：
+     * 底部两行产物 mol 旁注的起始行位：
      * 画布高 {@link SynthesisRecipeCategory#HEIGHT}=108，第一行 y=88、行距 10 → 第二行 98（字高 8，不越界）；
      * 投影底边约 79，所以第一行距离投影还有 9px 间距，不再「贴着模型」。
      */
     private static final int NOTE_FIRST_Y = 88;
     private static final int NOTE_LINE_HEIGHT = 10;
-
-    // 悬停判定区（覆盖整组 3D 装置；坐标是画布坐标）
-    private static final int HOVER_LEFT = MACHINE_LEFT - 8;
-    private static final int HOVER_RIGHT = MACHINE_RIGHT + 14;
-    private static final int HOVER_TOP = 0;
-    private static final int HOVER_BOTTOM = SHADOW_Y + 4;
 
     private final AnimatedElectrolyzer electrolyzer = new AnimatedElectrolyzer();
 
@@ -127,14 +121,15 @@ public class ElectrolysisRecipeCategory extends SynthesisRecipeCategory<Electrol
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, ElectrolysisRecipe recipe, IFocusGroup focuses) {
-        // 电解液输入
-        addFluidSlotWithMol(builder, RecipeIngredientRole.INPUT, INPUT_X, INPUT_Y,
+        // 电解液输入（A③：槽位提示统一走 JeiFluidAmounts，含 mol + 物态）
+        JeiFluidAmounts.attach(addFluidSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, INPUT_Y, recipe.input()),
                 recipe.input());
 
         // 产物（最多 2 个）
         List<FluidStack> outputs = recipe.outputFluids();
         for (int i = 0; i < outputs.size() && i < OUT_Y.length; i++) {
-            addFluidSlotWithMol(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUT_Y[i], outputs.get(i));
+            FluidStack output = outputs.get(i);
+            JeiFluidAmounts.attach(addFluidSlot(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUT_Y[i], output), output);
         }
     }
 
@@ -156,16 +151,8 @@ public class ElectrolysisRecipeCategory extends SynthesisRecipeCategory<Electrol
         drawRightAligned(guiGraphics, Component.translatable("jei.synthesis.output"),
                 OUT_X - 3, OUT_Y[0] + 4, COLOR_OUT_DARK);
 
-        // 底部两行：左边是装置说明，右边是产物 mol 旁注 —— 整块落在模型/投影下方，互不重叠。
-        // 说明先画（左列 x6/16），mol 后画（右对齐，最左 84），两者水平方向也不相交；
-        // 说明文字过长（例如英文 "Cell + electrolyzer …"）时按左列留白自适应收缩，绝不顶到 mol。
-        Component[] noteLines = electrodesNoteLines();
-        for (int i = 0; i < noteLines.length; i++) {
-            int noteX = HEAT_BAR_X + (i == 0 ? 0 : 10);
-            drawScaledTextFit(guiGraphics, noteLines[i], noteX,
-                    NOTE_FIRST_Y + i * NOTE_LINE_HEIGHT,
-                    1f, MOL_OUTPUT_MIN_LEFT - 4 - noteX, COLOR_NOTE);
-        }
+        // 底部两行只保留产物 mol 参数（需求 #10：装置说明已删除），右对齐、落在模型/投影下方。
+        // 最左不低于 MOL_OUTPUT_MIN_LEFT，与模型带（x≥90）和投影（y≤79）都不相交。
         List<FluidStack> outputs = recipe.outputFluids();
         for (int i = 0; i < outputs.size() && i < OUT_Y.length; i++) {
             drawScaledRightAlignedFit(guiGraphics, molNote(outputs.get(i)), WIDTH - 5,
@@ -177,23 +164,9 @@ public class ElectrolysisRecipeCategory extends SynthesisRecipeCategory<Electrol
         drawTimeTopRight(guiGraphics, recipe.processingTime());
     }
 
-    /**
-     * 悬停整组 3D 装置时的说明 tooltip —— 把原来挤在底部的两行拆成独立两行显示。
-     */
-    @Override
-    public void getTooltip(ITooltipBuilder tooltip, ElectrolysisRecipe recipe, IRecipeSlotsView slotsView,
-                           double mouseX, double mouseY) {
-        if (mouseX >= HOVER_LEFT && mouseX <= HOVER_RIGHT
-                && mouseY >= HOVER_TOP && mouseY <= HOVER_BOTTOM) {
-            tooltip.add(Component.translatable("jei.synthesis.electrodes").withStyle(ChatFormatting.AQUA));
-            tooltip.add(Component.translatable("jei.synthesis.speed_hint").withStyle(ChatFormatting.GRAY));
-        }
-    }
-
-    /** 槽位下方常驻旁注：「≈ Y mol」 */
+    /** 槽位下方常驻旁注：「X mol（物态）」，物态口径与槽位提示同源（JeiFluidAmounts） */
     private static Component molNote(FluidStack fluid) {
-        return Component.translatable("jei.synthesis.mol_short",
-                ChemUnits.formatMol(ChemUnits.molOf(fluid)));
+        return JeiFluidAmounts.molPhaseNote(fluid);
     }
 
     // ========== 文字工具：放大 / 自适应收缩（只在电解类目内使用，不动基类行为） ==========
@@ -236,28 +209,5 @@ public class ElectrolysisRecipeCategory extends SynthesisRecipeCategory<Electrol
                                                   float preferredScale, int maxWidth, int color) {
         float scale = fitScale(text, preferredScale, maxWidth);
         drawScaledRightAligned(graphics, text, rightX, y, scale, color);
-    }
-
-    /**
-     * 把「电解槽 + 电解器（隔一格放电）」拆成两行（在括号前断开）：
-     * 中文断开在「（」、英文断开在「(」，找不到括号则原样单行 —— 不新增语言键，
-     * 避免和其它并行改动抢 lang 文件。
-     */
-    private static Component[] electrodesNoteLines() {
-        String full = Component.translatable("jei.synthesis.electrodes").getString();
-        int cut = full.indexOf('（');
-        if (cut < 0) cut = full.indexOf('(');
-        if (cut <= 0) {
-            return new Component[]{Component.literal(full)};
-        }
-        String head = full.substring(0, cut).trim();
-        String tail = full.substring(cut).trim();
-        if (head.isEmpty()) {
-            return new Component[]{Component.literal(tail)};
-        }
-        if (tail.isEmpty()) {
-            return new Component[]{Component.literal(head)};
-        }
-        return new Component[]{Component.literal(head), Component.literal(tail)};
     }
 }

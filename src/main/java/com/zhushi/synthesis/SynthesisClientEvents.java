@@ -14,6 +14,8 @@ import com.zhushi.synthesis.content.electrolysis.ElectrolyzerRenderer;
 import com.zhushi.synthesis.content.gas_collector.client.GasCollectorItemExtensions;
 import com.zhushi.synthesis.content.reactor.PressureValveRenderer;
 import com.zhushi.synthesis.content.reactor.ReactorRenderer;
+import com.zhushi.synthesis.ponder.SynthesisPonderPlugin;
+import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
@@ -159,6 +161,10 @@ public class SynthesisClientEvents {
     @SuppressWarnings("deprecation")
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
+        // Ponder 思索场景接入（第一批 3 个：液化精馏柱 / 工业反应釜 / 核磁共振氢谱仪）。
+        // 与 Create 本体 CreateClient.clientInit 完全同一写法：FMLClientSetupEvent 里登记插件，
+        // 之后 PonderIndex.reload() 会回调插件的 registerScenes。
+        PonderIndex.addPlugin(new SynthesisPonderPlugin());
         setTranslucent(SynthesisFluids.CRUDE_OIL, SynthesisFluids.CRUDE_OIL_FLOWING, SynthesisBlocks.CRUDE_OIL_BLOCK);
         setTranslucent(SynthesisFluids.HEAVY_OIL, SynthesisFluids.HEAVY_OIL_FLOWING, SynthesisBlocks.HEAVY_OIL_BLOCK);
         setTranslucent(SynthesisFluids.LIGHT_OIL, SynthesisFluids.LIGHT_OIL_FLOWING, SynthesisBlocks.LIGHT_OIL_BLOCK);

@@ -10,6 +10,7 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 
 /**
  * 分馏配方 — 流体/物品输入 + 加热要求 → 上/中/下三层输出。
@@ -25,6 +26,10 @@ import net.minecraft.world.item.ItemStack;
  *
  * <p>层标注贴在对应输出槽左侧（右对齐，随文本宽度自适应）；
  * 「各层出料」说明文字与层标注语义重复，已删除。</p>
+ *
+ * <p><b>A③：</b>流体输入 / 流体产物槽的悬浮提示统一由 {@link JeiFluidAmounts} 产出
+ * （{@code X mol} 主行 + 各物态 {@code ≈ Y mB（物态）} 副行）——蒸馏此前完全没有 mol 标注。
+ * 物品产物（如石蜡）与其它类目的物品槽一致，不显示 mol（物品无物态、也不属于流体计量）。</p>
  */
 public class DistillationRecipeCategory extends SynthesisRecipeCategory<DistillationRecipe> {
 
@@ -53,7 +58,9 @@ public class DistillationRecipeCategory extends SynthesisRecipeCategory<Distilla
     public void setRecipe(IRecipeLayoutBuilder builder, DistillationRecipe recipe, IFocusGroup focuses) {
         // 输入（流体或物品）
         if (recipe.input() instanceof DistillationRecipe.FluidInput fi) {
-            addFluidSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, INPUT_Y, fi.displayFluid(), fi.amount());
+            // A③：蒸馏此前完全没有 mol 标注，这里给流体输入补上「X mol + 各物态 ≈ mB」提示
+            FluidStack input = new FluidStack(fi.displayFluid(), fi.amount());
+            JeiFluidAmounts.attach(addFluidSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, INPUT_Y, input), input);
         } else if (recipe.input() instanceof DistillationRecipe.ItemInput ii) {
             addSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, INPUT_Y).addItemStacks(ii.displayStacks());
         }
@@ -70,8 +77,11 @@ public class DistillationRecipeCategory extends SynthesisRecipeCategory<Distilla
         if (frac.isItem()) {
             slot.addItemStack(frac.toItemStack());
         } else {
-            slot.addFluidStack(frac.asFluid(), frac.amount())
+            // A③：流体产物同样补 mol + 物态提示（与其它类目同一格式）
+            FluidStack output = frac.toFluidStack();
+            slot.addFluidStack(output.getFluid(), output.getAmount())
                     .setFluidRenderer(1000, false, 16, 16);
+            JeiFluidAmounts.attach(slot, output);
         }
     }
 

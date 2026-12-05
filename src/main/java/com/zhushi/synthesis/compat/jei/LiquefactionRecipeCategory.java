@@ -13,13 +13,12 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 液化配方 — 气体输入 → 液化器 → 液体输出（气体上升、液体下沉）。
  *
- * <p>布局：</p>
+ * <p>布局（需求 #10 后只保留方向标签，原理/反向说明已删除）：</p>
  * <pre>
  *            「↑ 顶部进气」
  *   [输入 ]      3D 液化器
  *                              [输出 ]
  *            「↓ 底部出液」
- *   「❄ 冷却液化」
  * </pre>
  *
  * <p>进出料标注贴在机器禁区左侧（右对齐），不再使用手调横坐标。</p>
@@ -44,8 +43,12 @@ public class LiquefactionRecipeCategory extends SynthesisRecipeCategory<Liquefac
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, LiquefactionRecipe recipe, IFocusGroup focuses) {
-        addFluidSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, INPUT_Y, recipe.input().getFluid(), recipe.input().getAmount());
-        addFluidSlot(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUTPUT_Y, recipe.output().getFluid(), recipe.output().getAmount());
+        // A③：进出料槽统一挂「X mol + 各物态 ≈ mB」提示（JeiFluidAmounts）——
+        // 液化天然涉及「气体进 → 液化气出」，同一 mol 数的两个物态体积并排显示最直观。
+        JeiFluidAmounts.attach(addFluidSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, INPUT_Y,
+                recipe.input().getFluid(), recipe.input().getAmount()), recipe.input());
+        JeiFluidAmounts.attach(addFluidSlot(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUTPUT_Y,
+                recipe.output().getFluid(), recipe.output().getAmount()), recipe.output());
     }
 
     @Override
@@ -61,11 +64,6 @@ public class LiquefactionRecipeCategory extends SynthesisRecipeCategory<Liquefac
         // 进出料标注：贴机器左侧，随文本宽度自适应（气体从顶部进、液体从底部出）
         drawLabelLeftOfMachine(guiGraphics, Component.translatable("jei.synthesis.gas_in"), 8, COLOR_IN);
         drawLabelLeftOfMachine(guiGraphics, Component.translatable("jei.synthesis.liquid_out"), LABEL_ZONE_Y + 2, COLOR_OUT);
-
-        // 底部标注：冷却液化
-        drawText(guiGraphics, Component.translatable("jei.synthesis.liquefaction.reverse"),
-                HEAT_BAR_X, LABEL_ZONE_Y + 30, COLOR_HINT);
-        drawText(guiGraphics, Component.translatable("jei.synthesis.cooling"), HEAT_BAR_X, LABEL_ZONE_Y + 22, COLOR_HINT);
 
         // 处理时间
         drawTimeTopRight(guiGraphics, recipe.processingTime());

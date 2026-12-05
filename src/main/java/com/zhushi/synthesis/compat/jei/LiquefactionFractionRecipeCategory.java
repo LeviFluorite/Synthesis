@@ -17,7 +17,7 @@ import java.util.List;
 /**
  * 液化分层分离配方 — 混合气体从塔顶进入，逐层向下冷凝，各层产出不同液体。
  *
- * <p>布局（画布 177×128，比标准 108 高，因为最多 6 层产物）：</p>
+ * <p>布局（画布 177×120，比标准 108 高，因为最多 6 层产物）：</p>
  * <pre>
  *  ⏱ 10s           [第 6 层] ← [液氮]
  *  [输入 ]  ↑顶部进气  [第 5 层] ← [产物]
@@ -25,23 +25,22 @@ import java.util.List;
  *            ▓        [第 3 层] ← [产物]
  *            ▓        [第 2 层] ← [产物]
  *            ▓        [第 1 层] ← [产物]
- *  层号自下而上（1 = 最底层）
  * </pre>
  *
  * <p><b>层号约定</b>：右侧输出槽按层号<b>从大到小</b>（= 从塔顶到塔底）从上到下排列，
  * 与 {@link LiquefactionFractionRecipe} 的「1 = 从下往上第 1 层」一致；
- * 未列出的层不冷凝（气体原样穿过，因此不画槽）。</p>
+ * 未列出的层不冷凝（气体原样穿过，因此不画槽）。需求 #10：页面上的层号约定说明文字已删除。</p>
  *
  * <p>塔身按配方最高层号绘制（{@link AnimatedLiquefier#drawFromBottom} 自动缩放），
- * 与机器方块层数一一对应；mol 显示沿用 {@code addFluidSlotWithMol}（ChemUnits）。</p>
+ * 与机器方块层数一一对应；槽位 mol / 物态提示沿用 {@link JeiFluidAmounts}（A③ 全类目统一）。</p>
  */
 public class LiquefactionFractionRecipeCategory extends SynthesisRecipeCategory<LiquefactionFractionRecipe> {
 
     /**
-     * 自定义画布高度：右侧 6 个产物槽（18px 步距）从 y=6 排到 y=114，
-     * 底部 12px 留给「层号约定」说明。标准 108 放不下 6 层。
+     * 自定义画布高度：右侧 6 个产物槽（18px 步距）从 y=6 排到 y=115，
+     * 底部留 5px 呼吸位。标准 108 放不下 6 层。
      */
-    private static final int CANVAS_HEIGHT = 128;
+    private static final int CANVAS_HEIGHT = 120;
 
     // 输入槽（左上：气体从塔顶进入）
     private static final int INPUT_Y = 30;
@@ -66,14 +65,16 @@ public class LiquefactionFractionRecipeCategory extends SynthesisRecipeCategory<
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, LiquefactionFractionRecipe recipe, IFocusGroup focuses) {
         // 输入：混合气体（顶部进气）
-        addFluidSlotWithMol(builder, RecipeIngredientRole.INPUT, INPUT_X, INPUT_Y, recipe.input());
+        JeiFluidAmounts.attach(addFluidSlot(builder, RecipeIngredientRole.INPUT, INPUT_X, INPUT_Y, recipe.input()),
+                recipe.input());
 
         // 产物：按配方层号从大到小（= JEI 从上到下）依次排右侧
         List<LiquefactionFractionRecipe.LayerOutput> layers = recipe.layers();
         int count = Math.min(layers.size(), LiquefactionFractionRecipe.MAX_LAYERS);
         for (int i = 0; i < count; i++) {
             FluidStack output = layers.get(i).output();
-            addFluidSlotWithMol(builder, RecipeIngredientRole.OUTPUT, OUT_X, OUT_FIRST_Y + i * OUT_STEP, output);
+            JeiFluidAmounts.attach(addFluidSlot(builder, RecipeIngredientRole.OUTPUT,
+                    OUT_X, OUT_FIRST_Y + i * OUT_STEP, output), output);
         }
     }
 
@@ -101,9 +102,5 @@ public class LiquefactionFractionRecipeCategory extends SynthesisRecipeCategory<
             Component label = Component.translatable("jei.synthesis.layer_number", layers.get(i).layer());
             drawRightAligned(guiGraphics, label, OUT_X - 3, OUT_FIRST_Y + i * OUT_STEP + 5, COLOR_LAYER);
         }
-
-        // 底部：层号约定说明（画布加高腾出的一行）
-        drawText(guiGraphics, Component.translatable("jei.synthesis.fraction_layer_hint"),
-                6, CANVAS_HEIGHT - 12, COLOR_HINT);
     }
 }

@@ -4,8 +4,6 @@ import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.zhushi.synthesis.SynthesisBlocks;
 import com.zhushi.synthesis.recipe.ReactorRecipe;
 import com.zhushi.synthesis.recipe.SynthesisRecipeTypes;
-import com.zhushi.synthesis.util.ChemUnits;
-import com.zhushi.synthesis.util.FluidEquivalence;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
@@ -13,10 +11,7 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.fluids.FluidStack;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -133,7 +128,7 @@ public class ReactorRecipeCategory extends SynthesisRecipeCategory<ReactorRecipe
      * 流体槽 + mol 悬浮提示（v2 核心展示）。
      *
      * <p>槽位沿用 {@code addFluidSlot}（画「配方声明物态」的流体 + 该物态下折算的 mB），
-     * 悬浮提示按三行展开：</p>
+     * 悬浮提示统一交给 {@link JeiFluidAmounts#attachDeclared}（A③：全类目同一格式）：</p>
      * <ol>
      *   <li>{@code X mol} —— <b>主信息</b>：配方声明的物质的量（与物态无关）；</li>
      *   <li>{@code 氮气：≈ 2,240 mB（气体）} —— 配方声明物态下的体积；</li>
@@ -144,28 +139,7 @@ public class ReactorRecipeCategory extends SynthesisRecipeCategory<ReactorRecipe
     private static void addMolFluidSlot(IRecipeLayoutBuilder builder, RecipeIngredientRole role, int x, int y,
                                         ReactorRecipe.FluidDisplay display) {
         IRecipeSlotBuilder slot = addFluidSlot(builder, role, x, y, display.fluid(), display.amountMb());
-        List<Component> lines = new ArrayList<>(3);
-        lines.add(Component.translatable("jei.synthesis.mol_primary", ChemUnits.formatMol(display.mol())));
-        lines.add(molMbLine(display.fluid(), display.mol()));
-        Fluid variant = FluidEquivalence.phaseVariant(display.fluid());
-        if (variant != null && variant != display.fluid()) {
-            lines.add(molMbLine(variant, display.mol()));
-        }
-        slot.addRichTooltipCallback((slotView, tooltip) -> tooltip.addAll(lines));
-    }
-
-    /**
-     * 「流体名：≈ Y mB（物态）」一行。
-     *
-     * <p>mB 一律按该流体<b>自己的物态</b>用 {@link ChemUnits#mBForMol} 重算
-     * （气体 22,400 mB/mol；液化气按各自每桶 mol），所以同一行 mol 在两个物态下会得到不同体积。</p>
-     */
-    private static Component molMbLine(Fluid fluid, double mol) {
-        Component phase = Component.translatable(FluidEquivalence.isGaseous(fluid)
-                ? "jei.synthesis.phase.gas" : "jei.synthesis.phase.liquid");
-        Component name = Component.translatable(fluid.getFluidType().getDescriptionId(new FluidStack(fluid, 1)));
-        return Component.translatable("jei.synthesis.mol_mb_line",
-                name, ChemUnits.formatMb(ChemUnits.mBForMol(fluid, mol)), phase);
+        JeiFluidAmounts.attachDeclared(slot, display.fluid(), display.mol());
     }
 
     @Override
@@ -197,8 +171,8 @@ public class ReactorRecipeCategory extends SynthesisRecipeCategory<ReactorRecipe
         drawRightAligned(guiGraphics, pressText, WIDTH - 5, HEAT_BAR_Y + 6, COLOR_GRAY);
 
         // 处理时间（右上角）——需求 #32：processing_time 只是「基准时间」，实际时长由速率方程
-        // （热源 × 转速）决定，所以这里明确标注「基准」+「受热源/转速影响」，不再冒充固定耗时。
-        // 基准秒数保留 1 位小数（50 tick = 2.5s，不能像旧版那样截断成 2s）。
+        // （热源 × 转速）决定，所以这里标注「基准」；需求 #10：后缀「（受热源/转速）」这类说明已删除，
+        // 只留参数本身。基准秒数保留 1 位小数（50 tick = 2.5s，不能像旧版那样截断成 2s）。
         drawRightAligned(guiGraphics,
                 Component.translatable("jei.synthesis.time_base", formatBaseSeconds(recipe.processingTime())),
                 WIDTH - 4, 4, COLOR_GRAY);
